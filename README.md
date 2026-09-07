@@ -3,7 +3,7 @@
 A study & collaboration platform for university students — make study sets, quiz each other live, find study partners, and study together in real time.
 
 > **Status:** idea approved ✅ · building the first working version (Mission 1–2) 🔨
-> **Docs:** [DOCUMENTATION.md](DOCUMENTATION.md) (progress log) 
+> **Docs:** [DOCUMENTATION.md](DOCUMENTATION.md) (progress log) [Will not be uploaded until completion]
 
 ## Run it
 No build step — plain HTML/CSS/JS.
