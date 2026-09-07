@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4f46e5">
+<title>Zameel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <rect x="4" y="9" width="21" height="21" rx="6" fill="var(--primary)"/>
+        <rect x="15" y="15" width="21" height="21" rx="6" fill="var(--accent)" fill-opacity="0.92"/>
+      </svg>
+      <div>
+        <div class="brand-name">Zameel<span class="dot">.</span></div>
+        <span class="proto">PROTOTYPE</span>
+      </div>
+    </div>
+    <div class="nav-label">Study</div>
+    <div class="nav" id="nav-main"></div>
+    <div class="side-foot">
+      <div class="avatar" id="side-av">K</div>
+      <div>
+        <div class="who" id="side-name">You</div>
+        <div class="sub">CS student · YIC</div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="pg-title">Home</h1>
+        <div class="sub" id="pg-sub">Study together, learn better.</div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="theme-btn" title="Toggle theme" aria-label="Toggle light or dark theme"></button>
+        <button class="btn btn-accent btn-sm" onclick="go('quiz')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>Live Quiz</button>
+      </div>
+    </header>
+    <div class="view" id="view"></div>
+  </main>
+
+  <nav class="tabbar" id="tabbar"></nav>
+</div>
+
+<div class="modal-root" id="modal-root"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="js/core.js"></script>
+<!-- dev-only sample data (app starts empty without it): <script src="js/sample-data.js"></script> -->
+<script src="js/home.js"></script>
+<script src="js/studysets.js"></script>
+<script src="js/livequiz.js"></script>
+<script src="js/partner.js"></script>
+<script src="js/rooms.js"></script>
+<script src="js/library.js"></script>
+<script src="js/resources.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
