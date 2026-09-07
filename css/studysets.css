@@ -1,0 +1,45 @@
+/* studysets.css — Study Sets grid + flashcards + self-quiz (owner: Saad). Uses base.css. */
+
+/* Study sets grid */
+.sets-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.set-card{display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden;cursor:pointer;transition:.16s}
+.set-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-md);border-color:var(--border-strong)}
+.set-top{height:74px;display:flex;align-items:flex-end;padding:12px 14px;color:#fff;position:relative}
+.set-top .count{position:absolute;top:11px;right:12px;font-size:12px;font-weight:700;background:rgba(255,255,255,.22);padding:3px 9px;border-radius:999px;backdrop-filter:blur(4px)}
+.set-body{padding:13px 15px 16px}
+.set-body h3{font-size:16px;margin-bottom:5px}
+.set-meta{display:flex;align-items:center;gap:8px;margin-top:11px;font-size:12px;color:var(--muted)}
+.new-set{border:1.5px dashed var(--border-strong);background:transparent;box-shadow:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-height:172px;color:var(--muted);cursor:pointer;transition:.15s}
+.new-set:hover{color:var(--primary-600);border-color:var(--primary)}
+.new-set .plus{width:44px;height:44px;border-radius:50%;background:var(--primary-soft);color:var(--primary-600);display:flex;align-items:center;justify-content:center}
+
+/* Flashcards & quiz */
+.mode-tabs{display:inline-flex;background:var(--surface-2);border:1px solid var(--border);border-radius:11px;padding:4px;gap:4px;margin-bottom:20px}
+.mode-tab{padding:8px 16px;border-radius:8px;border:none;background:none;font-weight:700;font-size:13.5px;color:var(--muted);cursor:pointer}
+.mode-tab.active{background:var(--surface);color:var(--text);box-shadow:var(--shadow-sm)}
+.flash-wrap{max-width:620px;margin:0 auto;text-align:center}
+.flash{perspective:1600px;height:320px;margin-bottom:18px;cursor:pointer}
+.flash-inner{position:relative;width:100%;height:100%;transition:transform .5s cubic-bezier(.3,1.1,.5,1);transform-style:preserve-3d}
+.flash.flipped .flash-inner{transform:rotateY(180deg)}
+.flash-face{position:absolute;inset:0;backface-visibility:hidden;border-radius:var(--r-l);border:1px solid var(--border);background:var(--surface);box-shadow:var(--shadow-md);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:34px;gap:14px}
+.flash-face .tag{position:absolute;top:16px;left:18px;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--faint)}
+.flash-face .txt{font-family:var(--f-display);font-weight:600;font-size:24px}
+.flash-face .hint{font-size:12.5px;color:var(--faint)}
+.flash-back{transform:rotateY(180deg);background:var(--primary-soft);border-color:transparent}
+.flash-back .txt{color:var(--primary-600)}
+.flash-nav{display:flex;align-items:center;justify-content:center;gap:16px}
+.flash-count{font-weight:700;font-family:var(--f-mono);color:var(--muted);min-width:56px}
+.quiz-box{max-width:660px;margin:0 auto}
+.quiz-q{font-family:var(--f-display);font-weight:700;font-size:23px;text-align:center;margin:6px 0 22px;text-wrap:balance}
+.quiz-opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opt{display:flex;align-items:center;gap:12px;padding:16px;border-radius:var(--r-m);border:1.5px solid var(--border);background:var(--surface);font-weight:600;font-size:15px;cursor:pointer;text-align:left;transition:.14s}
+.opt:hover{border-color:var(--primary);background:var(--surface-2)}
+.opt .k{width:26px;height:26px;border-radius:7px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#fff;font-family:var(--f-mono)}
+.opt.correct{border-color:var(--good);background:var(--good-soft)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.opt.disabled{pointer-events:none;opacity:.75}
+.quiz-foot{display:flex;align-items:center;justify-content:space-between;margin-top:20px}
+@media (max-width:760px){
+  .quiz-opts{grid-template-columns:1fr}
+  .flash{height:260px}
+}

@@ -1,0 +1,164 @@
+/* base.css — SHARED design system (owner: Saad).
+   Design tokens, reset, app shell, buttons, cards, form + modal + toast,
+   and shared primitives (.pm-av, .back-link). Every section builds on this,
+   so the whole site stays one consistent look. Load this FIRST.
+   New shared styles/components go here (via Saad); section files should
+   only hold styles specific to their own section. */
+
+:root{
+  color-scheme: light;
+  --bg:#f5f5fb; --surface:#ffffff; --surface-2:#f1f0f9; --surface-3:#e9e8f4;
+  --border:#e5e3f1; --border-strong:#d5d3e6;
+  --text:#1a1a29; --muted:#66647e; --faint:#9995b0;
+  --primary:#4f46e5; --primary-600:#4338ca; --primary-soft:#ecebfe; --on-primary:#ffffff;
+  --accent:#fb6a4a; --accent-600:#ea4f30; --accent-soft:#ffe9e2;
+  --good:#159a5b; --good-soft:#dcf5e8; --warn:#c9821b; --warn-soft:#fbeecf; --bad:#dc4a4f; --bad-soft:#fbe4e5;
+  --q1:#fb6a4a; --q2:#4f46e5; --q3:#0f9d94; --q4:#e0982a;
+  --shadow-sm:0 1px 2px rgba(26,20,60,.06);
+  --shadow-md:0 6px 18px rgba(26,20,60,.09);
+  --shadow-lg:0 18px 44px rgba(26,20,60,.16);
+  --ring:0 0 0 3px rgba(79,70,229,.28);
+  --r-s:9px; --r-m:14px; --r-l:20px;
+  --f-display:'Bricolage Grotesque', system-ui, sans-serif;
+  --f-body:'Figtree', system-ui, sans-serif;
+  --f-mono:'JetBrains Mono', ui-monospace, monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --bg:#0f0f17; --surface:#181823; --surface-2:#20202e; --surface-3:#282838;
+    --border:#2b2b3d; --border-strong:#3a3a50;
+    --text:#ecebf5; --muted:#a3a1b8; --faint:#6f6d86;
+    --primary:#8b83ff; --primary-600:#a79dff; --primary-soft:#232141; --on-primary:#14121f;
+    --accent:#ff7c5e; --accent-600:#ff9075; --accent-soft:#3a2119;
+    --good:#3ad186; --good-soft:#123227; --warn:#ecb04a; --warn-soft:#332812; --bad:#ff6b70; --bad-soft:#3a1d20;
+    --shadow-sm:0 1px 2px rgba(0,0,0,.4);
+    --shadow-md:0 6px 18px rgba(0,0,0,.5);
+    --shadow-lg:0 18px 44px rgba(0,0,0,.6);
+    --ring:0 0 0 3px rgba(139,131,255,.4);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#0f0f17; --surface:#181823; --surface-2:#20202e; --surface-3:#282838;
+  --border:#2b2b3d; --border-strong:#3a3a50;
+  --text:#ecebf5; --muted:#a3a1b8; --faint:#6f6d86;
+  --primary:#8b83ff; --primary-600:#a79dff; --primary-soft:#232141; --on-primary:#14121f;
+  --accent:#ff7c5e; --accent-600:#ff9075; --accent-soft:#3a2119;
+  --good:#3ad186; --good-soft:#123227; --warn:#ecb04a; --warn-soft:#332812; --bad:#ff6b70; --bad-soft:#3a1d20;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.4);
+  --shadow-md:0 6px 18px rgba(0,0,0,.5);
+  --shadow-lg:0 18px 44px rgba(0,0,0,.6);
+  --ring:0 0 0 3px rgba(139,131,255,.4);
+}
+
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--f-body);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:var(--f-display);font-weight:700;margin:0;line-height:1.12;text-wrap:balance;letter-spacing:-.01em}
+button{font-family:inherit}
+:focus-visible{outline:none;box-shadow:var(--ring);border-radius:8px}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;transition-duration:.001ms!important}}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+
+/* ---------- App shell ---------- */
+.app{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+.sidebar{position:sticky;top:0;height:100vh;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:18px 14px;gap:6px}
+.brand{display:flex;align-items:center;gap:11px;padding:6px 8px 16px}
+.logo{width:38px;height:38px;flex-shrink:0}
+.brand-name{font-family:var(--f-display);font-weight:800;font-size:20px;letter-spacing:-.02em}
+.brand-name .dot{color:var(--accent)}
+.proto{font-size:9.5px;font-weight:700;letter-spacing:.09em;color:var(--muted);background:var(--surface-2);border:1px solid var(--border);padding:2px 6px;border-radius:5px;margin-top:3px;display:inline-block}
+.nav-label{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);padding:14px 10px 6px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav-item{display:flex;align-items:center;gap:12px;padding:10px 11px;border-radius:var(--r-s);color:var(--muted);font-weight:600;font-size:14px;background:none;border:none;cursor:pointer;width:100%;text-align:left;transition:background .15s,color .15s}
+.nav-item svg{width:20px;height:20px;flex-shrink:0}
+.nav-item:hover{background:var(--surface-2);color:var(--text)}
+.nav-item.active{background:var(--primary-soft);color:var(--primary-600)}
+.nav-item .pip{margin-left:auto;width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.side-foot{margin-top:auto;display:flex;align-items:center;gap:11px;padding:12px 8px 2px;border-top:1px solid var(--border)}
+.avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-family:var(--f-display);flex-shrink:0}
+.side-foot .who{font-weight:700;font-size:13.5px;line-height:1.1}
+.side-foot .sub{font-size:12px;color:var(--muted)}
+
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);padding:15px 30px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.topbar h1{font-size:21px}
+.topbar .sub{font-size:13px;color:var(--muted);font-family:var(--f-body);font-weight:500;margin-top:2px}
+.top-actions{display:flex;align-items:center;gap:9px}
+.icon-btn{width:38px;height:38px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:.15s}
+.icon-btn:hover{color:var(--text);border-color:var(--border-strong)}
+.icon-btn svg{width:19px;height:19px}
+.view{padding:26px 30px 90px;max-width:1120px;width:100%}
+
+/* ---------- Buttons ---------- */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:10px;font-weight:700;font-size:14px;border:1px solid transparent;cursor:pointer;transition:.15s;white-space:nowrap}
+.btn svg{width:17px;height:17px}
+.btn-primary{background:var(--primary);color:var(--on-primary)}
+.btn-primary:hover{background:var(--primary-600)}
+.btn-accent{background:var(--accent);color:#fff}
+.btn-accent:hover{background:var(--accent-600)}
+.btn-ghost{background:var(--surface);color:var(--text);border-color:var(--border)}
+.btn-ghost:hover{border-color:var(--border-strong);background:var(--surface-2)}
+.btn-sm{padding:7px 12px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* ---------- Common ---------- */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-m);box-shadow:var(--shadow-sm)}
+.pad{padding:20px}
+.row{display:flex;align-items:center;gap:12px}
+.between{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.grid{display:grid;gap:16px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;background:var(--surface-2);color:var(--muted);border:1px solid var(--border)}
+.chip.course{color:var(--primary-600);background:var(--primary-soft);border-color:transparent}
+.chip.live{color:var(--accent);background:var(--accent-soft);border-color:transparent}
+.chip.live .live-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 14px}
+.section-head h2{font-size:19px}
+.muted{color:var(--muted)}
+.divider{height:1px;background:var(--border);margin:16px 0}
+
+/* ---------- Shared primitives (used across sections) ---------- */
+.pm-av{width:38px;height:38px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;font-family:var(--f-display)}
+.back-link{display:inline-flex;align-items:center;gap:7px;background:none;border:none;color:var(--muted);font-weight:600;cursor:pointer;font-size:13.5px;margin-bottom:14px}
+.back-link:hover{color:var(--text)}
+
+/* ---------- Form primitives (used by forms + modals) ---------- */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.field label{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:7px}
+.field select,.field input,.modal input,.modal textarea,.modal select{width:100%;padding:11px 13px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface-2);color:var(--text);font-family:inherit;font-size:14px}
+.field select:focus,.field input:focus,.modal input:focus,.modal textarea:focus{outline:none;border-color:var(--primary);background:var(--surface)}
+
+/* ---------- Modal & toast ---------- */
+.modal-root{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(20,16,45,.5)}
+.modal-root.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-l);width:100%;max-width:540px;max-height:88vh;overflow:auto;box-shadow:var(--shadow-lg)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface)}
+.modal-head h3{font-size:18px}
+.modal-body{padding:20px 22px}
+.qa-pair{display:grid;grid-template-columns:1fr 1fr auto;gap:9px;margin-bottom:9px;align-items:center}
+.qa-pair input{margin:0}
+.qa-del{width:34px;height:38px;border-radius:9px;border:1px solid var(--border);background:var(--surface-2);color:var(--muted);cursor:pointer;flex-shrink:0}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(120px);background:var(--text);color:var(--bg);padding:12px 20px;border-radius:12px;font-weight:600;font-size:14px;box-shadow:var(--shadow-lg);z-index:80;transition:transform .3s;display:flex;align-items:center;gap:9px;max-width:90vw}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast svg{width:18px;height:18px;color:var(--good)}
+
+/* ---------- Utility ---------- */
+[hidden]{display:none!important}
+
+/* ---------- Mobile: app shell (sidebar -> bottom tab bar) ---------- */
+.tabbar{display:none}
+@media (max-width:900px){
+  .form-grid{grid-template-columns:1fr}
+}
+@media (max-width:760px){
+  .app{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .view{padding:18px 16px 96px}
+  .topbar{padding:13px 16px}
+  .tabbar{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:40;background:var(--surface);border-top:1px solid var(--border);padding:7px 6px calc(7px + env(safe-area-inset-bottom));justify-content:space-around}
+  .tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px;border:none;background:none;color:var(--muted);font-size:10.5px;font-weight:700;cursor:pointer}
+  .tab svg{width:22px;height:22px}
+  .tab.active{color:var(--primary-600)}
+}
