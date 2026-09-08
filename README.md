@@ -26,7 +26,7 @@ _Light & dark themes, responsive down to mobile._
 ## Team
 | Member | Role | Owns |
 |---|---|---|
-| Member1 | Team Lead · Front-End / UX | `index.html`, `css/styles.css`, `js/app.js`, `js/home.js` |
+| Member1 | Front-End / UX | `index.html`, `css/styles.css`, `js/app.js`, `js/home.js` |
 | Member2 | Back-End / Logic & Data | `js/core.js`, `js/studysets.js`, `js/resources.js`, `js/library.js` |
 | Member3 | Live & Collaboration Features / QA | `js/livequiz.js`, `js/rooms.js`, `js/partner.js` |
 
