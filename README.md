@@ -42,6 +42,7 @@ js/
   home.js  studysets.js  livequiz.js  partner.js  rooms.js  resources.js  library.js
   app.js            # routing, theme, navigation (loads last)
   sample-data.js    # optional dev seed (not loaded by default)
-README.md
+README.md 
 DOCUMENTATION.md    # project doc + weekly progress log (everyone updates)
 ```
+Sad
