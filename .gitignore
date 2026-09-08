@@ -1,0 +1,9 @@
+# Visual Studio / editor
+.vs/
+*.suo
+*.user
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
