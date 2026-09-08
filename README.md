@@ -45,4 +45,3 @@ js/
 README.md 
 DOCUMENTATION.md    # project doc + weekly progress log (everyone updates)
 ```
-Sad
