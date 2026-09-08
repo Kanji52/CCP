@@ -26,9 +26,9 @@ _Light & dark themes, responsive down to mobile._
 ## Team
 | Member | Role | Owns |
 |---|---|---|
-| Member1 | Front-End / UX | `index.html`, `css/styles.css`, `js/app.js`, `js/home.js` |
-| Member2 | Back-End / Logic & Data | `js/core.js`, `js/studysets.js`, `js/resources.js`, `js/library.js` |
-| Member3 | Live & Collaboration Features / QA | `js/livequiz.js`, `js/rooms.js`, `js/partner.js` |
+| Saad | Front-End / UX | `index.html`, `css/styles.css`, `js/app.js`, `js/home.js` |
+| Feras | Back-End / Logic & Data | `js/core.js`, `js/studysets.js`, `js/resources.js`, `js/library.js` |
+| Khalid | Live & Collaboration Features / QA | `js/livequiz.js`, `js/rooms.js`, `js/partner.js` |
 
 Everyone writes code and reviews others' work. Full roles, board vocabulary (Mission / Sub-Mission (SM) / Side-Quest (SQ)) and workflow are in [DOCUMENTATION.md](DOCUMENTATION.md).
 
