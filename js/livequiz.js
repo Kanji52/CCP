@@ -26,10 +26,10 @@ function renderQuizStart(v){
       </div>
       <div class="card pad">
         <h3 style="margin-bottom:4px">Join a quiz</h3>
-        <p class="muted" style="font-size:13.5px;margin-bottom:14px">Got a code from a classmate? Enter it to join their live game.</p>
+        <p class="muted" style="font-size:13.5px;margin-bottom:14px">Got a code from a classmate? Enter it to join the lobby.</p>
         <div class="field"><label>Game code</label><input id="join-code" class="mono" placeholder="e.g. 402 517" maxlength="7" style="letter-spacing:.14em;font-size:18px;text-align:center"></div>
-        <button class="btn btn-primary" style="width:100%;margin-top:12px;justify-content:center" onclick="joinGame()">Join lobby</button>
-        <p class="muted" style="font-size:12px;text-align:center;margin-top:10px">Joining a classmate's game runs over the live server (added with the networked version). Host a set on the left to play a round now.</p>
+        <button class="btn btn-primary" style="width:100%;margin-top:12px;justify-content:center" onclick="joinDemo()">Join lobby</button>
+        <p class="muted" style="font-size:12px;text-align:center;margin-top:10px">Demo: any code joins a sample game.</p>
       </div>
     </div>`;
 }
@@ -38,12 +38,7 @@ function hostFromSet(id){
   const code=(100+Math.floor(Math.random()*900))+' '+(100+Math.floor(Math.random()*900));
   go('quiz',{q:{phase:'lobby',set:id,code,players:['You'],host:true}});
 }
-function joinGame(){
-  const code=($('#join-code')?.value||'').trim();
-  if(!code){ toast('Enter a game code to join'); return; }
-  // TODO: connect to the host's live game over the backend (WebSockets — CS361 / Mission 3).
-  toast('Live join needs the class server — host a set to play now');
-}
+function joinDemo(){ const s=SETS[0]; go('quiz',{q:{phase:'lobby',set:s.id,code:$('#join-code')?.value||'402 517',players:['You'],host:true}}); }
 
 function renderLobby(v){
   const q=state.params.q, s=SETS.find(x=>x.id===q.set);
@@ -59,7 +54,6 @@ function renderLobby(v){
       <div class="card pad">
         <div class="between"><h3>Players</h3><span class="chip" id="pcount">${q.players.length} joined</span></div>
         <div class="lobby-list" id="lobby"></div>
-        <p class="muted" style="font-size:12px;margin-top:12px">In this version you play a solo round. Classmates will appear here and join by the code once the live server is added.</p>
       </div>
     </div>
     ${q.host?`<button class="btn btn-accent" id="startbtn" style="width:100%;justify-content:center;margin-top:16px;padding:14px" onclick="startPlay()">Start game</button>`:`<p class="muted" style="text-align:center;margin-top:16px">The host will start the game shortly…</p>`}`;
