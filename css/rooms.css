@@ -519,6 +519,16 @@
         color: var(--on-primary)
     }
 
+    .hp-btn.given {
+        color: var(--good);
+        background: var(--good-soft)
+    }
+
+        .hp-btn.given:hover {
+            background: var(--bad-soft);
+            color: var(--bad)
+        }
+
 @media (max-width:900px) {
     .room-view {
         grid-template-columns: 1fr
