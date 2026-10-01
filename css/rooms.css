@@ -143,7 +143,7 @@
     font-family: var(--f-mono);
     font-variant-numeric: tabular-nums;
     font-weight: 700;
-    font-size: 46px;
+    font-size: 38px;
     letter-spacing: -.03em;
     line-height: 1;
     margin: 0
@@ -155,6 +155,15 @@
     letter-spacing: .1em;
     font-weight: 700;
     margin-top: 3px
+}
+
+.pomo-cap {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    font-weight: 700;
+    color: var(--faint);
+    margin-top: 2px
 }
 
 .pomo-ring {
@@ -338,27 +347,110 @@
 .wb-toolbar {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 9px 10px;
     border-bottom: 1px solid var(--border);
     flex-shrink: 0
 }
 
-    .wb-toolbar input[type=color] {
-        width: 34px;
-        height: 30px;
-        border: 1px solid var(--border);
-        border-radius: 8px;
+.wb-group {
+    display: flex;
+    align-items: center;
+    gap: 5px
+}
+
+    .wb-group + .wb-group {
+        padding-left: 8px;
+        border-left: 1px solid var(--border)
+    }
+
+.wb-actions {
+    margin-left: auto
+}
+
+.wb-tool, .wb-ico {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+    transition: .14s
+}
+
+    .wb-tool:hover, .wb-ico:hover {
+        background: var(--surface-2);
+        color: var(--text)
+    }
+
+    .wb-tool.active {
+        background: var(--primary-soft);
+        color: var(--primary-600)
+    }
+
+.wb-sw {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid var(--surface);
+    box-shadow: 0 0 0 1px var(--border);
+    cursor: pointer;
+    padding: 0;
+    transition: .14s
+}
+
+    .wb-sw.active {
+        box-shadow: 0 0 0 2px var(--primary);
+        transform: scale(1.08)
+    }
+
+.wb-sw-custom {
+    position: relative;
+    overflow: hidden;
+    display: inline-flex;
+    background: conic-gradient(red,orange,yellow,lime,aqua,blue,magenta,red)
+}
+
+    .wb-sw-custom input[type=color] {
+        position: absolute;
+        inset: -6px;
+        width: 150%;
+        height: 150%;
+        border: none;
+        padding: 0;
+        margin: 0;
         background: none;
         cursor: pointer;
-        padding: 2px
+        opacity: 0
+    }
+
+.wb-size {
+    gap: 7px;
+    color: var(--muted)
+}
+
+    .wb-size input[type=range] {
+        width: 82px;
+        accent-color: var(--primary)
+    }
+
+    .wb-size #wb-size-val {
+        font-size: 12px;
+        min-width: 16px;
+        text-align: center
     }
 
 .wb-stage {
     flex: 1;
     position: relative;
-    background-color: var(--surface);
-    background-image: radial-gradient(var(--border) 1px,transparent 1px);
+    min-height: 0;
+    background-color: #fcfcff;
+    background-image: radial-gradient(#d9d8ea 1px,transparent 1px);
     background-size: 22px 22px
 }
 
@@ -370,6 +462,36 @@
     touch-action: none;
     cursor: crosshair
 }
+
+.wb-resize {
+    flex-shrink: 0;
+    height: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: ns-resize;
+    border-top: 1px solid var(--border);
+    background: var(--surface)
+}
+
+    .wb-resize span {
+        width: 34px;
+        height: 4px;
+        border-radius: 999px;
+        background: var(--border-strong)
+    }
+
+#rt-board.wb-full {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    background: var(--surface);
+    margin: 0
+}
+
+    #rt-board.wb-full .wb-resize {
+        display: none
+    }
 
 .hp-badge {
     font-size: 11.5px;

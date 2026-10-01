@@ -1,29 +1,294 @@
 /* livequiz.css — Live Quiz: host / lobby / play / leaderboard (owner: Khalid). Uses base.css. */
-.lq-hero{border-radius:var(--r-l);padding:26px;color:#fff;background:linear-gradient(135deg,#fb6a4a,#ea4f30 70%,#c93c20);position:relative;overflow:hidden}
-.lq-hero::after{content:"";position:absolute;right:-30px;top:-60px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.25),transparent 65%)}
-.lq-hero h2{color:#fff;font-size:24px;position:relative}
-.lq-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}
-.code-badge{font-family:var(--f-mono);font-weight:700;letter-spacing:.16em;font-size:30px;color:var(--text);background:var(--surface);border:2px dashed var(--primary);border-radius:14px;padding:16px;text-align:center}
-.lobby-list{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
-.player{display:flex;align-items:center;gap:8px;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:6px 12px 6px 6px;font-weight:600;font-size:13px;animation:pop .3s}
-@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
-.player .pm-av{width:26px;height:26px;font-size:11px}
-.lq-timer{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--f-mono);font-weight:700;font-size:22px;color:#fff;background:conic-gradient(var(--accent) var(--deg,360deg),rgba(255,255,255,.25) 0)}
-.lq-timer span{width:52px;height:52px;border-radius:50%;background:var(--primary-600);display:flex;align-items:center;justify-content:center}
-.answer-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px}
-.answer{padding:22px 18px;border-radius:var(--r-m);color:#fff;font-weight:700;font-size:16px;border:none;cursor:pointer;text-align:left;display:flex;align-items:center;gap:12px;transition:transform .12s}
-.answer:hover{transform:translateY(-2px)}
-.answer .shape{width:24px;height:24px;flex-shrink:0}
-.answer.dim{opacity:.4}
-.answer.picked{outline:4px solid #fff;outline-offset:-4px}
-.lb-row{display:flex;align-items:center;gap:14px;padding:13px 16px;border-radius:var(--r-m);background:var(--surface);border:1px solid var(--border);margin-bottom:9px}
-.lb-rank{font-family:var(--f-display);font-weight:800;font-size:18px;width:26px;color:var(--muted)}
-.lb-row.me{border-color:var(--primary);background:var(--primary-soft)}
-.lb-row.first{background:linear-gradient(90deg,var(--warn-soft),var(--surface));border-color:var(--warn)}
-.lb-pts{margin-left:auto;font-family:var(--f-mono);font-weight:700}
-@media (max-width:900px){
-  .lq-grid{grid-template-columns:1fr}
+.lq-hero {
+    border-radius: var(--r-l);
+    padding: 26px;
+    color: #fff;
+    background: linear-gradient(135deg,#fb6a4a,#ea4f30 70%,#c93c20);
+    position: relative;
+    overflow: hidden
 }
-@media (max-width:760px){
-  .answer-grid{grid-template-columns:1fr}
+
+    .lq-hero::after {
+        content: "";
+        position: absolute;
+        right: -30px;
+        top: -60px;
+        width: 200px;
+        height: 200px;
+        border-radius: 50%;
+        background: radial-gradient(circle,rgba(255,255,255,.25),transparent 65%)
+    }
+
+    .lq-hero h2 {
+        color: #fff;
+        font-size: 24px;
+        position: relative
+    }
+
+.lq-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 18px
 }
+
+.code-badge {
+    font-family: var(--f-mono);
+    font-weight: 700;
+    letter-spacing: .16em;
+    font-size: 30px;
+    color: var(--text);
+    background: var(--surface);
+    border: 2px dashed var(--primary);
+    border-radius: 14px;
+    padding: 16px;
+    text-align: center
+}
+
+.lobby-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px
+}
+
+.player {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 12px 6px 6px;
+    font-weight: 600;
+    font-size: 13px;
+    animation: pop .3s
+}
+
+@keyframes pop {
+    from {
+        transform: scale(.7);
+        opacity: 0
+    }
+
+    to {
+        transform: scale(1);
+        opacity: 1
+    }
+}
+
+.player .pm-av {
+    width: 26px;
+    height: 26px;
+    font-size: 11px
+}
+
+.lq-timer {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--f-mono);
+    font-weight: 700;
+    font-size: 22px;
+    color: #fff;
+    background: conic-gradient(var(--accent) var(--deg,360deg),rgba(255,255,255,.25) 0);
+    transition: --deg 1s linear
+}
+
+    .lq-timer span {
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        background: var(--primary-600);
+        display: flex;
+        align-items: center;
+        justify-content: center
+    }
+
+.answer-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 20px
+}
+
+.answer {
+    padding: 22px 18px;
+    border-radius: var(--r-m);
+    color: #fff;
+    font-weight: 700;
+    font-size: 16px;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: transform .12s,opacity .3s ease,box-shadow .25s ease;
+    animation: ansIn .34s ease backwards
+}
+
+    .answer:hover {
+        transform: translateY(-2px)
+    }
+
+    .answer .shape {
+        width: 24px;
+        height: 24px;
+        flex-shrink: 0
+    }
+
+    .answer.dim {
+        opacity: .4
+    }
+
+    .answer.picked {
+        outline: 4px solid #fff;
+        outline-offset: -4px
+    }
+
+.lb-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 13px 16px;
+    border-radius: var(--r-m);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    margin-bottom: 9px
+}
+
+.lb-rank {
+    font-family: var(--f-display);
+    font-weight: 800;
+    font-size: 18px;
+    width: 26px;
+    color: var(--muted)
+}
+
+.lb-row.me {
+    border-color: var(--primary);
+    background: var(--primary-soft)
+}
+
+.lb-row.first {
+    background: linear-gradient(90deg,var(--warn-soft),var(--surface));
+    border-color: var(--warn)
+}
+
+.lb-pts {
+    margin-left: auto;
+    font-family: var(--f-mono);
+    font-weight: 700
+}
+
+@media (max-width:900px) {
+    .lq-grid {
+        grid-template-columns: 1fr
+    }
+}
+
+@media (max-width:760px) {
+    .answer-grid {
+        grid-template-columns: 1fr
+    }
+}
+
+/* ---- entrance + reveal motion (added to match Study Rooms polish; base.css honours prefers-reduced-motion) ---- */
+@property --deg {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 360deg
+}
+
+@keyframes lqIn {
+    from {
+        opacity: 0;
+        transform: translateY(12px)
+    }
+
+    to {
+        opacity: 1;
+        transform: none
+    }
+}
+
+@keyframes ansIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(.98)
+    }
+
+    to {
+        opacity: 1;
+        transform: none
+    }
+}
+
+@keyframes lbIn {
+    from {
+        opacity: 0;
+        transform: translateX(-10px)
+    }
+
+    to {
+        opacity: 1;
+        transform: none
+    }
+}
+
+.lq-hero {
+    animation: lqIn .42s ease
+}
+
+.lq-grid > .card {
+    animation: lqIn .4s ease backwards
+}
+
+    .lq-grid > .card:nth-child(2) {
+        animation-delay: .08s
+    }
+
+.lq-q {
+    animation: lqIn .4s ease
+}
+
+.answer:nth-child(2) {
+    animation-delay: .06s
+}
+
+.answer:nth-child(3) {
+    animation-delay: .12s
+}
+
+.answer:nth-child(4) {
+    animation-delay: .18s
+}
+
+.answer.correct {
+    box-shadow: 0 0 0 4px #fff,0 0 0 9px var(--good);
+    transform: scale(1.03)
+}
+
+.lb-row {
+    animation: lbIn .4s ease backwards
+}
+
+    .lb-row:nth-child(3) {
+        animation-delay: .06s
+    }
+
+    .lb-row:nth-child(4) {
+        animation-delay: .12s
+    }
+
+    .lb-row:nth-child(5) {
+        animation-delay: .18s
+    }
+
+    .lb-row:nth-child(6) {
+        animation-delay: .24s
+    }

@@ -4,7 +4,7 @@ function renderRooms(v) {
     if (state.params.room) { return renderRoomView(v, ROOMS.find(r => r.id === state.params.room)); }
     v.innerHTML = `
     <div class="section-head" style="margin-top:0">
-      <div><h2>Study Rooms</h2><div class="muted" style="font-size:13.5px">Study alongside classmates — chat, a whiteboard, and a focus timer, all shared.</div></div>
+      <div><h2>Study Rooms</h2><div class="muted" style="font-size:13.5px">Study alongside classmates — shared chat, a whiteboard, and a timer everyone sees.</div></div>
       <button class="btn btn-primary" onclick="openCreateRoom()">${svg('plus', 17)}New room</button>
     </div>
     <div class="rooms-grid">
@@ -33,12 +33,17 @@ function renderRoomView(v, r) {
         </div>
         <div id="rt-board" class="rt-panel" hidden>
           <div class="wb-toolbar">
-            <strong>Whiteboard</strong>
-            <input type="color" id="wb-color" value="#4f46e5" title="Pen colour">
-            <button class="btn btn-ghost btn-sm" onclick="clearBoard()">Clear</button>
-            <span class="muted" style="font-size:11.5px;margin-left:auto">Draw with mouse or finger</span>
+            <div class="wb-group wb-tools">${wbToolsHTML()}</div>
+            <div class="wb-group wb-colors">${wbColorsHTML()}</div>
+            <label class="wb-group wb-size" title="Pen size">${wbToolIcon('size')}<input type="range" id="wb-size" min="1" max="24" value="${wb.size}" oninput="setWbSize(this.value)"><span id="wb-size-val" class="mono">${wb.size}</span></label>
+            <div class="wb-group wb-actions">
+              <button class="wb-ico" title="Undo" onclick="undoWb()">${wbToolIcon('undo')}</button>
+              <button class="wb-ico" title="Clear board" onclick="clearBoard()">${wbToolIcon('trash')}</button>
+              <button class="btn btn-ghost btn-sm" id="wb-full-btn" onclick="toggleWbFull()">Expand</button>
+            </div>
           </div>
           <div class="wb-stage"><canvas id="whiteboard"></canvas></div>
+          <div class="wb-resize" title="Drag to resize" onpointerdown="startWbResize(event)"><span></span></div>
         </div>
       </div>
       <div style="display:flex;flex-direction:column;gap:16px">
@@ -50,6 +55,7 @@ function renderRoomView(v, r) {
             <button class="btn btn-ghost btn-sm" onclick="skipPhase()">Skip</button>
             <button class="btn btn-ghost btn-sm" onclick="resetPomo()">Reset</button>
           </div>
+          <div class="pomo-cap">focus / break (min)</div>
           <div class="pomo-presets">${pomoPresetsHTML()}</div>
           <div class="pomo-custom">
             <span class="pm-cs-label">Custom</span>
@@ -97,21 +103,97 @@ function sendMsg(id) {
     log.insertAdjacentHTML('beforeend', msgHTML(msg)); log.scrollTop = log.scrollHeight;
     // TODO: real replies from other members arrive from the backend (WebSockets).
 }
-/* --- shared whiteboard (single-user for now; sync over the network later) --- */
-let wbCanvas, wbCtx, wbDrawing = false;
-function initWhiteboard() {
-    wbCanvas = $('#whiteboard'); if (!wbCanvas) return;
-    wbCtx = wbCanvas.getContext('2d');
-    const stage = wbCanvas.parentElement;
-    wbCanvas.width = stage.clientWidth; wbCanvas.height = stage.clientHeight;
-    wbCtx.lineWidth = 3; wbCtx.lineCap = 'round'; wbCtx.lineJoin = 'round';
-    wbCanvas.onpointerdown = e => { wbDrawing = true; const p = wbPos(e); wbCtx.strokeStyle = $('#wb-color').value; wbCtx.beginPath(); wbCtx.moveTo(p.x, p.y); try { wbCanvas.setPointerCapture(e.pointerId); } catch (_) { } };
-    wbCanvas.onpointermove = e => { if (!wbDrawing) return; const p = wbPos(e); wbCtx.lineTo(p.x, p.y); wbCtx.stroke(); };
-    wbCanvas.onpointerup = () => { wbDrawing = false; };
-    wbCanvas.onpointercancel = () => { wbDrawing = false; };
+/* --- whiteboard: pen / eraser / line / rect / circle, colours, pen size, undo, resize + fullscreen.
+   Drawing is local for now; tool settings are saved per-device (localStorage). Real-time sync comes with the backend (CS361). --- */
+const WB_COLORS = ['#1f2430', '#4f46e5', '#0f9d94', '#159a5b', '#e0982a', '#dc4a4f', '#e0448a'];
+let wb = { tool: 'pen', color: '#4f46e5', size: 4 };
+let wbCanvas, wbCtx, wbDrawing = false, wbStart = null, wbBase = null, wbUndo = [];
+loadWbPrefs();
+function loadWbPrefs() { try { const s = JSON.parse(localStorage.getItem('ccp.wb') || '{}'); if (s.tool) wb.tool = s.tool; if (s.color) wb.color = s.color; if (s.size) wb.size = Math.min(24, Math.max(1, +s.size || 4)); } catch (_) { } }
+function saveWbPrefs() { try { localStorage.setItem('ccp.wb', JSON.stringify(wb)); } catch (_) { } }
+function wbToolIcon(n) {
+    const P = {
+        pen: '<path d="M4 20l4-1L20 7l-3-3L5 16l-1 4z"/>',
+        eraser: '<path d="M7 18l-4-4a2 2 0 0 1 0-3l7-7a2 2 0 0 1 3 0l4 4a2 2 0 0 1 0 3l-7 7H7z"/><path d="M8.5 10.5l5 5"/>',
+        line: '<path d="M5 19L19 5"/>',
+        rect: '<rect x="4" y="6" width="16" height="12" rx="1.5"/>',
+        circle: '<circle cx="12" cy="12" r="8"/>',
+        undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+        trash: '<path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M6 7l1 13h10l1-13"/>',
+        size: '<path d="M4 7h16"/><path d="M4 12h11"/><path d="M4 17h7"/>'
+    };
+    return `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ''}</svg>`;
 }
-function wbPos(e) { const b = wbCanvas.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; }
-function clearBoard() { if (wbCtx && wbCanvas) wbCtx.clearRect(0, 0, wbCanvas.width, wbCanvas.height); }
+function wbToolsHTML() {
+    return [['pen', 'Pen'], ['eraser', 'Eraser'], ['line', 'Line'], ['rect', 'Rectangle'], ['circle', 'Circle']]
+        .map(([t, lab]) => `<button class="wb-tool${wb.tool === t ? ' active' : ''}" data-tool="${t}" title="${lab}" onclick="setWbTool('${t}',this)">${wbToolIcon(t)}</button>`).join('');
+}
+function wbColorsHTML() {
+    return WB_COLORS.map(c => `<button class="wb-sw${wb.color.toLowerCase() === c.toLowerCase() ? ' active' : ''}" data-c="${c}" title="${c}" style="background:${c}" onclick="setWbColor('${c}',this)"></button>`).join('')
+        + `<label class="wb-sw wb-sw-custom" title="Custom colour"><input type="color" id="wb-color" value="${wb.color}" oninput="setWbColor(this.value)"></label>`;
+}
+function setWbTool(t) { wb.tool = t; document.querySelectorAll('.wb-tool').forEach(b => b.classList.toggle('active', b.dataset.tool === t)); saveWbPrefs(); }
+function setWbColor(c) {
+    wb.color = c;
+    const picker = $('#wb-color'); if (picker && picker.value.toLowerCase() !== c.toLowerCase()) picker.value = c;
+    document.querySelectorAll('.wb-sw[data-c]').forEach(b => b.classList.toggle('active', b.dataset.c.toLowerCase() === c.toLowerCase()));
+    if (wb.tool === 'eraser') { wb.tool = 'pen'; document.querySelectorAll('.wb-tool').forEach(b => b.classList.toggle('active', b.dataset.tool === 'pen')); }
+    saveWbPrefs();
+}
+function setWbSize(v) { wb.size = Math.min(24, Math.max(1, +v || 1)); const s = $('#wb-size-val'); if (s) s.textContent = wb.size; saveWbPrefs(); }
+function initWhiteboard() {
+    const c = $('#whiteboard'); if (!c) return;
+    if (c !== wbCanvas) { wbUndo = []; }
+    wbCanvas = c; wbCtx = c.getContext('2d');
+    fitWb();
+    c.onpointerdown = wbDown; c.onpointermove = wbMove; c.onpointerup = wbUp; c.onpointercancel = wbUp;
+}
+function applyWbCtx() { if (!wbCtx) return; wbCtx.lineCap = 'round'; wbCtx.lineJoin = 'round'; wbCtx.lineWidth = wb.size; wbCtx.strokeStyle = wb.color; wbCtx.fillStyle = wb.color; }
+function fitWb() {
+    if (!wbCanvas) return;
+    const stage = wbCanvas.parentElement; const w = stage.clientWidth, h = stage.clientHeight;
+    if (!w || !h) return;
+    let data = null; try { if (wbCanvas.width && wbCanvas.height) data = wbCanvas.toDataURL(); } catch (_) { }
+    wbCanvas.width = w; wbCanvas.height = h; applyWbCtx();
+    if (data) { const img = new Image(); img.onload = () => { try { wbCtx.drawImage(img, 0, 0, w, h); } catch (_) { } }; img.src = data; }
+}
+function wbPos(e) { const b = wbCanvas.getBoundingClientRect(); return { x: (e.clientX - b.left) * (wbCanvas.width / b.width), y: (e.clientY - b.top) * (wbCanvas.height / b.height) }; }
+function wbDown(e) {
+    if (!wbCtx) return; wbDrawing = true; wbStart = wbPos(e); pushUndo(); applyWbCtx();
+    wbCtx.globalCompositeOperation = wb.tool === 'eraser' ? 'destination-out' : 'source-over';
+    if (wb.tool === 'pen' || wb.tool === 'eraser') { wbBase = null; wbCtx.beginPath(); wbCtx.moveTo(wbStart.x, wbStart.y); wbCtx.lineTo(wbStart.x + 0.01, wbStart.y + 0.01); wbCtx.stroke(); }
+    else { try { wbBase = wbCtx.getImageData(0, 0, wbCanvas.width, wbCanvas.height); } catch (_) { wbBase = null; } }
+    try { wbCanvas.setPointerCapture(e.pointerId); } catch (_) { }
+}
+function wbMove(e) {
+    if (!wbDrawing || !wbCtx) return; const p = wbPos(e);
+    if (wb.tool === 'pen' || wb.tool === 'eraser') { wbCtx.lineTo(p.x, p.y); wbCtx.stroke(); }
+    else if (wbBase) { wbCtx.putImageData(wbBase, 0, 0); wbDrawShape(wbStart, p); }
+}
+function wbUp(e) {
+    if (!wbDrawing) return; wbDrawing = false;
+    if (wbBase && (wb.tool === 'line' || wb.tool === 'rect' || wb.tool === 'circle')) { try { wbCtx.putImageData(wbBase, 0, 0); wbDrawShape(wbStart, wbPos(e)); } catch (_) { } }
+    if (wbCtx) wbCtx.globalCompositeOperation = 'source-over';
+    wbStart = null; wbBase = null;
+}
+function wbDrawShape(a, b) {
+    if (!a || !b || !wbCtx) return; applyWbCtx(); wbCtx.globalCompositeOperation = 'source-over'; wbCtx.beginPath();
+    if (wb.tool === 'line') { wbCtx.moveTo(a.x, a.y); wbCtx.lineTo(b.x, b.y); wbCtx.stroke(); }
+    else if (wb.tool === 'rect') { wbCtx.strokeRect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y)); }
+    else if (wb.tool === 'circle') { wbCtx.arc(a.x, a.y, Math.hypot(b.x - a.x, b.y - a.y), 0, Math.PI * 2); wbCtx.stroke(); }
+}
+function pushUndo() { if (!wbCanvas) return; try { wbUndo.push(wbCanvas.toDataURL()); if (wbUndo.length > 20) wbUndo.shift(); } catch (_) { } }
+function undoWb() { if (!wbUndo.length || !wbCtx) { toast('Nothing to undo'); return; } const d = wbUndo.pop(); const img = new Image(); img.onload = () => { wbCtx.clearRect(0, 0, wbCanvas.width, wbCanvas.height); wbCtx.drawImage(img, 0, 0, wbCanvas.width, wbCanvas.height); }; img.src = d; }
+function clearBoard() { if (!wbCtx || !wbCanvas) return; pushUndo(); wbCtx.clearRect(0, 0, wbCanvas.width, wbCanvas.height); }
+function toggleWbFull() { const b = $('#rt-board'); if (!b) return; const full = b.classList.toggle('wb-full'); const btn = $('#wb-full-btn'); if (btn) btn.textContent = full ? 'Exit' : 'Expand'; requestAnimationFrame(() => requestAnimationFrame(fitWb)); }
+function startWbResize(e) {
+    e.preventDefault(); const main = document.querySelector('.room-main'); if (!main) return;
+    const startY = e.clientY, startH = main.getBoundingClientRect().height;
+    function mv(ev) { main.style.height = Math.max(360, startH + (ev.clientY - startY)) + 'px'; }
+    function up() { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); fitWb(); }
+    document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { const b = $('#rt-board'); if (b && b.classList.contains('wb-full')) toggleWbFull(); } });
 /* --- create a room --- */
 let nextRoomId = 1000;
 function openCreateRoom() {
