@@ -1,5 +1,5 @@
 /* =================================================================
-   Zameel — study & collaboration platform (interactive prototype)
+   CCP (Colleague Collaboration Platform) — study & collaboration platform
    All data below is illustrative sample data for the demo.
 ================================================================= */
 "use strict";

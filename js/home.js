@@ -5,7 +5,7 @@ function renderHome(v){
   v.innerHTML=`
     <div class="hero">
       <div class="eyebrow" style="color:rgba(255,255,255,.8)">Welcome</div>
-      <h2>Study together on Zameel.</h2>
+      <h2>Study together on CCP.</h2>
       <p>Create a study set, quiz your classmates live, and find someone to study with.</p>
       <button class="btn btn-accent" onclick="go('sets')">${svgFill('sets')}Create a study set</button>
       <div class="hero-stats">
