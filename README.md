@@ -1,4 +1,4 @@
-# Zameel 📚
+# Colleague Collaboration Platform (CCP) 📚
 
 A study & collaboration platform for university students — make study sets, quiz each other live, find study partners, and study together in real time.
 
@@ -21,7 +21,7 @@ The app **starts empty** — real data will come from the database. To load samp
 - **Help Points** — award classmates who help you (reputation).
 - **Library** — browse shared study sets.
 
-_Light & dark themes, responsive down to mobile._
+_Light & dark themes, responsive down to mobile._ 
 
 ## Team
 | Member | Role | Owns |
