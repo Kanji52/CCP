@@ -1,0 +1,272 @@
+/* auth.css — Landing page (logged-out homepage) + login/register/profile + logged-in auth UI.
+   Owner: Khalid. Uses base.css tokens so it stays on-brand and theme-aware.
+   Only 2 brand colours (primary indigo + accent coral) and their gradient, per CS379 design rules. */
+
+:root{ --grad:linear-gradient(118deg,var(--primary) 6%,#a23bd6 52%,var(--accent) 96%);
+  /* hero + final-CTA palette — LIGHT theme (dark overrides below). The badge medallion
+     (--lp-panel) stays a deep panel in both themes on purpose — it reads as a medal. */
+  --lp-ink:#ecebf8; --lp-panel:#1b1830; --lp-fg:#1a1a29; --lp-mut:#5b5977; --lp-line:#d8d6ec; --lp-pill:rgba(79,70,229,.08); }
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --lp-ink:#121020; --lp-fg:#f4f3fb; --lp-mut:#b0adce; --lp-line:#2c2944; --lp-pill:rgba(255,255,255,.07); } }
+:root[data-theme="dark"]{
+  --lp-ink:#121020; --lp-fg:#f4f3fb; --lp-mut:#b0adce; --lp-line:#2c2944; --lp-pill:rgba(255,255,255,.07); }
+
+/* ---------- landing shell ---------- */
+#landing{min-height:100vh;display:flex;flex-direction:column}
+.lp-wrap{width:100%;max-width:1120px;margin:0 auto;padding-inline:20px}
+.grad-text{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lp-btn{display:inline-flex;align-items:center;gap:8px;font-family:var(--f-body);font-weight:700;font-size:14.5px;border:none;border-radius:999px;padding:11px 20px;cursor:pointer;transition:transform .15s,box-shadow .15s,background .15s,color .15s;white-space:nowrap}
+.lp-btn.grad{background:var(--grad);color:#fff;box-shadow:0 10px 26px rgba(124,58,214,.4)}
+.lp-btn.grad:hover{transform:translateY(-2px);box-shadow:0 16px 34px rgba(124,58,214,.5)}
+.lp-btn.ghost{background:var(--surface);color:var(--text);border:1.5px solid var(--border)}
+.lp-btn.ghost:hover{border-color:var(--primary);color:var(--primary-600)}
+.lp-btn.lite{background:color-mix(in srgb,var(--lp-fg) 8%,transparent);color:var(--lp-fg);border:1.5px solid color-mix(in srgb,var(--lp-fg) 24%,transparent)}
+.lp-btn.lite:hover{background:color-mix(in srgb,var(--lp-fg) 15%,transparent);transform:translateY(-2px)}
+.lp-btn.lg{padding:14px 24px;font-size:16px}
+
+/* nav */
+.lp-nav{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.lp-nav-in{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:12px}
+.lp-brand{display:flex;align-items:center;gap:11px}
+.lp-brand .logo{width:36px;height:36px;flex-shrink:0}
+.lp-brand .bn{font-family:var(--f-display);font-weight:800;font-size:21px;letter-spacing:-.02em;line-height:1}
+.lp-brand .bn .dot{color:var(--accent)}
+.lp-brand .bf{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.01em;margin-top:1px}
+.lp-nav-actions{display:flex;align-items:center;gap:9px}
+.lp-icon{width:40px;height:40px;border-radius:11px;border:1px solid var(--border);background:var(--surface);color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.lp-icon:hover{color:var(--text);border-color:var(--border-strong)}
+
+/* promo ticker (Amazon-style promotions strip) */
+.lp-promo{background:var(--grad);color:#fff;text-align:center;font-weight:600;font-size:14.5px;overflow:hidden}
+.lp-promo-in{padding:9px 20px;display:flex;align-items:center;justify-content:center;gap:9px;min-height:40px}
+.lp-promo-in svg{flex-shrink:0;opacity:.95}
+.lp-promo-msg{animation:promoFade .5s ease}
+@keyframes promoFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* hero */
+.lp-hero{background:var(--lp-ink);color:var(--lp-fg);position:relative;overflow:hidden}
+.lp-hero::before{content:"";position:absolute;inset:0;pointer-events:none;background:
+   radial-gradient(60% 55% at 84% 6%,rgba(251,106,74,.26),transparent 60%),
+   radial-gradient(55% 60% at 8% 96%,rgba(79,70,229,.36),transparent 60%)}
+.lp-hero-in{position:relative;display:grid;grid-template-columns:1.06fr .94fr;gap:40px;align-items:center;padding-block:56px 64px}
+.lp-pill{display:inline-flex;align-items:center;gap:9px;background:var(--lp-pill);border:1px solid var(--lp-line);font-size:13.5px;font-weight:600;padding:7px 14px;border-radius:999px}
+.lp-live{width:9px;height:9px;border-radius:50%;background:#38e08a;animation:lpPing 1.8s infinite}
+@keyframes lpPing{0%{box-shadow:0 0 0 0 rgba(56,224,138,.55)}70%{box-shadow:0 0 0 10px rgba(56,224,138,0)}100%{box-shadow:0 0 0 0 rgba(56,224,138,0)}}
+.lp-hero h1{font-family:var(--f-display);font-weight:800;letter-spacing:-.02em;line-height:1.08;font-size:clamp(36px,6vw,62px);margin:18px 0 0;text-wrap:balance;min-height:1.1em}
+.lp-hero .sub{color:var(--lp-mut);font-size:clamp(16px,2vw,18.5px);max-width:52ch;margin-top:16px}
+.lp-hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.lp-trust{color:var(--lp-mut);font-size:13px;margin-top:16px}
+
+/* achievement animation (grad cap + A+ + motivating words) */
+.lp-badge{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:360px}
+.lp-badge-ring{width:230px;height:230px;border-radius:50%;background:conic-gradient(from 180deg,var(--primary),#a23bd6,var(--accent),var(--primary));display:flex;align-items:center;justify-content:center;animation:lpSpin 14s linear infinite;box-shadow:0 20px 60px rgba(124,58,214,.45)}
+@keyframes lpSpin{to{transform:rotate(360deg)}}
+.lp-badge-core{width:200px;height:200px;border-radius:50%;background:var(--lp-panel);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.lp-badge-core.spin-fix{animation:lpSpinR 14s linear infinite}
+@keyframes lpSpinR{to{transform:rotate(-360deg)}}
+.lp-cap{color:#fff;animation:lpBob 3s ease-in-out infinite}
+@keyframes lpBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.lp-aplus{font-family:var(--f-display);font-weight:800;font-size:54px;line-height:1;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:-.02em}
+.lp-words{position:absolute;bottom:18px;left:0;right:0;text-align:center;color:var(--lp-fg);font-weight:700;font-size:16px;min-height:1.4em}
+.lp-words span{display:inline-block;animation:promoFade .5s ease}
+.lp-spark{position:absolute;width:8px;height:8px;border-radius:50%;background:#ffd27a;opacity:.0;animation:lpSpark 3.4s ease-in-out infinite}
+.lp-spark.s1{top:26px;left:30px;animation-delay:0s}
+.lp-spark.s2{top:60px;right:24px;animation-delay:1.1s}
+.lp-spark.s3{bottom:70px;left:16px;animation-delay:2.2s}
+@keyframes lpSpark{0%,100%{opacity:0;transform:scale(.5)}50%{opacity:1;transform:scale(1)}}
+
+/* stats */
+.lp-stats{background:var(--surface);border-bottom:1px solid var(--border)}
+.lp-stats-in{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding-block:28px}
+.lp-stat{text-align:center}
+.lp-stat .n{font-family:var(--f-display);font-weight:800;font-size:clamp(24px,3.6vw,36px);line-height:1}
+.lp-stat .l{color:var(--muted);font-size:13px;margin-top:6px}
+
+/* sections */
+.lp-sec{padding-block:56px}
+.lp-eye{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--primary-600)}
+.lp-sec h2{font-family:var(--f-display);font-weight:800;font-size:clamp(26px,4vw,38px);margin-top:9px;letter-spacing:-.02em;text-wrap:balance}
+.lp-sec .lede{color:var(--muted);font-size:16.5px;max-width:58ch;margin-top:11px}
+.lp-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:26px}
+
+.lp-cards{display:grid;gap:16px}
+.c3{grid-template-columns:repeat(3,1fr)}
+.c4{grid-template-columns:repeat(4,1fr)}
+
+/* instructor card */
+.ins{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-m);padding:20px;transition:transform .16s,box-shadow .16s,border-color .16s}
+.ins:hover{transform:translateY(-4px);box-shadow:var(--shadow-md);border-color:var(--border-strong)}
+.ins-top{display:flex;align-items:center;gap:12px}
+.ins-av{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-family:var(--f-display);font-size:17px;flex-shrink:0}
+.ins-name{font-weight:700;font-size:16px}
+.ins-rank{font-size:12.5px;color:var(--primary-600);font-weight:700}
+.ins-meta{display:flex;align-items:center;gap:14px;margin-top:14px;font-size:13px;color:var(--muted)}
+.ins-stars{color:var(--warn);font-weight:700}
+.ins-cta{margin-top:14px}
+
+/* room card */
+.lpr{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-m);padding:18px}
+.lpr .between{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lpr h3{font-size:15.5px;margin:10px 0 0}
+.lpr .av{display:flex;margin-top:12px}
+.lpr .av span{width:28px;height:28px;border-radius:50%;margin-left:-7px;border:2px solid var(--surface);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:11px;font-family:var(--f-display)}
+.lpr .av span:first-child{margin-left:0}
+.chip-live{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:4px 9px;border-radius:999px}
+.chip-live .d{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:lpPing 1.6s infinite}
+.chip-c{font-size:11.5px;font-weight:700;color:var(--primary-600);background:var(--primary-soft);padding:4px 9px;border-radius:999px}
+
+/* rating card */
+.rate{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-m);padding:20px}
+.rate .st{color:var(--warn);font-size:14px;letter-spacing:1px}
+.rate p{margin:11px 0 0;font-size:14.5px;line-height:1.55}
+.rate .who{display:flex;align-items:center;gap:10px;margin-top:14px}
+.rate .who .a{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px;font-family:var(--f-display)}
+.rate .who .nm{font-weight:700;font-size:13.5px}
+.rate .who .cs{font-size:12px;color:var(--muted)}
+.rate.blur{filter:blur(4px);opacity:.6;pointer-events:none}
+.rate-more{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;background:var(--surface-2);border:1px dashed var(--border-strong);border-radius:var(--r-m);padding:24px}
+
+/* features strip */
+.lp-feat{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.lpf{display:flex;gap:13px;align-items:flex-start;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-m);padding:17px}
+.lpf .ic{width:42px;height:42px;border-radius:12px;background:var(--grad);display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0}
+.lpf h3{font-size:15.5px;margin:0}
+.lpf p{color:var(--muted);font-size:13.5px;margin:5px 0 0}
+
+/* final cta */
+.lp-cta{position:relative;overflow:hidden;background:var(--lp-ink);color:var(--lp-fg);border-radius:26px;padding:50px 30px;text-align:center}
+.lp-cta::before{content:"";position:absolute;inset:0;background:radial-gradient(70% 120% at 50% -10%,rgba(124,58,214,.42),transparent 60%);pointer-events:none}
+.lp-cta h2{position:relative;font-family:var(--f-display);font-weight:800;font-size:clamp(26px,4.6vw,42px);letter-spacing:-.02em}
+.lp-cta p{position:relative;color:var(--lp-mut);margin:13px auto 0;max-width:46ch;font-size:16.5px}
+
+/* footer */
+.lp-foot{border-top:1px solid var(--border);margin-top:48px;padding-block:34px}
+.lp-foot-in{display:flex;flex-wrap:wrap;gap:26px;justify-content:space-between}
+.lp-foot .cols{display:flex;flex-wrap:wrap;gap:40px}
+.lp-foot .col h4{font-size:12px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);margin:0 0 10px}
+.lp-foot .col a{display:block;color:var(--muted);text-decoration:none;font-size:14px;padding:4px 0;cursor:pointer}
+.lp-foot .col a:hover{color:var(--text)}
+.lp-foot .legal{color:var(--faint);font-size:13px;margin-top:8px}
+
+/* ---------- auth modal ---------- */
+.auth-modal-root{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(18,16,40,.55);backdrop-filter:blur(3px)}
+.auth-modal-root.open{display:flex}
+.auth-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-l);width:100%;max-width:430px;max-height:92vh;overflow:auto;box-shadow:var(--shadow-lg);animation:authIn .22s ease}
+@keyframes authIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+.auth-hd{position:relative;padding:22px 24px 6px}
+.auth-hd .x{position:absolute;top:16px;right:16px;width:32px;height:32px;border-radius:9px;border:none;background:var(--surface-2);color:var(--muted);cursor:pointer;font-size:16px}
+.auth-hd .x:hover{color:var(--text)}
+.auth-hd h3{font-family:var(--f-display);font-weight:800;font-size:22px;margin:0}
+.auth-hd p{color:var(--muted);font-size:13.5px;margin:5px 0 0}
+.auth-body{padding:14px 24px 24px}
+.auth-tabs{display:flex;gap:6px;background:var(--surface-2);border:1px solid var(--border);border-radius:11px;padding:5px;margin:8px 0 18px}
+.auth-tab{flex:1;border:none;background:none;font-family:var(--f-body);font-weight:700;font-size:14px;color:var(--muted);padding:9px;border-radius:8px;cursor:pointer;transition:.15s}
+.auth-tab.active{background:var(--surface);color:var(--text);box-shadow:var(--shadow-sm)}
+.af{margin-bottom:13px}
+.af label{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px}
+.af input{width:100%;padding:11px 13px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface-2);color:var(--text);font-family:inherit;font-size:15px}
+.af input:focus{outline:none;border-color:var(--primary);background:var(--surface);box-shadow:var(--ring)}
+.af input[readonly]{color:var(--muted);cursor:default}
+.af .hint{font-size:11.5px;color:var(--faint);margin-top:5px}
+.gender{display:flex;gap:8px;margin-top:7px}
+.gender button{flex:1;border:1.5px solid var(--border);background:var(--surface-2);color:var(--muted);font-family:inherit;font-weight:700;font-size:13.5px;padding:9px;border-radius:9px;cursor:pointer;transition:.15s}
+.gender button.active{border-color:var(--primary);background:var(--primary-soft);color:var(--primary-600)}
+.remember{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--text);margin:4px 0 16px;cursor:pointer}
+.remember input{width:17px;height:17px;accent-color:var(--primary)}
+.auth-sub{display:flex;width:100%;justify-content:center}
+.auth-switch{text-align:center;font-size:13px;color:var(--muted);margin-top:14px}
+.auth-switch button{background:none;border:none;color:var(--primary-600);font-weight:700;cursor:pointer;font-size:13px}
+.auth-note{display:flex;gap:10px;align-items:flex-start;background:var(--primary-soft);border:1px solid color-mix(in srgb,var(--primary) 30%,transparent);border-radius:11px;padding:12px 13px;margin:2px 0 16px;font-size:12.5px;line-height:1.5}
+.auth-note svg{flex-shrink:0;color:var(--primary-600);margin-top:1px}
+/* verify code */
+.code-row{display:flex;gap:9px;justify-content:center;margin:10px 0 6px}
+.code-row input{width:46px;height:54px;text-align:center;font-family:var(--f-mono);font-size:22px;font-weight:700;padding:0;border-radius:11px;border:1.5px solid var(--border);background:var(--surface-2);color:var(--text)}
+.code-row input:focus{outline:none;border-color:var(--primary);background:var(--surface)}
+.code-hint{text-align:center;font-size:12.5px;color:var(--muted);margin-top:10px}
+.code-hint .link{background:none;border:none;color:var(--primary-600);font-weight:700;cursor:pointer;font-size:12.5px;padding:0}
+/* profile avatar picker */
+.pfp-row{display:flex;gap:9px;flex-wrap:wrap;margin-top:7px}
+.pfp-sw{width:34px;height:34px;border-radius:50%;cursor:pointer;border:2px solid var(--surface);box-shadow:0 0 0 1px var(--border)}
+.pfp-sw.active{box-shadow:0 0 0 2px var(--primary);transform:scale(1.08)}
+
+/* ---------- logged-in topbar auth ---------- */
+#topbar-auth{display:flex;align-items:center;gap:9px}
+.tb-pfp{width:38px;height:38px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-family:var(--f-display);font-size:14px;box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--border)}
+.tb-pfp:hover{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--primary)}
+/* sidebar brand: full name under "CCP." (replaces the old PROTOTYPE tag) */
+.brand-full{display:block;font-size:10.5px;color:var(--muted);font-weight:600;line-height:1.15;margin-top:3px;max-width:160px}
+
+/* confirm dialog */
+.confirm-card{max-width:380px;text-align:center;padding:26px 24px}
+.confirm-card h3{font-family:var(--f-display);font-weight:800;font-size:20px;margin:0}
+.confirm-card p{color:var(--muted);font-size:14.5px;margin:9px 0 20px}
+.confirm-row{display:flex;gap:10px;justify-content:center}
+
+@media (max-width:860px){
+  .lp-hero-in{grid-template-columns:1fr;gap:26px;padding-block:40px 44px}
+  .lp-badge{min-height:280px;margin-top:4px}
+  .lp-stats-in{grid-template-columns:repeat(2,1fr);gap:20px 12px}
+  .c3,.c4,.lp-feat{grid-template-columns:1fr}
+  .lp-brand .bf{display:none}
+}
+/* small inline text button (hints) */
+.link{background:none;border:none;color:var(--primary-600);font-weight:700;cursor:pointer;font-size:inherit;padding:0}
+.link:hover{text-decoration:underline}
+
+/* toast symbols by type (base .toast svg is green/good; these recolour for error/info) */
+.toast.toast-error svg{color:var(--bad)}
+.toast.toast-info svg{color:var(--primary-600)}
+
+/* landing nav: make the "Log in" button clearly visible in both themes (was blending into the bg) */
+.lp-nav .lp-btn.ghost{background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text)}
+.lp-nav .lp-btn.ghost:hover{background:var(--surface-2);border-color:var(--primary);color:var(--primary-600)}
+
+/* sign-in loading screen (covers the landing->dashboard swap so it isn't abrupt) */
+.ccp-load{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;background:var(--bg);opacity:0;transition:opacity .2s}
+.ccp-load.show{display:flex;opacity:1}
+.ccp-load-card{display:flex;flex-direction:column;align-items:center;gap:16px}
+.ccp-spin{width:42px;height:42px;border-radius:50%;border:3px solid var(--primary-soft);border-top-color:var(--primary);animation:ccpSpin .7s linear infinite}
+@keyframes ccpSpin{to{transform:rotate(360deg)}}
+.ccp-load-t{color:var(--muted);font-weight:600;font-size:14.5px}
+
+/* sidebar foot = the single profile + logout (so it isn't duplicated in the top bar on desktop) */
+.side-me{flex:1;min-width:0;display:flex;align-items:center;gap:11px;background:none;border:none;padding:5px;margin:-5px;border-radius:10px;cursor:pointer;text-align:left}
+.side-me:hover{background:var(--surface-2)}
+.side-me-txt{min-width:0}
+.side-logout{width:34px;height:34px;flex-shrink:0;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:.15s}
+.side-logout:hover{color:var(--bad);border-color:var(--border-strong)}
+/* on desktop the sidebar carries profile+logout, so hide the top-bar copy; on mobile (no sidebar) it shows */
+@media (min-width:761px){ #topbar-auth{display:none} }
+
+/* AI study-assistant highlight (under the features grid) */
+.lp-ai{margin-top:18px;display:grid;grid-template-columns:1fr 1.05fr;gap:24px;align-items:center;background:var(--primary-soft);border:1px solid color-mix(in srgb,var(--primary) 22%,transparent);border-radius:var(--r-l);padding:26px}
+.lp-ai-tag{display:inline-block;font-size:11.5px;font-weight:800;letter-spacing:.04em;color:#fff;background:var(--grad);padding:4px 11px;border-radius:999px}
+.lp-ai-main h3{font-family:var(--f-display);font-weight:800;font-size:clamp(20px,2.4vw,26px);margin:12px 0 0;letter-spacing:-.01em}
+.lp-ai-main p{color:var(--muted);font-size:14.5px;margin:9px 0 0;max-width:46ch}
+.lp-ai-list{display:flex;flex-direction:column;gap:12px}
+.lp-ai-item{display:flex;gap:11px;align-items:flex-start;font-size:14px;font-weight:600;line-height:1.4}
+.lp-ai-item svg{flex-shrink:0;color:var(--primary-600);margin-top:1px}
+@media (max-width:860px){ .lp-ai{grid-template-columns:1fr;gap:16px;padding:22px} }
+
+/* ---- animated theme toggle (shared: landing nav #lp-theme + app top bar #theme-btn) ----
+   View Transitions reveal: the real new theme is wiped in by a circle from the toggle button.
+   The icon is its own transition group so the sun/moon slide runs DURING the sweep. */
+.theme-ico{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;view-transition-name:ccp-theme-ico}
+.theme-ico svg{width:19px;height:19px;display:block}
+/* drive the root reveal ourselves (no default cross-fade); JS animates the clip. Going dark, NEW
+   (dark) grows over OLD (light) from the button; going light, OLD (dark) on top shrinks back into it. */
+/* the page cross-fades on theme switch (the default view transition), tuned to a smooth 0.45s */
+::view-transition-old(root),::view-transition-new(root){animation-duration:.45s;animation-timing-function:ease}
+/* sun/moon slide in the same direction as the sweep: DOWN going dark, UP going light */
+:root.theme-vt.to-dark::view-transition-old(ccp-theme-ico){animation:ccpIcoExitDown .56s both}
+:root.theme-vt.to-dark::view-transition-new(ccp-theme-ico){animation:ccpIcoEnterDown .56s both}
+:root.theme-vt.to-light::view-transition-old(ccp-theme-ico){animation:ccpIcoExitUp .56s both}
+:root.theme-vt.to-light::view-transition-new(ccp-theme-ico){animation:ccpIcoEnterUp .56s both}
+@keyframes ccpIcoExitDown{to{transform:translateY(110%);opacity:0}}
+@keyframes ccpIcoEnterDown{from{transform:translateY(-110%);opacity:0}}
+@keyframes ccpIcoExitUp{to{transform:translateY(-110%);opacity:0}}
+@keyframes ccpIcoEnterUp{from{transform:translateY(110%);opacity:0}}
+
+@media (prefers-reduced-motion:reduce){
+  .lp-badge-ring,.lp-badge-core.spin-fix,.lp-cap,.lp-spark{animation:none!important}
+}
