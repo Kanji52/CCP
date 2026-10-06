@@ -265,7 +265,10 @@ function loginForm(){ return `<form onsubmit="return doLogin(event)">
   <div class="af"><label>Password</label><input id="li-pass" type="password" placeholder="Your password" required>
     <div class="hint">First time logging in? Enter any password — we’ll verify you, then you set your real one.</div>
   </div>
-  <label class="remember"><input type="checkbox" id="li-remember" checked> Remember me</label>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0">
+    <label class="remember"><input type="checkbox" id="li-remember" checked> Remember me</label>
+    <button type="button" class="link" onclick="openForgot()">Forgot password?</button>
+  </div>
   <button class="lp-btn grad lg auth-sub" type="submit">Log in</button>
   <div class="auth-switch">New here? <button type="button" onclick="switchAuthTab('register')">Create an account</button></div>
 </form>`; }
@@ -339,22 +342,48 @@ function doRegister(e){
   showVerify();
   return false;
 }
+function openForgot(){
+  const m=$('#auth-modal');
+  m.innerHTML=`<div class="auth-box"><div class="auth-hd">
+      <button class="x" onclick="closeAuth()" aria-label="Close">✕</button>
+      <h3>Forgot your password?</h3><p>Enter your academic ID and we’ll send a 6-digit code to your college email to reset it.</p>
+    </div><div class="auth-body">
+      <form onsubmit="return doForgot(event)">
+        <div class="af"><label>Academic ID</label><input id="fp-id" inputmode="numeric" placeholder="e.g. 123456" required></div>
+        <button class="lp-btn grad lg auth-sub" type="submit">Send reset code</button>
+        <div class="auth-switch"><button type="button" onclick="switchAuthTab('login')">← Back to log in</button></div>
+      </form>
+    </div></div>`;
+  setTimeout(()=>$('#fp-id')?.focus(),60);
+}
+function doForgot(e){
+  e.preventDefault();
+  const id=$('#fp-id').value.trim(); if(!id) return false;
+  const acct=loadAccounts()[id];
+  if(!acct){ toast('No account with that ID','error'); return false; }
+  // an account that was never activated has no password to reset -> it's really a first login
+  if(!acct.password){ toast('This account isn’t set up yet — just log in to activate it','info'); switchAuthTab('login'); return false; }
+  const code=String(Math.floor(100000+Math.random()*900000));
+  pending={mode:'reset', name:acct.name, academicId:id, gender:acct.gender, email:acct.email, color:acct.color, role:acct.role||'student', remember:true, code};
+  showVerify();
+  return false;
+}
 function showVerify(){
   // Placeholder until the backend emails the code: the team reads it from the browser console while testing.
   // TODO(backend, Feras): the server sends the real email -> delete the console line below.
   console.info('CCP • verification code for '+pending.email+': '+pending.code);
-  const back = pending.mode==='firstlogin' ? 'login' : 'register';
+  const back = pending.mode==='register' ? 'register' : 'login';
   const m=$('#auth-modal');
   m.innerHTML=`<div class="auth-box"><div class="auth-hd">
       <button class="x" onclick="closeAuth()" aria-label="Close">✕</button>
-      <h3>Verify your email</h3><p>We sent a 6-digit code to <b>${pending.email}</b>. Enter it below to confirm you’re a student.</p>
+      <h3>${pending.mode==='reset'?'Verify it’s you':'Verify your email'}</h3><p>We sent a 6-digit code to <b>${pending.email}</b>. ${pending.mode==='reset'?'Enter it to reset your password.':'Enter it below to confirm you’re a student.'}</p>
     </div><div class="auth-body">
       <form onsubmit="return doVerify(event)">
         <div class="code-row">
-          ${[0,1,2,3,4,5].map(i=>`<input id="cd${i}" maxlength="1" inputmode="numeric" oninput="codeHop(${i})">`).join('')}
+          ${[0,1,2,3,4,5].map(i=>`<input id="cd${i}" maxlength="1" inputmode="numeric" autocomplete="one-time-code" oninput="codeHop(${i})" onkeydown="codeKey(event,${i})" onfocus="this.select()">`).join('')}
         </div>
         <div class="code-hint">Didn’t get the email? Check your spam folder, or <button type="button" class="link" onclick="resendCode()">resend the code</button>.</div>
-        <button class="lp-btn grad lg auth-sub" type="submit" style="margin-top:16px">${pending.mode==='firstlogin'?'Verify &amp; continue':'Verify &amp; finish'}</button>
+        <button class="lp-btn grad lg auth-sub" type="submit" style="margin-top:16px">${pending.mode==='register'?'Verify &amp; finish':'Verify &amp; continue'}</button>
         <div class="auth-switch"><button type="button" onclick="switchAuthTab('${back}')">← Back</button></div>
       </form>
     </div></div>`;
@@ -366,13 +395,27 @@ function resendCode(){
   console.info('CCP • new verification code for '+pending.email+': '+pending.code);
   toast('We’ve sent a new code to your email','info');
 }
-function codeHop(i){ const el=$('#cd'+i); if(el&&el.value&&i<5)$('#cd'+(i+1))?.focus(); }
+function codeFilled(){ return [0,1,2,3,4,5].every(i=>(($('#cd'+i)?.value)||'').trim()!==''); }
+function codeHop(i){
+  const el=$('#cd'+i);
+  if(el&&el.value&&i<5) $('#cd'+(i+1))?.focus();
+  if(codeFilled()) $('#cd0')?.closest('form')?.requestSubmit();   // auto-check once all six are in
+}
+function codeKey(e,i){
+  const el=$('#cd'+i); if(!el) return;
+  if(e.key==='Backspace'){
+    if(el.value){ el.value=''; }                                  // first backspace clears this box
+    else if(i>0){ const p=$('#cd'+(i-1)); if(p){ p.value=''; p.focus(); } }  // empty box -> jump back and clear
+    e.preventDefault();
+  } else if(e.key==='ArrowLeft'  && i>0){ $('#cd'+(i-1))?.focus(); e.preventDefault(); }
+  else   if(e.key==='ArrowRight' && i<5){ $('#cd'+(i+1))?.focus(); e.preventDefault(); }
+}
 function doVerify(e){
   e.preventDefault();
   const entered=[0,1,2,3,4,5].map(i=>$('#cd'+i)?.value||'').join('');
   if(entered!==pending.code){ toast('That code doesn’t match — check and try again','error'); return false; }
   // first login: code confirmed, now they choose their password
-  if(pending.mode==='firstlogin'){ showSetPassword(); return false; }
+  if(pending.mode==='firstlogin'||pending.mode==='reset'){ showSetPassword(); return false; }
   // register: the account (with the password they already typed) is created now
   const u=pending; saveAccount({name:u.name,academicId:u.academicId,gender:u.gender,email:u.email,password:u.password,color:u.color,role:'student'});
   finishAuth({name:u.name,academicId:u.academicId,gender:u.gender,email:u.email,color:u.color,role:'student'}, u.remember, 'You’re verified — welcome to CCP, '+u.name.split(' ')[0]+'!');
@@ -384,7 +427,7 @@ function showSetPassword(){
   const m=$('#auth-modal');
   m.innerHTML=`<div class="auth-box"><div class="auth-hd">
       <button class="x" onclick="closeAuth()" aria-label="Close">✕</button>
-      <h3>Set your password</h3><p>You’re verified${first?', '+first:''} — create the password you’ll use to log in from now on.</p>
+      <h3>${pending.mode==='reset'?'New password':'Set your password'}</h3><p>${pending.mode==='reset'?('Choose a new password'+(first?', '+first:'')+' — you’ll use it next time you log in.'):('You’re verified'+(first?', '+first:'')+' — create the password you’ll use to log in from now on.')}</p>
     </div><div class="auth-body">
       <form onsubmit="return doSetPassword(event)">
         <div class="af"><label>New password</label><input id="sp-pass" type="password" placeholder="Create a password" required></div>
@@ -401,7 +444,8 @@ function doSetPassword(e){
   if(p1!==p2){ toast('Those passwords don’t match — try again','error'); return false; }
   const u=pending;
   saveAccount({name:u.name,academicId:u.academicId,gender:u.gender,email:u.email,password:p1,color:u.color,role:u.role||'student'});
-  finishAuth({name:u.name,academicId:u.academicId,gender:u.gender,email:u.email,color:u.color,role:u.role||'student'}, u.remember, 'You’re all set — welcome to CCP, '+u.name.split(' ')[0]+'!');
+  const okMsg = u.mode==='reset' ? ('Password updated — welcome back, '+u.name.split(' ')[0]+'!') : ('You’re all set — welcome to CCP, '+u.name.split(' ')[0]+'!');
+  finishAuth({name:u.name,academicId:u.academicId,gender:u.gender,email:u.email,color:u.color,role:u.role||'student'}, u.remember, okMsg);
   pending=null;
   return false;
 }
