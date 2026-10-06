@@ -1,5 +1,5 @@
 /* =================================================================
-   CCP (Colleague Collaboration Platform) — study & collaboration platform
+   Zameel — study & collaboration platform (interactive prototype)
    All data below is illustrative sample data for the demo.
 ================================================================= */
 "use strict";
@@ -20,7 +20,9 @@ const ICON={
   check:'<path d="m5 12 4.5 4.5L19 7"/>',
   sun:'<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.5M12 19v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M2.5 12H5M19 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/>',
   moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
-  flame:'<path d="M12 3s5 3.6 5 9a5 5 0 0 1-10 0c0-1.8 1-3 1-3s.2 2 2 2c1.5 0 1-3.5 2-8z"/>'
+  flame:'<path d="M12 3s5 3.6 5 9a5 5 0 0 1-10 0c0-1.8 1-3 1-3s.2 2 2 2c1.5 0 1-3.5 2-8z"/>',
+  alert:'<path d="M10.3 3.8 2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.8a2 2 0 0 0-3.4 0z"/><path d="M12 9v4.5"/><path d="M12 17h.01"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>'
 };
 const svg=(n,w=20)=>`<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICON[n]}</svg>`;
 const svgFill=n=>`<svg viewBox="0 0 24 24" fill="currentColor">${ICON[n]}</svg>`;
@@ -57,4 +59,14 @@ function buildOptions(set,card){
   while(distract.length<3) distract.push(['—','N/A','None of these'][distract.length]);
   return shuffle([card.a,...distract]);
 }
-function toast(msg){ const t=$('#toast'); t.innerHTML=svg('check',18)+'<span>'+msg+'</span>'; t.classList.add('show'); clearTimeout(window._tt); window._tt=setTimeout(()=>t.classList.remove('show'),2400); }
+// toast(msg) shows a success tick (default, unchanged for existing callers).
+// toast(msg,'error') shows a warning symbol; toast(msg,'info') shows an info symbol.
+function toast(msg,type){
+  const t=$('#toast');
+  const icon = type==='error' ? 'alert' : (type==='info' ? 'info' : 'check');
+  t.innerHTML=svg(icon,18)+'<span>'+msg+'</span>';
+  t.classList.remove('toast-error','toast-info');
+  if(type==='error') t.classList.add('toast-error');
+  else if(type==='info') t.classList.add('toast-info');
+  t.classList.add('show'); clearTimeout(window._tt); window._tt=setTimeout(()=>t.classList.remove('show'),2400);
+}
