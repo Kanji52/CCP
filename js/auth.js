@@ -99,7 +99,13 @@ function renderLanding(){
       <div><div class="bn">CCP<span class="dot">.</span></div><div class="bf">Colleague Collaboration Platform</div></div>
     </div>
     <div class="lp-nav-actions">
-      <button class="lp-icon" id="lp-theme" title="Toggle theme" onclick="toggleTheme(this)"></button>
+      <button
+  class="lp-icon"
+  id="lp-theme"
+  title="Toggle theme"
+  aria-label="Toggle light or dark theme"
+  onclick="toggleTheme(this)"
+></button>
       <button class="lp-btn ghost" onclick="openAuth('login')">Log in</button>
       <button class="lp-btn grad" onclick="openAuth('register')">Register</button>
     </div>
@@ -110,26 +116,131 @@ function renderLanding(){
     <span class="lp-promo-msg" id="lp-promo-msg">${CCP_PROMOS[0]}</span>
   </div></div>
 
-  <section class="lp-hero"><div class="lp-wrap lp-hero-in">
-    <div>
-      <span class="lp-pill"><span class="lp-live"></span><span><b class="mono" id="lp-live-n">1,240</b> students studying right now</span></span>
-      <h1>Study together.<br><span class="grad-text">Reach the honor roll.</span></h1>
-      <p class="sub">Learn from the top student in every course, study with classmates who get it, and quiz each other live — plus study sets, real-time rooms, and shared notes. Everything YIC students need to do better, together in one place.</p>
-      <div class="lp-hero-cta">
-        <button class="lp-btn grad lg" onclick="openAuth('register')">Get started for free</button>
-        <a class="lp-btn lite lg" href="#lp-instructors">Meet the top instructors</a>
-      </div>
-      <p class="lp-trust">✓ Free to join · ✓ Built for YIC students · ✓ Works on phone & laptop</p>
-    </div>
-    <div class="lp-badge" aria-hidden="true">
-      <span class="lp-spark s1"></span><span class="lp-spark s2"></span><span class="lp-spark s3"></span>
-      <div class="lp-badge-ring"><div class="lp-badge-core spin-fix">
-        <span class="lp-cap">${CAP_SVG}</span><span class="lp-aplus">A+</span>
-      </div></div>
-      <div class="lp-words"><span id="lp-word">🎓 The honor roll is waiting for you!</span></div>
-    </div>
-  </div></section>
+  <section class="lp-hero">
+    <div class="lp-wrap lp-hero-in">
+      <div class="ccp-hero-copy">
+        <span class="ccp-eyebrow">
+          <span class="ccp-status-dot"></span>
+          Your next chapter starts together
+        </span>
 
+        <h1>
+          Study together.<br>
+          <span class="grad-text">Reach the honor roll.</span>
+        </h1>
+
+        <p class="sub">
+          Find your study people. Share notes, build flashcards,
+          and make every study session count — all in one place,
+          built for YIC students.
+        </p>
+
+        <div class="lp-hero-cta">
+          <button
+            class="lp-btn grad lg"
+            onclick="openAuth('register')"
+          >
+            Get started for free
+            <span aria-hidden="true">↗</span>
+          </button>
+
+          <a class="lp-btn lite lg" href="#lp-how-it-works">
+            See how it works
+            <span aria-hidden="true">↓</span>
+          </a>
+        </div>
+
+        <div class="ccp-hero-benefits">
+          <span>✓ Free to join</span>
+          <span>✓ Built for YIC</span>
+          <span>✓ Phone &amp; laptop</span>
+        </div>
+      </div>
+
+      <div class="ccp-floating-bg" aria-hidden="true">
+  <span class="float-item book-1">📚</span>
+  <span class="float-item cap-1">🎓</span>
+  <span class="float-item star-1">✦</span>
+  <span class="float-item book-2">📖</span>
+  <span class="float-item note-1">📝</span>
+  <span class="float-item star-2">✦</span>
+</div>
+
+      <div class="ccp-hero-visual">
+        <div class="ccp-photo-glow" aria-hidden="true"></div>
+
+        <div class="ccp-photo-frame">
+          <img
+            class="ccp-student_1-photo"
+            src="assets/student_1.png"
+            alt="University student_1 studying on a laptop with books"
+            width="1000"
+            height="1100"
+            fetchpriority="high"
+            decoding="async"
+          >
+
+          <div class="ccp-photo-caption">
+            <span class="ccp-caption-icon" aria-hidden="true">✓</span>
+            <div>
+              <strong>Big goals. Better together.</strong>
+              <span>Your study space, reimagined.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ccp-float ccp-grade" aria-hidden="true">
+          <span class="ccp-grade-label">YOU GOT THIS</span>
+          <strong>A+</strong>
+          <span class="ccp-grade-stars">★★★</span>
+        </div>
+
+        <div class="ccp-float ccp-books" aria-hidden="true">
+          <span class="ccp-book ccp-book-one"></span>
+          <span class="ccp-book ccp-book-two"></span>
+          <span class="ccp-book ccp-book-three"></span>
+        </div>
+
+        <div class="ccp-float ccp-cap-card" aria-hidden="true">
+          ${CAP_SVG}
+        </div>
+
+        <div class="ccp-float ccp-certificate" aria-hidden="true">
+          <svg viewBox="0 0 100 76" fill="none">
+            <rect
+              x="3" y="3" width="94" height="65" rx="8"
+              fill="currentColor" fill-opacity=".06"
+              stroke="currentColor" stroke-width="3"
+            />
+            <path
+              d="M20 21h42M20 32h32M20 43h25"
+              stroke="currentColor" stroke-width="4"
+              stroke-linecap="round"
+            />
+            <path d="m68 53-4 20 11-6 10 6-4-20" fill="#fb6a4a"/>
+            <circle cx="75" cy="48" r="12" fill="#fb6a4a"/>
+            <path
+              d="m70 48 3 3 6-7"
+              stroke="white" stroke-width="3"
+              stroke-linecap="round" stroke-linejoin="round"
+            />
+          </svg>
+        </div>
+
+        <div class="ccp-float ccp-note" aria-hidden="true">
+          <span class="ccp-note-pin"></span>
+          <strong>Small steps.</strong>
+          <span>Big results.</span>
+          <i></i><i></i>
+        </div>
+
+        <span class="ccp-float ccp-star ccp-star-one" aria-hidden="true">✦</span>
+        <span class="ccp-float ccp-star ccp-star-two" aria-hidden="true">✧</span>
+        <span class="ccp-float ccp-star ccp-star-three" aria-hidden="true">✦</span>
+      </div>
+    </div>
+  </section>
+  
   <section class="lp-stats"><div class="lp-wrap lp-stats-in">
     <div class="lp-stat"><div class="n grad-text" id="lp-stat-n">1,240</div><div class="l">studying right now</div></div>
     <div class="lp-stat"><div class="n grad-text">37</div><div class="l">live study rooms</div></div>
@@ -163,7 +274,7 @@ function renderLanding(){
     </div>
   </div></section>
 
-  <section class="lp-sec" style="padding-top:0"><div class="lp-wrap">
+  <section class="lp-sec" id="lp-how-it-works" style="padding-top:0"><div class="lp-wrap">
     <div class="lp-head" style="margin-bottom:22px"><div><span class="lp-eye">One platform</span><h2>Everything you need, in one place.</h2></div></div>
     <div class="lp-feat">
       ${feat('sets','Study Sets','Flashcards and quizzes you make in minutes.')}
