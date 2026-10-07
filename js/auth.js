@@ -309,11 +309,20 @@ function toggleEmailManual(){
   }
 }
 
-function doLogin(e){
+async function doLogin(e){
   e.preventDefault();
   const id=$('#li-id').value.trim(), pass=$('#li-pass').value, remember=$('#li-remember').checked;
   if(!id) return false;
-  const acct=loadAccounts()[id];
+  if(CCP.useApi){                                   // ---- real backend ----
+    const r=await api.login(id,pass);
+    if(r.status==='network_error'){ toast('Can’t reach the server — is the backend running?','error'); return false; }
+    if(r.http===404||r.status==='not_found'){ toast('No record found for that ID — please register','info'); switchAuthTab('register'); return false; }
+    if(r.status==='activation_required'){ pending=Object.assign({mode:'firstlogin',remember},normalizeUser(r.user)); showSetPassword(); return false; }
+    if(r.http===401||r.status==='invalid_credentials'){ toast('Wrong password — try again','error'); return false; }
+    if(r.status==='ok'&&r.user){ ccpSetToken(r.token); const u=normalizeUser(r.user); finishAuth(u,remember,'Welcome back, '+(u.name.split(' ')[0]||'you')+'!'); return false; }
+    toast('Login failed — please try again','error'); return false;
+  }
+  const acct=loadAccounts()[id];                    // ---- localStorage simulation ----
   // 1) not in the DB at all -> they need to register
   if(!acct){ toast('No record found for that ID — please register','info'); switchAuthTab('register'); return false; }
   // 2) on file but never activated (first login): ignore the typed password, verify then set one
@@ -329,14 +338,21 @@ function doLogin(e){
   finishAuth({name:acct.name,academicId:id,gender:acct.gender,email:acct.email,color:acct.color,role:acct.role||'student'}, remember, 'Welcome back, '+acct.name.split(' ')[0]+'!');
   return false;
 }
-function doRegister(e){
+async function doRegister(e){
   e.preventDefault();
   const name=$('#su-name').value.trim(), id=$('#su-id').value.trim(), pass=$('#su-pass').value, remember=$('#su-remember').checked;
   if(!name||!id||!pass) return false;
-  // already on file (roster or a finished account) -> send them to log in instead
-  if(loadAccounts()[id]){ toast('You already have an account — please log in','info'); switchAuthTab('login'); return false; }
+  // already on file -> send them to log in instead (sim only; the backend decides this in API mode)
+  if(!CCP.useApi && loadAccounts()[id]){ toast('You already have an account — please log in','info'); switchAuthTab('login'); return false; }
   const email=($('#su-email').value||'').trim();
   if(!email || !/^\S+@\S+\.\S+$/.test(email)){ toast('Please enter a valid college email','error'); return false; }
+  if(CCP.useApi){                                   // ---- real backend (no email verification) ----
+    const r=await api.register({name, academicId:id, email, gender:regGender, password:pass});
+    if(r.status==='network_error'){ toast('Can’t reach the server — is the backend running?','error'); return false; }
+    if(r.http===409||r.status==='already_exists'){ toast('You already have an account — please log in','info'); switchAuthTab('login'); return false; }
+    if((r.http===201||r.status==='ok')&&r.user){ ccpSetToken(r.token); const u=normalizeUser(r.user); finishAuth(u,remember,'Welcome to CCP, '+(u.name.split(' ')[0]||name.split(' ')[0])+'!'); return false; }
+    toast('Couldn’t create your account — please try again','error'); return false;
+  }
   const code=String(Math.floor(100000+Math.random()*900000));
   pending={mode:'register', name, academicId:id, gender:regGender, email, password:pass, color:pfpColor, role:'student', remember, code};
   showVerify();
@@ -359,6 +375,7 @@ function openForgot(){
 function doForgot(e){
   e.preventDefault();
   const id=$('#fp-id').value.trim(); if(!id) return false;
+  if(CCP.useApi){ toast('Password reset by email is coming soon.','info'); return false; }
   const acct=loadAccounts()[id];
   if(!acct){ toast('No account with that ID','error'); return false; }
   // an account that was never activated has no password to reset -> it's really a first login
@@ -437,12 +454,18 @@ function showSetPassword(){
     </div></div>`;
   setTimeout(()=>$('#sp-pass')?.focus(),60);
 }
-function doSetPassword(e){
+async function doSetPassword(e){
   e.preventDefault();
   const p1=$('#sp-pass').value, p2=$('#sp-pass2').value;
   if(p1.length<4){ toast('Use at least 4 characters for your password','error'); return false; }
   if(p1!==p2){ toast('Those passwords don’t match — try again','error'); return false; }
   const u=pending;
+  if(CCP.useApi && u.mode==='firstlogin'){          // ---- real backend: activate (set the first password) ----
+    const r=await api.activate(u.academicId,p1);
+    if(r.status==='network_error'){ toast('Can’t reach the server — is the backend running?','error'); return false; }
+    if(r.status==='ok'&&r.user){ ccpSetToken(r.token); const nu=normalizeUser(r.user); finishAuth(nu,u.remember,'You’re all set — welcome to CCP, '+(nu.name.split(' ')[0]||'you')+'!'); pending=null; return false; }
+    toast('Couldn’t set your password — please try again','error'); return false;
+  }
   saveAccount({name:u.name,academicId:u.academicId,gender:u.gender,email:u.email,password:p1,color:u.color,role:u.role||'student'});
   const okMsg = u.mode==='reset' ? ('Password updated — welcome back, '+u.name.split(' ')[0]+'!') : ('You’re all set — welcome to CCP, '+u.name.split(' ')[0]+'!');
   finishAuth({name:u.name,academicId:u.academicId,gender:u.gender,email:u.email,color:u.color,role:u.role||'student'}, u.remember, okMsg);
@@ -502,7 +525,7 @@ function askLogout(){
   </div>`;
   m.classList.add('open');
 }
-function doLogout(){ clearUserStore(); authUser=null; closeAuth(); gate(); window.scrollTo(0,0); }
+function doLogout(){ if(CCP.useApi){ try{ api.logout(); }catch(_){} ccpSetToken(''); } clearUserStore(); authUser=null; closeAuth(); gate(); window.scrollTo(0,0); }
 
 /* ---------- init (runs after app.js since this script loads last) ---------- */
 seedRoster();
