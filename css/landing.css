@@ -34,11 +34,11 @@
 
 #landing .lp-btn.grad {
   background: linear-gradient(115deg, #4f46e5, #8654df 72%, #bd5dbb);
-  box-shadow: 0 8px 22px rgba(79, 70, 229, .2);
+  box-shadow: 0 8px 22px rgba(79, 70, 229, 0.2);
 }
 
 #landing .lp-btn.grad:hover {
-  box-shadow: 0 12px 28px rgba(79, 70, 229, .28);
+  box-shadow: 0 12px 28px rgba(79, 70, 229, 0.28);
 }
 
 /* Header */
@@ -59,8 +59,10 @@
 }
 
 #landing .lp-brand .logo {
-  width: 42px;
-  height: 42px;
+  height: 46px;
+  width: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 12px rgba(124, 58, 214, 0.28));
 }
 
 #landing .lp-nav-actions {
@@ -90,19 +92,15 @@
   background:
     radial-gradient(
       ellipse at 83% 35%,
-      rgba(139, 92, 246, .16),
+      rgba(139, 92, 246, 0.16),
       transparent 48%
     ),
     radial-gradient(
       ellipse at 98% 85%,
-      rgba(251, 106, 74, .11),
+      rgba(251, 106, 74, 0.11),
       transparent 38%
     ),
-    radial-gradient(
-      ellipse at 0% 10%,
-      rgba(79, 70, 229, .07),
-      transparent 42%
-    );
+    radial-gradient(ellipse at 0% 10%, rgba(79, 70, 229, 0.07), transparent 42%);
 }
 
 #landing .lp-hero-in {
@@ -134,14 +132,14 @@
   height: 7px;
   border-radius: 50%;
   background: var(--ccp-purple);
-  box-shadow: 0 0 0 4px rgba(139, 92, 246, .12);
+  box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.12);
 }
 
 #landing .lp-hero h1 {
   margin-top: 24px;
   font-size: clamp(40px, 4.7vw, 64px);
   line-height: 1.08;
-  letter-spacing: -.045em;
+  letter-spacing: -0.045em;
 }
 
 #landing .lp-hero h1 .grad-text {
@@ -185,6 +183,28 @@
   font-size: 12px;
 }
 
+/* check marks as little green circles (Khalid) */
+#landing .ccp-hero-benefits span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+#landing .ccp-hero-benefits .chk {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 50%;
+  background: #16a34a; /* green circle — use #38e08a for the app's lighter mint */
+  color: #fff; /* white check */
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+}
+
 /* Student photograph */
 
 #landing .ccp-hero-visual {
@@ -202,9 +222,9 @@
   border-radius: 50%;
   background: linear-gradient(
     145deg,
-    rgba(79, 70, 229, .2),
-    rgba(139, 92, 246, .22),
-    rgba(251, 106, 74, .16)
+    rgba(79, 70, 229, 0.2),
+    rgba(139, 92, 246, 0.22),
+    rgba(251, 106, 74, 0.16)
   );
   filter: blur(35px);
   pointer-events: none;
@@ -217,8 +237,8 @@
   border-radius: 130px 130px 32px 32px;
   background: var(--surface);
   box-shadow:
-    0 30px 65px rgba(32, 24, 75, .15),
-    0 3px 10px rgba(32, 24, 75, .05);
+    0 30px 65px rgba(32, 24, 75, 0.15),
+    0 3px 10px rgba(32, 24, 75, 0.05);
   transform: rotate(2deg);
 }
 
@@ -242,9 +262,9 @@
   align-items: center;
   gap: 11px;
   padding: 14px;
-  border: 1px solid rgba(255, 255, 255, .6);
+  border: 1px solid rgba(255, 255, 255, 0.6);
   border-radius: 17px;
-  background: rgba(255, 255, 255, .92);
+  background: rgba(255, 255, 255, 0.92);
   color: #24213e;
   backdrop-filter: blur(12px);
 }
@@ -288,7 +308,8 @@
 }
 
 @keyframes ccpLandingFloat {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0) rotate(var(--ccp-tilt));
   }
   50% {
@@ -304,10 +325,10 @@
   align-items: center;
   width: 105px;
   padding: 14px 10px;
-  border: 1px solid rgba(139, 92, 246, .2);
+  border: 1px solid rgba(139, 92, 246, 0.2);
   border-radius: 22px;
   background: var(--surface);
-  box-shadow: 0 12px 30px rgba(79, 70, 229, .14);
+  box-shadow: 0 12px 30px rgba(79, 70, 229, 0.14);
   --ccp-tilt: 9deg;
 }
 
@@ -315,7 +336,7 @@
   color: var(--muted);
   font-size: 8px;
   font-weight: 800;
-  letter-spacing: .12em;
+  letter-spacing: 0.12em;
 }
 
 #landing .ccp-grade strong {
@@ -332,8 +353,8 @@
 }
 
 #landing .ccp-books {
-  left: -3%;
-  bottom: 15%;
+  left: -5%;
+  bottom: 7%;
   width: 100px;
   height: 80px;
   animation-delay: -2s;
@@ -344,7 +365,7 @@
   position: absolute;
   height: 22px;
   border-radius: 5px 8px 8px 5px;
-  box-shadow: 0 6px 12px rgba(32, 24, 75, .12);
+  box-shadow: 0 6px 12px rgba(32, 24, 75, 0.12);
 }
 
 #landing .ccp-book::after {
@@ -380,8 +401,8 @@
 }
 
 #landing .ccp-cap-card {
-  top: -1%;
-  left: 3%;
+  top: -10%;
+  left: 7%;
   display: grid;
   place-items: center;
   width: 86px;
@@ -390,7 +411,7 @@
   border-radius: 21px;
   background: var(--surface);
   color: var(--ccp-blue);
-  box-shadow: 0 12px 28px rgba(79, 70, 229, .1);
+  box-shadow: 0 12px 28px rgba(79, 70, 229, 0.1);
   animation-delay: -3s;
   --ccp-tilt: -12deg;
 }
@@ -409,7 +430,7 @@
   border-radius: 15px;
   background: var(--surface);
   color: var(--ccp-purple);
-  box-shadow: 0 12px 28px rgba(32, 24, 75, .1);
+  box-shadow: 0 12px 28px rgba(32, 24, 75, 0.1);
   animation-delay: -4s;
   --ccp-tilt: 12deg;
 }
@@ -427,7 +448,7 @@
   border-radius: 3px 3px 16px 3px;
   background: #fff0bf;
   color: #6d542d;
-  box-shadow: 0 12px 25px rgba(85, 62, 15, .12);
+  box-shadow: 0 12px 25px rgba(85, 62, 15, 0.12);
   animation-delay: -1s;
   --ccp-tilt: -8deg;
 }
@@ -438,7 +459,7 @@
   left: 35px;
   width: 36px;
   height: 14px;
-  background: rgba(167, 139, 250, .65);
+  background: rgba(167, 139, 250, 0.65);
 }
 
 #landing .ccp-note strong,
@@ -453,7 +474,7 @@
   width: 85%;
   height: 2px;
   margin-top: 9px;
-  background: rgba(109, 84, 45, .18);
+  background: rgba(109, 84, 45, 0.18);
 }
 
 #landing .ccp-note i:last-child {
@@ -531,12 +552,12 @@
   background:
     radial-gradient(
       ellipse at 15% 20%,
-      rgba(79, 70, 229, .13),
+      rgba(79, 70, 229, 0.13),
       transparent 55%
     ),
     radial-gradient(
       ellipse at 90% 80%,
-      rgba(251, 106, 74, .1),
+      rgba(251, 106, 74, 0.1),
       transparent 50%
     );
 }
@@ -637,8 +658,9 @@
   }
 
   #landing .lp-brand .logo {
-    width: 30px;
-    height: 30px;
+    height: 34px;
+    width: auto;
+    object-fit: contain;
   }
 
   #landing .lp-brand .bn {
@@ -729,7 +751,7 @@
 
   #landing .ccp-books {
     left: 0;
-    scale: .78;
+    scale: 0.78;
     transform-origin: left bottom;
   }
 
@@ -778,7 +800,7 @@
 
 /* ===== FIX FLOATING BACKGROUND ===== */
 
-#landing  {
+#landing {
   position: relative;
   overflow: hidden;
 }
@@ -815,14 +837,14 @@
 
 #landing .book-2 {
   font-size: 70px;
-  right: 4%;
-  bottom: 10%;
+  right: 2%;
+  bottom: 5%;
   animation: moveBook2 8s ease-in-out infinite;
 }
 
 #landing .cap-1 {
   font-size: 68px;
-  top: 8%;
+  top: 5%;
   left: 48%;
   animation: moveCap 6s ease-in-out infinite;
 }
@@ -843,16 +865,16 @@
 
 #landing .star-2 {
   font-size: 30px;
-  top: 25%;
-  right: 8%;
+  top: 20%;
+  right: 13%;
   animation: sparkleMove 5s ease-in-out infinite;
 }
-
 
 /* ===== ANIMATIONS ===== */
 
 @keyframes moveBook1 {
-  0%, 100% {
+  0%,
+  100% {
     transform: translate(0, 0) rotate(-15deg);
   }
   50% {
@@ -861,7 +883,8 @@
 }
 
 @keyframes moveBook2 {
-  0%, 100% {
+  0%,
+  100% {
     transform: translate(0, 0) rotate(12deg);
   }
   50% {
@@ -870,7 +893,8 @@
 }
 
 @keyframes moveCap {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0) rotate(-8deg);
   }
   50% {
@@ -879,7 +903,8 @@
 }
 
 @keyframes moveNote {
-  0%, 100% {
+  0%,
+  100% {
     transform: translate(0, 0) rotate(-10deg);
   }
   50% {
@@ -888,12 +913,129 @@
 }
 
 @keyframes sparkleMove {
-  0%, 100% {
+  0%,
+  100% {
     transform: scale(0.7) rotate(0deg);
     opacity: 0.25;
   }
   50% {
     transform: scale(1.5) rotate(180deg);
     opacity: 0.9;
+  }
+}
+
+/* =========================================================
+   Promo phrase boxes floating in the hero  (Khalid)
+   Each box's position lives in its own class (.pa … .pf) below —
+   change left / top / right / bottom there to move any box.
+   ========================================================= */
+#landing .lp-hero-in {
+  position: relative;
+}
+#landing .ccp-promos {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+#landing .ccp-promo {
+  position: absolute;
+  max-width: 210px;
+  padding: 9px 13px;
+  font-weight: 600;
+  font-size: 12.5px;
+  line-height: 1.32;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 30px -16px rgba(45, 40, 90, 0.4);
+  animation: ccpPromoFloat 6s ease-in-out infinite;
+}
+#landing .ccp-promo.t-lav {
+  background: color-mix(in srgb, #4f46e5 11%, var(--surface));
+  border-color: color-mix(in srgb, #4f46e5 24%, var(--border));
+}
+#landing .ccp-promo.t-sky {
+  background: color-mix(in srgb, #3b82f6 11%, var(--surface));
+  border-color: color-mix(in srgb, #3b82f6 24%, var(--border));
+}
+#landing .ccp-promo.t-peach {
+  background: color-mix(in srgb, #e0982a 13%, var(--surface));
+  border-color: color-mix(in srgb, #e0982a 26%, var(--border));
+}
+#landing .ccp-promo.t-mint {
+  background: color-mix(in srgb, #0f9d94 12%, var(--surface));
+  border-color: color-mix(in srgb, #0f9d94 24%, var(--border));
+}
+#landing .ccp-promo.t-pink {
+  background: color-mix(in srgb, #e0448a 11%, var(--surface));
+  border-color: color-mix(in srgb, #e0448a 24%, var(--border));
+}
+
+/* the featured one — your 90% line */
+#landing .ccp-promo.pfeat {
+  background: linear-gradient(135deg, #ff9a66, #fb6a4a 58%, #f2572f);
+  color: #fff;
+  border: 1.5px solid rgba(255, 255, 255, 0.4);
+  font-size: 13px;
+  box-shadow: 0 16px 38px -12px rgba(251, 106, 74, 0.78);
+  z-index: 7;
+}
+#landing .ccp-promo.pfeat b {
+  font-weight: 800;
+}
+
+/* ---- per-box positions — tweak these to move each box ---- */
+/* Want an A+ */
+#landing .ccp-promo.pa {
+  left: 28%;
+  top: 8%;
+  animation-delay: 0s;
+}
+/* Classes getting Hard? */
+#landing .ccp-promo.pb {
+  right: 18%;
+  top: 15%;
+  animation-delay: 0.4s;
+}
+/* 90% orange box */
+#landing .ccp-promo.pc {
+  left: 45%;
+  top: 29%;
+  animation-delay: 0.2s;
+}
+/* Top of the class */
+#landing .ccp-promo.pd {
+  left: 45%;
+  top: 73%;
+  animation-delay: 0.5s;
+}
+/* The honor roll? */
+#landing .ccp-promo.pe {
+  left: 34%;
+  bottom: 6%;
+  animation-delay: 0.3s;
+}
+/* Thousands of students */
+#landing .ccp-promo.pf {
+  right: 18%;
+  bottom: 8%;
+  animation-delay: 0.6s;
+}
+
+@keyframes ccpPromoFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+/* hero stacks on small screens -> hide the floating boxes (the promo ticker still shows them) */
+@media (max-width: 900px) {
+  #landing .ccp-promos {
+    display: none;
   }
 }
