@@ -19,83 +19,116 @@ public class AuthController {
         this.userRepository = userRepository;
     }
 
+    // 1. LOGIN
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody LoginRequest loginRequest) {
-        Optional<User> userOptional = userRepository.findByAcademicId(loginRequest.getAcademicId());
+    public ResponseEntity<AuthResponse> login(@RequestBody LoginRequest request) {
+        Optional<User> userOpt = userRepository.findByAcademicId(request.getAcademicId());
 
-        if (userOptional.isEmpty() || !userOptional.get().getPasswordHash().equals(loginRequest.getPassword())) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid Academic ID or password");
+        // Case A: Not in DB
+        if (userOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new AuthResponse("not_found"));
         }
 
-        User user = userOptional.get();
-        String mockToken = "mock-bearer-token-" + user.getId();
+        User user = userOpt.get();
 
-        UserSummary userSummary = new UserSummary(
-                user.getId(), user.getAcademicId(), user.getName(), user.getEmail(), user.getAvatarColor()
+        // Case B: In DB, not activated
+        if (Boolean.FALSE.equals(user.getIsActivated())) {
+            UserDTO activationUser = new UserDTO(
+                    user.getAcademicId(), user.getName(), user.getEmail(), user.getGender(), null, null
+            );
+            return ResponseEntity.ok(new AuthResponse("activation_required", null, activationUser));
+        }
+
+        // Case C: Wrong password
+        if (!user.getPasswordHash().equals(request.getPassword())) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new AuthResponse("invalid_credentials"));
+        }
+
+        // Case C: Activated + correct password
+        String token = "bearer-token-" + user.getAcademicId();
+        UserDTO fullUser = new UserDTO(
+                user.getAcademicId(), user.getName(), user.getEmail(), user.getGender(), user.getRole(), user.getAvatarColor()
         );
 
-        return ResponseEntity.ok(new LoginResponse(mockToken, userSummary));
+        return ResponseEntity.ok(new AuthResponse("ok", token, fullUser));
     }
 
-    // 1. REGISTER
-    @PostMapping("/register")
-    public ResponseEntity<?> register(@RequestBody RegisterRequest request) {
-        if (userRepository.existsByAcademicId(request.getAcademicId())) {
-            return ResponseEntity.badRequest().body("Academic ID is already registered.");
+    // 2. ACTIVATE
+    @PostMapping("/activate")
+    public ResponseEntity<AuthResponse> activate(@RequestBody ActivateRequest request) {
+        Optional<User> userOpt = userRepository.findByAcademicId(request.getAcademicId());
+
+        if (userOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new AuthResponse("not_found"));
         }
-        if (userRepository.existsByEmail(request.getEmail())) {
-            return ResponseEntity.badRequest().body("Email is already registered.");
+
+        User user = userOpt.get();
+        user.setPasswordHash(request.getPassword());
+        user.setIsActivated(true);
+        userRepository.save(user);
+
+        String token = "bearer-token-" + user.getAcademicId();
+        UserDTO fullUser = new UserDTO(
+                user.getAcademicId(), user.getName(), user.getEmail(), user.getGender(),
+                user.getRole() != null ? user.getRole() : "student",
+                user.getAvatarColor() != null ? user.getAvatarColor() : "#4f46e5"
+        );
+
+        return ResponseEntity.ok(new AuthResponse("ok", token, fullUser));
+    }
+
+    // 3. REGISTER
+    @PostMapping("/register")
+    public ResponseEntity<AuthResponse> register(@RequestBody RegisterRequest request) {
+        if (userRepository.existsByAcademicId(request.getAcademicId()) || userRepository.existsByEmail(request.getEmail())) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(new AuthResponse("already_exists"));
         }
 
         User newUser = new User();
         newUser.setAcademicId(request.getAcademicId());
         newUser.setName(request.getName());
         newUser.setEmail(request.getEmail());
-        newUser.setPasswordHash(request.getPassword()); // Storing directly for local testing
-        newUser.setAvatarColor(request.getAvatarColor() != null ? request.getAvatarColor() : "#3B82F6");
+        newUser.setGender(request.getGender() != null ? request.getGender() : "m");
+        newUser.setPasswordHash(request.getPassword());
+        newUser.setRole("student");
+        newUser.setAvatarColor("#4f46e5");
+        newUser.setIsActivated(true);
 
-        User savedUser = userRepository.save(newUser);
-        String mockToken = "mock-bearer-token-" + savedUser.getId();
+        userRepository.save(newUser);
 
-        UserSummary userSummary = new UserSummary(
-                savedUser.getId(), savedUser.getAcademicId(), savedUser.getName(), savedUser.getEmail(), savedUser.getAvatarColor()
+        String token = "bearer-token-" + newUser.getAcademicId();
+        UserDTO fullUser = new UserDTO(
+                newUser.getAcademicId(), newUser.getName(), newUser.getEmail(), newUser.getGender(), newUser.getRole(), newUser.getAvatarColor()
         );
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(new LoginResponse(mockToken, userSummary));
+        return ResponseEntity.status(HttpStatus.CREATED).body(new AuthResponse("ok", token, fullUser));
     }
 
-    // 2. GET CURRENT USER PROFILE (/api/auth/me)
+    // 4. ME
     @GetMapping("/me")
-    public ResponseEntity<?> getCurrentUser(@RequestHeader("Authorization") String authHeader) {
-        // Extract user ID from mock token format: "Bearer mock-bearer-token-{id}"
-        if (authHeader == null || !authHeader.startsWith("Bearer mock-bearer-token-")) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or missing Bearer token");
+    public ResponseEntity<?> me(@RequestHeader(value = "Authorization", required = false) String authHeader) {
+        if (authHeader == null || !authHeader.startsWith("Bearer bearer-token-")) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new AuthResponse("unauthorized"));
         }
 
-        try {
-            String idStr = authHeader.replace("Bearer mock-bearer-token-", "").trim();
-            Long userId = Long.parseLong(idStr);
+        String academicId = authHeader.replace("Bearer bearer-token-", "").trim();
+        Optional<User> userOpt = userRepository.findByAcademicId(academicId);
 
-            Optional<User> userOptional = userRepository.findById(userId);
-            if (userOptional.isEmpty()) {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found");
-            }
-
-            User user = userOptional.get();
-            UserSummary summary = new UserSummary(
-                    user.getId(), user.getAcademicId(), user.getName(), user.getEmail(), user.getAvatarColor()
-            );
-
-            return ResponseEntity.ok(summary);
-        } catch (NumberFormatException e) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid token format");
+        if (userOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new AuthResponse("not_found"));
         }
+
+        User user = userOpt.get();
+        UserDTO fullUser = new UserDTO(
+                user.getAcademicId(), user.getName(), user.getEmail(), user.getGender(), user.getRole(), user.getAvatarColor()
+        );
+
+        return ResponseEntity.ok(java.util.Map.of("user", fullUser));
     }
 
-    // 3. LOGOUT
+    // 5. LOGOUT
     @PostMapping("/logout")
-    public ResponseEntity<?> logout() {
-        // Simple success confirmation for token-based local setups
-        return ResponseEntity.ok("Logged out successfully");
+    public ResponseEntity<AuthResponse> logout() {
+        return ResponseEntity.ok(new AuthResponse("ok"));
     }
 }
