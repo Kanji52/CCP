@@ -20,11 +20,18 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
-    @Column(name = "password_hash", nullable = false)
+    @Column(name = "password_hash")
     private String passwordHash;
 
     @Column(name = "avatar_color")
     private String avatarColor;
+
+    private String gender;
+
+    private String role;
+
+    @Column(name = "is_activated")
+    private Boolean isActivated = false;
 
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -49,6 +56,15 @@ public class User {
 
     public String getAvatarColor() { return avatarColor; }
     public void setAvatarColor(String avatarColor) { this.avatarColor = avatarColor; }
+
+    public String getGender() { return gender; }
+    public void setGender(String gender) { this.gender = gender; }
+
+    public String getRole() { return role; }
+    public void setRole(String role) { this.role = role; }
+
+    public Boolean getIsActivated() { return isActivated; }
+    public void setIsActivated(Boolean isActivated) { this.isActivated = isActivated; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
 }
