@@ -19,14 +19,14 @@ function renderQuizStart(v) {
     <div class="lq-grid">
       <div class="card pad">
         <h3 style="margin-bottom:4px">Host a quiz</h3>
-        <p class="muted" style="font-size:13.5px;margin-bottom:14px">Pick one of your sets to play live.</p>
+        <p class="muted" style="font-size:calc(13.5px * var(--ts, 1));margin-bottom:14px">Pick one of your sets to play live.</p>
         ${
           SETS.length
             ? SETS.map(
                 (
                   s,
                 ) => `<button class="setrow" style="margin-bottom:9px" onclick="hostFromSet(${s.id})">
-          <div class="set-swatch" style="background:${s.color};width:36px;height:36px;font-size:13px">${s.course.replace(/[^0-9]/g, "").slice(0, 3)}</div>
+          <div class="set-swatch" style="background:${s.color};width:36px;height:36px;font-size:calc(13px * var(--ts, 1))">${s.course.replace(/[^0-9]/g, "").slice(0, 3)}</div>
           <div style="flex:1"><div class="t">${s.title}</div><div class="m">${s.course} · ${s.cards.length} questions</div></div>
           ${svg("quiz", 18)}
         </button>`,
@@ -36,10 +36,10 @@ function renderQuizStart(v) {
       </div>
       <div class="card pad">
         <h3 style="margin-bottom:4px">Join a quiz</h3>
-        <p class="muted" style="font-size:13.5px;margin-bottom:14px">Got a code from a classmate? Enter it to join their live game.</p>
-        <div class="field"><label>Game code</label><input id="join-code" class="mono" placeholder="e.g. 402 517" maxlength="7" style="letter-spacing:.14em;font-size:18px;text-align:center"></div>
+        <p class="muted" style="font-size:calc(13.5px * var(--ts, 1));margin-bottom:14px">Got a code from a classmate? Enter it to join their live game.</p>
+        <div class="field"><label>Game code</label><input id="join-code" class="mono" placeholder="e.g. 402 517" maxlength="7" style="letter-spacing:.14em;font-size:calc(18px * var(--ts, 1));text-align:center"></div>
         <button class="btn btn-primary" style="width:100%;margin-top:12px;justify-content:center" onclick="joinGame()">Join lobby</button>
-        <p class="muted" style="font-size:12px;text-align:center;margin-top:10px">Joining a classmate's game runs over the live server (added with the networked version). Host a set on the left to play a round now.</p>
+        <p class="muted" style="font-size:calc(12px * var(--ts, 1));text-align:center;margin-top:10px">Joining a classmate's game runs over the live server (added with the networked version). Host a set on the left to play a round now.</p>
       </div>
     </div>`;
 }
@@ -92,12 +92,12 @@ function renderLobby(v) {
       <div class="card pad" style="text-align:center">
         <div class="eyebrow" style="margin-bottom:10px">Game code</div>
         <div class="code-badge">${q.code}</div>
-        <p class="muted" style="font-size:13px;margin-top:12px">Classmates enter this to join.</p>
+        <p class="muted" style="font-size:calc(13px * var(--ts, 1));margin-top:12px">Classmates enter this to join.</p>
       </div>
       <div class="card pad">
         <div class="between"><h3>Players</h3><span class="chip" id="pcount">${q.players.length} joined</span></div>
         <div class="lobby-list" id="lobby"></div>
-        <p class="muted" style="font-size:12px;margin-top:12px">In this version you play a solo round. Classmates will appear here and join by the code once the live server is added.</p>
+        <p class="muted" style="font-size:calc(12px * var(--ts, 1));margin-top:12px">In this version you play a solo round. Classmates will appear here and join by the code once the live server is added.</p>
       </div>
     </div>
     ${
@@ -115,7 +115,7 @@ function renderLobby(v) {
         <label class="lq-f"><span>Scoring</span><select id="cf-score"><option value="speed"${quizCfg.scoring === "speed" ? " selected" : ""}>Speed — faster = more</option><option value="flat"${quizCfg.scoring === "flat" ? " selected" : ""}>Flat — same per correct</option></select></label>
         <label class="lq-f"><span>Order</span><select id="cf-order"><option value="shuffle"${quizCfg.order === "shuffle" ? " selected" : ""}>Shuffled</option><option value="inorder"${quizCfg.order === "inorder" ? " selected" : ""}>In order</option></select></label>
       </div>
-      <p class="muted lq-std-note" style="font-size:12.5px;margin-top:10px"${quizMode === "custom" ? " hidden" : ""}>Standard: ${Math.min(5, s.cards.length)} questions · 20s each · speed scoring · shuffled.</p>
+      <p class="muted lq-std-note" style="font-size:calc(12.5px * var(--ts, 1));margin-top:10px"${quizMode === "custom" ? " hidden" : ""}>Standard: ${Math.min(5, s.cards.length)} questions · 20s each · speed scoring · shuffled.</p>
     </div>
     <button class="btn btn-accent" id="startbtn" style="width:100%;justify-content:center;margin-top:16px;padding:14px" onclick="startPlay()">Start game</button>`
         : `<p class="muted" style="text-align:center;margin-top:16px">The host will start the game shortly…</p>`
@@ -263,7 +263,7 @@ function renderResults(v) {
             i,
           ) => `<div class="lb-row ${r[0] === "You" ? "me" : ""} ${i === 0 ? "first" : ""}">
         <span class="lb-rank">${i + 1}</span>
-        <span class="pm-av" style="width:34px;height:34px;font-size:12px;background:${r[0] === "You" ? "var(--accent)" : pcolor(r[0])}">${initials(r[0])}</span>
+        <span class="pm-av" style="width:34px;height:34px;font-size:calc(12px * var(--ts, 1));background:${r[0] === "You" ? "var(--accent)" : pcolor(r[0])}">${initials(r[0])}</span>
         <strong>${r[0]}${r[0] === "You" ? " (you)" : ""}</strong>
         <span class="lb-pts">${r[1].toLocaleString()}</span>
       </div>`,

@@ -2,7 +2,7 @@
 /* ---- RESOURCES (shared study materials) ---- */
 function renderResources(v){
   v.innerHTML=`
-    <div class="section-head" style="margin-top:0"><div><h2>Resources</h2><div class="muted" style="font-size:13.5px">Share study materials with your classmates and find what others posted.</div></div></div>
+    <div class="section-head" style="margin-top:0"><div><h2>Resources</h2><div class="muted" style="font-size:calc(13.5px * var(--ts, 1))">Share study materials with your classmates and find what others posted.</div></div></div>
     <div class="card pad" style="margin-bottom:20px">
       <h3 style="margin-bottom:14px">Share a resource</h3>
       <div class="form-grid">
@@ -13,12 +13,12 @@ function renderResources(v){
       <div class="field" style="margin-top:14px"><label>Link (optional)</label><input id="res-link" placeholder="https://…"></div>
       <button class="btn btn-primary" style="margin-top:16px" onclick="addResource()">${svg('plus',17)}Share resource</button>
     </div>
-    <div class="section-head"><h2 style="font-size:18px">Shared by classmates</h2><span class="muted" style="font-size:13px">${RESOURCES.length} item${RESOURCES.length!==1?'s':''}</span></div>
+    <div class="section-head"><h2 style="font-size:calc(18px * var(--ts, 1))">Shared by classmates</h2><span class="muted" style="font-size:calc(13px * var(--ts, 1))">${RESOURCES.length} item${RESOURCES.length!==1?'s':''}</span></div>
     <div class="grid">
       ${RESOURCES.length?RESOURCES.map(r=>`<div class="card res-card">
         <div class="row" style="gap:8px;margin-bottom:7px"><span class="chip course">${r.course}</span><span class="chip">${r.kind}</span></div>
-        <h3 style="font-size:15.5px">${r.title}</h3>
-        <div class="muted" style="font-size:12.5px;margin-top:5px">by ${r.author}</div>
+        <h3 style="font-size:calc(15.5px * var(--ts, 1))">${r.title}</h3>
+        <div class="muted" style="font-size:calc(12.5px * var(--ts, 1));margin-top:5px">by ${r.author}</div>
         <div style="margin-top:13px">${r.link?`<a class="btn btn-ghost btn-sm" href="${r.link}" target="_blank" rel="noopener">Open link</a>`:`<button class="btn btn-ghost btn-sm" onclick="toast('This is where the file download will go.')">Download</button>`}</div>
       </div>`).join(''):'<p class="muted">No resources yet — be the first to share one above.</p>'}
     </div>`;

@@ -1,11 +1,11 @@
 /* partner.css — Find a Partner: matching form + result cards (owner: Khalid). Uses base.css.
    (Form primitives .form-grid / .field live in base.css.) */
 .seg{display:flex;gap:8px;flex-wrap:wrap}
-.seg-opt{flex:1;min-width:120px;padding:12px;border-radius:11px;border:1.5px solid var(--border);background:var(--surface-2);cursor:pointer;font-weight:600;font-size:13.5px;text-align:center;transition:.14s}
+.seg-opt{flex:1;min-width:120px;padding:12px;border-radius:11px;border:1.5px solid var(--border);background:var(--surface-2);cursor:pointer;font-weight:600;font-size:calc(13.5px * var(--ts, 1));text-align:center;transition:.14s}
 .seg-opt.active{border-color:var(--primary);background:var(--primary-soft);color:var(--primary-600)}
 .match-card{display:flex;align-items:center;gap:15px;padding:16px}
-.match-reason{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--good);background:var(--good-soft);padding:3px 9px;border-radius:999px;margin-top:6px}
-.goal-tag{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:6px}
+.match-reason{display:inline-flex;align-items:center;gap:6px;font-size:calc(12.5px * var(--ts, 1));font-weight:600;color:var(--good);background:var(--good-soft);padding:3px 9px;border-radius:999px;margin-top:6px}
+.goal-tag{font-size:calc(11.5px * var(--ts, 1));font-weight:700;padding:3px 9px;border-radius:6px}
 .goal-together{background:var(--primary-soft);color:var(--primary-600)}
 .goal-teach{background:var(--good-soft);color:var(--good)}
 .goal-learn{background:var(--warn-soft);color:var(--warn)}

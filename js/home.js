@@ -6,7 +6,7 @@ function renderHome(v){
   // (Logged out, the whole .app is hidden by the gate, so this never shows on the public landing.)
   const extra = (typeof CCP_INSTRUCTORS!=='undefined') ? `
     <div class="section-head" style="margin-top:30px"><h2>Top instructors</h2><button class="btn btn-ghost btn-sm" onclick="go('partner')">Find a partner</button></div>
-    <p class="muted" style="margin:-8px 0 14px;font-size:14px">The #1 student in each of your courses — learn from someone who already aced it.</p>
+    <p class="muted" style="margin:-8px 0 14px;font-size:calc(14px * var(--ts, 1))">The #1 student in each of your courses — learn from someone who already aced it.</p>
     <div class="lp-cards c3">${CCP_INSTRUCTORS.map(homeInsCard).join('')}</div>
     <div class="section-head" style="margin-top:32px"><h2>What students say</h2></div>
     <div class="lp-cards c3">${typeof rateCard==='function'?CCP_RATINGS.slice(0,3).map(rateCard).join(''):''}</div>` : '';

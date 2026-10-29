@@ -4,15 +4,15 @@ function renderRooms(v){
   if(state.params.room){ return renderRoomView(v, ROOMS.find(r=>r.id===state.params.room)); }
   v.innerHTML=`
     <div class="section-head" style="margin-top:0">
-      <div><h2>Study Rooms</h2><div class="muted" style="font-size:13.5px">Study alongside classmates — shared chat, a whiteboard, and a timer everyone sees.</div></div>
+      <div><h2>Study Rooms</h2><div class="muted" style="font-size:calc(13.5px * var(--ts, 1))">Study alongside classmates — shared chat, a whiteboard, and a timer everyone sees.</div></div>
       <button class="btn btn-primary" onclick="openCreateRoom()">${svg('plus',17)}New room</button>
     </div>
     <div class="rooms-grid">
       ${ROOMS.length?(ROOMS.map(r=>`<div class="card room-card" onclick="go('rooms',{room:${r.id}})">
         <div class="between">${r.live?'<span class="chip live"><span class="live-dot"></span>Live now</span>':'<span class="chip">Quiet</span>'}<span class="chip course">${r.course}</span></div>
-        <h3 style="font-size:16.5px">${r.name}</h3>
+        <h3 style="font-size:calc(16.5px * var(--ts, 1))">${r.name}</h3>
         <div class="room-ava">${r.members.slice(0,4).map(m=>`<span class="pm-av" style="background:${m==='You'?'var(--accent)':pcolor(m)}">${initials(m)}</span>`).join('')}</div>
-        <div class="muted" style="font-size:13px">${r.members.length} member${r.members.length!==1?'s':''} · ${r.live?'studying now':'tap to open'}</div>
+        <div class="muted" style="font-size:calc(13px * var(--ts, 1))">${r.members.length} member${r.members.length!==1?'s':''} · ${r.live?'studying now':'tap to open'}</div>
       </div>`).join('')):'<p class="muted">No study rooms yet — create one to start.</p>'}
     </div>`;
 }
@@ -20,7 +20,7 @@ function renderRoomView(v,r){
   if(!r){ go('rooms'); return; }
   v.innerHTML=`
     <button class="back-link" onclick="go('rooms')">${svg('back',16)} All rooms</button>
-    <div class="between" style="margin-bottom:14px"><div class="row"><h2 style="font-size:22px">${r.name}</h2>${r.live?'<span class="chip live"><span class="live-dot"></span>Live</span>':''}</div><span class="chip course">${r.course}</span></div>
+    <div class="between" style="margin-bottom:14px"><div class="row"><h2 style="font-size:calc(22px * var(--ts, 1))">${r.name}</h2>${r.live?'<span class="chip live"><span class="live-dot"></span>Live</span>':''}</div><span class="chip course">${r.course}</span></div>
     <div class="room-view">
       <div class="card room-main">
         <div class="room-tabs">
@@ -77,7 +77,7 @@ function renderRoomView(v,r){
 function presenceHTML(r){
   return r.members.map(m=>`<div class="pres-row">
     <span class="pres-dot"></span>
-    <span class="pm-av" style="width:28px;height:28px;font-size:11px;background:${m==='You'?'var(--accent)':pcolor(m)}">${initials(m)}</span>
+    <span class="pm-av" style="width:28px;height:28px;font-size:calc(11px * var(--ts, 1));background:${m==='You'?'var(--accent)':pcolor(m)}">${initials(m)}</span>
     <span style="flex:1;font-weight:600">${m}${m==='You'?' (you)':''}</span>
     ${helpPoints[m]?`<span class="hp-badge">★ ${helpPoints[m]}</span>`:''}
     ${m!=='You'?`<button class="hp-btn${hpGiven.has(m)?' given':''}" title="${hpGiven.has(m)?'Take back your help point':'Give one help point'}" onclick="toggleHelpPoint('${m}')">${hpGiven.has(m)?'✓ Given':'★ +1'}</button>`:''}

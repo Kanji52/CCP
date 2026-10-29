@@ -1,6 +1,6 @@
 /* library.css — Library: search + browse shared sets (owner: Saad). Uses base.css. */
 .lib-search{display:flex;align-items:center;gap:10px;background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:10px 15px;margin-bottom:18px}
-.lib-search input{flex:1;border:none;background:none;outline:none;font-family:inherit;font-size:15px;color:var(--text)}
+.lib-search input{flex:1;border:none;background:none;outline:none;font-family:inherit;font-size:calc(15px * var(--ts, 1));color:var(--text)}
 .lib-search svg{width:19px;height:19px;color:var(--faint)}
 .stars{display:inline-flex;gap:1px;color:var(--warn)}
 .stars svg{width:15px;height:15px}

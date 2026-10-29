@@ -115,7 +115,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--f-body);
-  font-size: 15px;
+  font-size: calc(15px * var(--ts, 1));
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
@@ -180,14 +180,14 @@ button {
 .brand-name {
   font-family: var(--f-display);
   font-weight: 800;
-  font-size: 20px;
+  font-size: calc(20px * var(--ts, 1));
   letter-spacing: -0.02em;
 }
 .brand-name .dot {
   color: var(--accent);
 }
 .proto {
-  font-size: 9.5px;
+  font-size: calc(9.5px * var(--ts, 1));
   font-weight: 700;
   letter-spacing: 0.09em;
   color: var(--muted);
@@ -199,7 +199,7 @@ button {
   display: inline-block;
 }
 .nav-label {
-  font-size: 11px;
+  font-size: calc(11px * var(--ts, 1));
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -219,7 +219,7 @@ button {
   border-radius: var(--r-s);
   color: var(--muted);
   font-weight: 600;
-  font-size: 14px;
+  font-size: calc(14px * var(--ts, 1));
   background: none;
   border: none;
   cursor: pointer;
@@ -273,11 +273,11 @@ button {
 }
 .side-foot .who {
   font-weight: 700;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--ts, 1));
   line-height: 1.1;
 }
 .side-foot .sub {
-  font-size: 12px;
+  font-size: calc(12px * var(--ts, 1));
   color: var(--muted);
 }
 
@@ -300,10 +300,10 @@ button {
   gap: 16px;
 }
 .topbar h1 {
-  font-size: 21px;
+  font-size: calc(21px * var(--ts, 1));
 }
 .topbar .sub {
-  font-size: 13px;
+  font-size: calc(13px * var(--ts, 1));
   color: var(--muted);
   font-family: var(--f-body);
   font-weight: 500;
@@ -378,7 +378,7 @@ button {
   padding: 10px 16px;
   border-radius: 10px;
   font-weight: 700;
-  font-size: 14px;
+  font-size: calc(14px * var(--ts, 1));
   border: 1px solid transparent;
   cursor: pointer;
   transition: 0.15s;
@@ -413,7 +413,7 @@ button {
 }
 .btn-sm {
   padding: 7px 12px;
-  font-size: 13px;
+  font-size: calc(13px * var(--ts, 1));
 }
 .btn:disabled {
   opacity: 0.5;
@@ -446,7 +446,7 @@ button {
   gap: 16px;
 }
 .eyebrow {
-  font-size: 12px;
+  font-size: calc(12px * var(--ts, 1));
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -456,7 +456,7 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: calc(12px * var(--ts, 1));
   font-weight: 700;
   padding: 4px 9px;
   border-radius: 999px;
@@ -498,7 +498,7 @@ button {
   margin: 6px 0 14px;
 }
 .section-head h2 {
-  font-size: 19px;
+  font-size: calc(19px * var(--ts, 1));
 }
 .muted {
   color: var(--muted);
@@ -520,7 +520,7 @@ button {
   justify-content: center;
   color: #fff;
   font-weight: 700;
-  font-size: 13px;
+  font-size: calc(13px * var(--ts, 1));
   font-family: var(--f-display);
 }
 .back-link {
@@ -532,7 +532,7 @@ button {
   color: var(--muted);
   font-weight: 600;
   cursor: pointer;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--ts, 1));
   margin-bottom: 14px;
 }
 .back-link:hover {
@@ -547,7 +547,7 @@ button {
 }
 .field label {
   display: block;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ts, 1));
   font-weight: 700;
   color: var(--muted);
   margin-bottom: 7px;
@@ -564,7 +564,7 @@ button {
   background: var(--surface-2);
   color: var(--text);
   font-family: inherit;
-  font-size: 14px;
+  font-size: calc(14px * var(--ts, 1));
 }
 .field select:focus,
 .field input:focus,
@@ -610,7 +610,7 @@ button {
   background: var(--surface);
 }
 .modal-head h3 {
-  font-size: 18px;
+  font-size: calc(18px * var(--ts, 1));
 }
 .modal-body {
   padding: 20px 22px;
@@ -645,7 +645,7 @@ button {
   padding: 12px 20px;
   border-radius: 12px;
   font-weight: 600;
-  font-size: 14px;
+  font-size: calc(14px * var(--ts, 1));
   box-shadow: var(--shadow-lg);
   z-index: 80;
   transition: transform 0.3s;
@@ -712,7 +712,7 @@ button {
     border: none;
     background: none;
     color: var(--muted);
-    font-size: 10.5px;
+    font-size: calc(10.5px * var(--ts, 1));
     font-weight: 700;
     cursor: pointer;
   }

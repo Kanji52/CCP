@@ -55,11 +55,11 @@
 }
 
 #landing .lp-brand .bn {
-  font-size: 27px;
+  font-size: calc(27px * var(--ts, 1));
 }
 
 #landing .lp-brand .logo {
-  height: 46px;
+  height: 56px; /* v2.2.0: bigger logo (was 46px); on screens 481px+ the top menu draws it bigger still (68px, see the end of this file) */
   width: auto;
   object-fit: contain;
   filter: drop-shadow(0 5px 12px rgba(124, 58, 214, 0.28));
@@ -72,7 +72,7 @@
 #landing .lp-promo {
   background: var(--primary-soft);
   color: var(--text);
-  font-size: 13px;
+  font-size: calc(13px * var(--ts, 1));
   border-bottom: 1px solid var(--border);
 }
 
@@ -123,7 +123,7 @@
   border-radius: 999px;
   background: var(--surface);
   color: var(--muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--ts, 1));
   font-weight: 700;
 }
 
@@ -137,7 +137,7 @@
 
 #landing .lp-hero h1 {
   margin-top: 24px;
-  font-size: clamp(40px, 4.7vw, 64px);
+  font-size: calc(clamp(40px, 4.7vw, 64px) * var(--ts-h, 1));
   line-height: 1.08;
   letter-spacing: -0.045em;
 }
@@ -155,7 +155,7 @@
   max-width: 46ch;
   margin-top: 23px;
   color: var(--muted);
-  font-size: 17px;
+  font-size: calc(17px * var(--ts, 1));
   line-height: 1.8;
 }
 
@@ -177,29 +177,32 @@
 #landing .ccp-hero-benefits {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
+  gap: 10px 22px; /* v2.2.0: bigger and darker so they're easy to spot (was 8px 16px, grey 12px) */
   margin-top: 22px;
-  color: var(--muted);
-  font-size: 12px;
+  color: var(--text);
+  font-size: calc(15.5px * var(--ts, 1));
+  font-weight: 600;
+  position: relative;
+  z-index: 3; /* above the floating emojis, so nothing covers the words */
 }
 
 /* check marks as little green circles (Khalid) */
 #landing .ccp-hero-benefits span {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
 }
 #landing .ccp-hero-benefits .chk {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
+  width: 22px; /* v2.2.0: was 16px */
+  height: 22px;
   flex: none;
   border-radius: 50%;
   background: #16a34a; /* green circle — use #38e08a for the app's lighter mint */
   color: #fff; /* white check */
-  font-size: 10px;
+  font-size: calc(13px * var(--ts, 1)); /* v2.2.0: was 10px */
   font-style: normal;
   font-weight: 800;
   line-height: 1;
@@ -278,7 +281,7 @@
   border-radius: 11px;
   background: #ede9fe;
   color: #6d28d9;
-  font-size: 18px;
+  font-size: calc(18px * var(--ts, 1));
   font-weight: 800;
 }
 
@@ -288,13 +291,13 @@
 }
 
 #landing .ccp-photo-caption strong {
-  font-size: 13px;
+  font-size: calc(13px * var(--ts, 1));
 }
 
 #landing .ccp-photo-caption div > span {
   margin-top: 3px;
   color: #68627d;
-  font-size: 11px;
+  font-size: calc(11px * var(--ts, 1));
 }
 
 /* Floating educational details */
@@ -334,7 +337,7 @@
 
 #landing .ccp-grade-label {
   color: var(--muted);
-  font-size: 8px;
+  font-size: calc(8px * var(--ts, 1));
   font-weight: 800;
   letter-spacing: 0.12em;
 }
@@ -342,13 +345,13 @@
 #landing .ccp-grade strong {
   color: var(--ccp-blue);
   font-family: var(--f-display);
-  font-size: 49px;
+  font-size: calc(49px * var(--ts-h, 1));
   line-height: 1.2;
 }
 
 #landing .ccp-grade-stars {
   color: #e9a541;
-  font-size: 12px;
+  font-size: calc(12px * var(--ts, 1));
   letter-spacing: 4px;
 }
 
@@ -465,7 +468,7 @@
 #landing .ccp-note strong,
 #landing .ccp-note > span:not(.ccp-note-pin) {
   display: block;
-  font-size: 12px;
+  font-size: calc(12px * var(--ts, 1));
   line-height: 1.6;
 }
 
@@ -483,7 +486,7 @@
 
 #landing .ccp-star {
   color: var(--ccp-coral);
-  font-size: 34px;
+  font-size: calc(34px * var(--ts-h, 1));
 }
 
 #landing .ccp-star-one {
@@ -496,7 +499,7 @@
   bottom: 0;
   left: 28%;
   color: var(--ccp-purple);
-  font-size: 45px;
+  font-size: calc(45px * var(--ts-h, 1));
   animation-delay: -4s;
 }
 
@@ -504,7 +507,7 @@
   top: 14%;
   left: 21%;
   color: #edae4b;
-  font-size: 23px;
+  font-size: calc(23px * var(--ts, 1));
   animation-delay: -1s;
 }
 
@@ -582,16 +585,16 @@
   }
 
   #landing .lp-hero h1 {
-    font-size: 46px;
+    font-size: calc(46px * var(--ts-h, 1));
   }
 
   #landing .lp-hero .sub {
-    font-size: 16px;
+    font-size: calc(16px * var(--ts, 1));
   }
 
   #landing .lp-btn.lg {
     padding: 13px 18px;
-    font-size: 14px;
+    font-size: calc(14px * var(--ts, 1));
   }
 }
 
@@ -615,7 +618,7 @@
   }
 
   #landing .lp-hero h1 {
-    font-size: clamp(38px, 7.5vw, 58px);
+    font-size: calc(clamp(38px, 7.5vw, 58px) * var(--ts-h, 1));
   }
 
   #landing .lp-hero .sub {
@@ -658,13 +661,13 @@
   }
 
   #landing .lp-brand .logo {
-    height: 34px;
+    height: 44px; /* v2.2.0: bigger logo (was 34px) */
     width: auto;
     object-fit: contain;
   }
 
   #landing .lp-brand .bn {
-    font-size: 22px;
+    font-size: calc(22px * var(--ts, 1));
   }
 
   #landing .lp-nav-actions {
@@ -673,7 +676,7 @@
 
   #landing .lp-nav-actions .lp-btn {
     padding: 9px 11px;
-    font-size: 12px;
+    font-size: calc(12px * var(--ts, 1));
   }
 
   #landing .lp-icon {
@@ -682,15 +685,15 @@
   }
 
   #landing .ccp-eyebrow {
-    font-size: 10px;
+    font-size: calc(10px * var(--ts, 1));
   }
 
   #landing .lp-hero h1 {
-    font-size: clamp(33px, 9vw, 43px);
+    font-size: calc(clamp(33px, 9vw, 43px) * var(--ts-h, 1));
   }
 
   #landing .lp-hero .sub {
-    font-size: 15px;
+    font-size: calc(15px * var(--ts, 1));
     line-height: 1.75;
   }
 
@@ -700,8 +703,13 @@
   }
 
   #landing .ccp-hero-benefits {
-    gap: 8px 12px;
-    font-size: 10px;
+    gap: 8px 14px;
+    font-size: calc(13.5px * var(--ts, 1)); /* v2.2.0: was 10px */
+  }
+  #landing .ccp-hero-benefits .chk {
+    width: 20px;
+    height: 20px;
+    font-size: calc(12px * var(--ts, 1));
   }
 
   #landing .ccp-hero-visual {
@@ -716,11 +724,11 @@
   }
 
   #landing .ccp-grade strong {
-    font-size: 38px;
+    font-size: calc(38px * var(--ts-h, 1));
   }
 
   #landing .ccp-grade-label {
-    font-size: 6px;
+    font-size: calc(6px * var(--ts, 1));
   }
 
   #landing .ccp-cap-card {
@@ -742,7 +750,7 @@
 
   #landing .ccp-note strong,
   #landing .ccp-note > span:not(.ccp-note-pin) {
-    font-size: 10px;
+    font-size: calc(10px * var(--ts, 1));
   }
 
   #landing .ccp-note-pin {
@@ -769,17 +777,17 @@
   }
 
   #landing .ccp-photo-caption strong {
-    font-size: 10px;
+    font-size: calc(10px * var(--ts, 1));
   }
 
   #landing .ccp-photo-caption div > span {
-    font-size: 9px;
+    font-size: calc(9px * var(--ts, 1));
   }
 
   #landing .ccp-caption-icon {
     width: 27px;
     height: 27px;
-    font-size: 14px;
+    font-size: calc(14px * var(--ts, 1));
   }
 
   #landing .lp-cta {
@@ -802,7 +810,9 @@
 
 #landing {
   position: relative;
-  overflow: hidden;
+  /* v2.2.0: clip, not hidden — overflow:hidden here stopped the sticky top menu from sticking */
+  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 #landing .lp-hero-in,
@@ -829,42 +839,42 @@
 /* ===== FLOATING ITEMS ===== */
 
 #landing .book-1 {
-  font-size: 64px;
+  font-size: calc(64px * var(--ts-h, 1));
   top: 12%;
   left: 3%;
   animation: moveBook1 7s ease-in-out infinite;
 }
 
 #landing .book-2 {
-  font-size: 70px;
+  font-size: calc(70px * var(--ts-h, 1));
   right: 2%;
   bottom: 5%;
   animation: moveBook2 8s ease-in-out infinite;
 }
 
 #landing .cap-1 {
-  font-size: 68px;
+  font-size: calc(68px * var(--ts-h, 1));
   top: 5%;
   left: 48%;
   animation: moveCap 6s ease-in-out infinite;
 }
 
 #landing .note-1 {
-  font-size: 55px;
+  font-size: calc(48px * var(--ts-h, 1)); /* v2.2.0: smaller and lower so it no longer sits on the check marks (was 55px, bottom 8%) */
   left: 10%;
-  bottom: 8%;
+  bottom: 1%;
   animation: moveNote 9s ease-in-out infinite;
 }
 
 #landing .star-1 {
-  font-size: 35px;
+  font-size: calc(35px * var(--ts-h, 1));
   top: 20%;
   left: 35%;
   animation: sparkleMove 4s ease-in-out infinite;
 }
 
 #landing .star-2 {
-  font-size: 30px;
+  font-size: calc(30px * var(--ts-h, 1));
   top: 20%;
   right: 13%;
   animation: sparkleMove 5s ease-in-out infinite;
@@ -943,7 +953,7 @@
   max-width: 210px;
   padding: 9px 13px;
   font-weight: 600;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ts, 1));
   line-height: 1.32;
   border-radius: 14px;
   background: var(--surface);
@@ -977,7 +987,7 @@
   background: linear-gradient(135deg, #ff9a66, #fb6a4a 58%, #f2572f);
   color: #fff;
   border: 1.5px solid rgba(255, 255, 255, 0.4);
-  font-size: 13px;
+  font-size: calc(13px * var(--ts, 1));
   box-shadow: 0 16px 38px -12px rgba(251, 106, 74, 0.78);
   z-index: 7;
 }
@@ -1038,4 +1048,2819 @@
   #landing .ccp-promos {
     display: none;
   }
+}
+
+/* ===================== v2.2.0 — top menu tabs, ☰ menu, "where am I", ↑ / ↓, new sections ===================== */
+/* The menu itself stays on screen because of the .lp-nav sticky rule in auth.css + the #landing overflow fix above. */
+
+/* sections and the footer can take keyboard focus (links, ↑ / ↓) without a box drawn around them */
+#landing [tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* ---- top menu tabs ---- */
+#landing .lp-menu {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-inline: auto;
+}
+#landing .lp-menu a {
+  padding: 8px 13px;
+  border-radius: 999px;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: calc(15px * var(--ts, 1));
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.15s, background 0.15s;
+}
+#landing .lp-menu a:hover {
+  color: var(--text);
+  background: var(--surface-2);
+}
+#landing .lp-menu a[aria-current="true"] {
+  color: var(--primary-600);
+  background: var(--primary-soft);
+}
+#landing .lp-menu a:focus-visible,
+#landing .lp-sheet-link:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+#landing .lp-menu-badge {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #fb6a4a;
+  color: #1a1a29;
+  font-size: calc(12px * var(--ts, 1));
+  font-weight: 800;
+}
+
+/* ---- ☰ menu: under 1180px the tabs move into a side sheet ---- */
+#landing .lp-burger {
+  display: none;
+}
+@media (max-width: 1179px) {
+  #landing .lp-menu {
+    display: none;
+  }
+  #landing .lp-burger {
+    display: flex;
+  }
+}
+#landing .lp-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: none;
+}
+#landing .lp-sheet.open {
+  display: block;
+}
+#landing .lp-sheet-bg {
+  position: absolute;
+  inset: 0;
+  background: rgba(18, 16, 40, 0.55);
+  backdrop-filter: blur(2px);
+}
+#landing .lp-sheet-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(360px, 88vw);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 18px 20px 24px;
+  overflow: auto;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  animation: lpSheetIn 0.22s ease;
+}
+@keyframes lpSheetIn {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+#landing .lp-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+#landing .lp-sheet-head .bn {
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: calc(22px * var(--ts, 1));
+}
+#landing .lp-sheet-head .bn .dot {
+  color: var(--accent);
+}
+#landing .lp-sheet-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  font-size: calc(17px * var(--ts, 1));
+  font-weight: 600;
+  text-decoration: none;
+}
+#landing .lp-sheet-link[aria-current="true"] {
+  color: var(--primary-600);
+}
+#landing .lp-sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 18px;
+}
+#landing .lp-sheet-actions .lp-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+/* ---- where am I: a thin bar under the menu fills as you scroll (on big screens the scroll ruler does this) ---- */
+#landing .lp-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  pointer-events: none;
+}
+#landing .lp-progress span {
+  display: block;
+  height: 100%;
+  background: var(--grad);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+html[data-ruler] #landing .lp-progress {
+  display: none;
+}
+
+/* ---- ↑ / ↓: jump to the top or the bottom; each one shows only when it can move you ---- */
+#landing .lp-jump {
+  position: fixed;
+  z-index: 39;
+  right: 20px;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+/* the scroll ruler owns the right edge on big screens, so the buttons move to the left there */
+html[data-ruler] #landing .lp-jump {
+  right: auto;
+  left: 20px;
+}
+#landing .lp-jump-btn {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-md);
+  transition: transform 0.15s, color 0.15s, border-color 0.15s;
+  animation: lpJumpIn 0.18s ease;
+}
+#landing .lp-jump-btn[hidden] {
+  display: none;
+}
+#landing .lp-jump-btn:hover {
+  transform: translateY(-2px);
+  color: var(--primary-600);
+  border-color: var(--primary);
+}
+#landing .lp-jump-btn:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+@keyframes lpJumpIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (max-width: 480px) {
+  #landing .lp-jump {
+    right: 14px;
+  }
+  #landing .lp-jump-btn {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* ---- Courses ---- */
+#landing .lp-course {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-m);
+  transition: transform 0.16s, box-shadow 0.16s, border-color 0.16s;
+}
+#landing .lp-course:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--border-strong);
+}
+#landing .lp-course-code {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #fff;
+  font-family: var(--f-mono);
+  font-size: calc(12px * var(--ts, 1));
+  font-weight: 700;
+  line-height: 1.15;
+}
+#landing .lp-course h3 {
+  margin: 0;
+  font-size: calc(15.5px * var(--ts, 1));
+}
+#landing .lp-course p {
+  margin: 4px 0 0;
+  font-size: calc(13px * var(--ts, 1));
+  color: var(--muted);
+}
+
+/* ---- centred section heads (Pricing, FAQ) ---- */
+#landing .lp-head-center {
+  justify-content: center;
+  text-align: center;
+}
+#landing .lp-head-center .lede {
+  margin-inline: auto;
+}
+
+/* ---- Pricing ---- */
+#landing .lp-plans {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  max-width: 880px;
+  margin-inline: auto;
+}
+#landing .lp-plan {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 26px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-l);
+}
+#landing .lp-plan.pro {
+  border: 2px solid var(--primary);
+  box-shadow: 0 18px 40px rgba(124, 58, 214, 0.18);
+}
+#landing .lp-plan h3 {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: calc(22px * var(--ts, 1));
+}
+#landing .lp-plan-for {
+  margin: 4px 0 0;
+  font-size: calc(14px * var(--ts, 1));
+  color: var(--muted);
+}
+#landing .lp-price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  container-type: inline-size; /* the price below sizes itself to this row */
+}
+#landing .lp-price strong {
+  font-family: var(--f-display);
+  font-size: calc(36px * var(--ts-h, 1));
+  font-size: calc(clamp(28px, 11cqi, 36px) * var(--ts-h, 1)); /* "SAR 14.99" is longer than "SAR 15": on narrow cards it shrinks a little, so "/ month" stays on the same line */
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+#landing .lp-price s,
+#landing .lp-price span {
+  font-size: calc(15px * var(--ts, 1));
+  color: var(--muted);
+}
+#landing .lp-plan-note {
+  margin: 6px 0 0;
+  font-size: calc(13px * var(--ts, 1));
+  font-weight: 700;
+  color: var(--accent);
+}
+#landing .lp-plan ul {
+  list-style: none;
+  margin: 18px 0 22px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+#landing .lp-plan li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: calc(14.5px * var(--ts, 1));
+}
+#landing .lp-plan .chk {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin-top: 1px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #16a34a;
+  color: #fff;
+  font-size: calc(11px * var(--ts, 1));
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+}
+#landing .lp-plan .lp-btn {
+  margin-top: auto;
+  width: 100%;
+  justify-content: center;
+}
+#landing .lp-plan-badge {
+  position: absolute;
+  top: -13px;
+  right: 22px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #fb6a4a;
+  color: #1a1a29;
+  font-size: calc(12px * var(--ts, 1));
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+@media (max-width: 760px) {
+  #landing .lp-plans {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---- About ---- */
+#landing .lp-about {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 32px;
+  align-items: start;
+}
+#landing .lp-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 22px;
+}
+#landing .lp-fact {
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-m);
+}
+#landing .lp-fact strong {
+  display: block;
+  font-family: var(--f-display);
+  font-size: calc(20px * var(--ts, 1));
+}
+#landing .lp-fact span {
+  font-size: calc(13px * var(--ts, 1));
+  color: var(--muted);
+}
+#landing .lp-timeline {
+  list-style: none;
+  margin: 24px 0 0 5px;
+  padding: 0 0 0 20px;
+  border-left: 2px solid var(--border);
+  display: grid;
+  gap: 16px;
+}
+#landing .lp-timeline li {
+  position: relative;
+}
+#landing .lp-timeline li::before {
+  content: "";
+  position: absolute;
+  left: -27px;
+  top: 4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 0 4px var(--primary-soft);
+}
+#landing .lp-timeline b {
+  display: block;
+  font-size: calc(15px * var(--ts, 1));
+}
+#landing .lp-timeline span {
+  font-size: calc(14px * var(--ts, 1));
+  color: var(--muted);
+}
+#landing .lp-team-card {
+  padding: 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-l);
+}
+#landing .lp-team-card h3 {
+  margin: 0 0 14px;
+  font-size: calc(18px * var(--ts, 1));
+}
+#landing .lp-team {
+  display: grid;
+  gap: 14px;
+}
+#landing .lp-member {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#landing .lp-member-av {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 800;
+}
+#landing .lp-member > div > strong {
+  display: block;
+  font-size: calc(15px * var(--ts, 1));
+}
+#landing .lp-member > div > span {
+  font-size: calc(13px * var(--ts, 1));
+  color: var(--muted);
+}
+@media (max-width: 900px) {
+  #landing .lp-about {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 420px) {
+  #landing .lp-facts {
+    gap: 8px;
+  }
+  #landing .lp-fact {
+    padding: 12px;
+  }
+  #landing .lp-fact strong {
+    font-size: calc(17px * var(--ts, 1));
+  }
+}
+
+/* ---- FAQ ---- */
+#landing .lp-faq {
+  display: grid;
+  gap: 10px;
+  max-width: 820px;
+  margin-inline: auto;
+}
+#landing .lp-faq details {
+  padding: 0 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-m);
+}
+#landing .lp-faq details[open] {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+#landing .lp-faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 0;
+  list-style: none;
+  cursor: pointer;
+  font-size: calc(15.5px * var(--ts, 1));
+  font-weight: 700;
+}
+#landing .lp-faq summary::-webkit-details-marker {
+  display: none;
+}
+#landing .lp-faq summary svg {
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.2s;
+}
+#landing .lp-faq details[open] summary svg {
+  transform: rotate(180deg);
+}
+#landing .lp-faq summary:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+#landing .lp-faq details p {
+  margin: 0 0 16px;
+  font-size: calc(14.5px * var(--ts, 1));
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+/* ---- hero slider: Welcome (the original hero) · What CCP does · How it works · Who it's for ---- */
+#landing .lp-slider {
+  --sl-dur: 7s; /* how long each slide stays when it plays by itself (the timer bar and auth.js both use this) */
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+}
+#landing .lp-slides {
+  order: 1;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+#landing .lp-slides::-webkit-scrollbar {
+  display: none;
+}
+@media (pointer: fine) {
+  #landing .lp-slides {
+    cursor: grab;
+  }
+}
+#landing .lp-slides.is-dragging {
+  scroll-snap-type: none;
+  scroll-behavior: auto;
+  cursor: grabbing;
+  user-select: none;
+}
+/* every slide is one screen wide and all are as tall as the tallest (the original hero),
+   so nothing below the hero moves when the slides change by themselves */
+#landing .lp-slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+#landing .lp-slide.info {
+  position: relative;
+  overflow: hidden; /* older browsers */
+  overflow: clip;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+/* each slide has its own colour mood */
+#landing .lp-slide.info::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#landing .s-what::before {
+  background: radial-gradient(42% 70% at 74% 50%, rgba(79, 70, 229, 0.16), transparent 70%),
+    radial-gradient(30% 50% at 8% 18%, rgba(37, 99, 235, 0.08), transparent 70%);
+}
+#landing .s-how::before {
+  background: radial-gradient(40% 70% at 72% 52%, rgba(162, 59, 214, 0.16), transparent 70%),
+    radial-gradient(30% 50% at 6% 88%, rgba(79, 70, 229, 0.08), transparent 70%);
+}
+#landing .s-who::before {
+  background: radial-gradient(42% 70% at 74% 50%, rgba(251, 106, 74, 0.17), transparent 70%),
+    radial-gradient(30% 50% at 8% 14%, rgba(162, 59, 214, 0.08), transparent 70%);
+}
+#landing .lp-slide-in {
+  position: relative;
+  width: 100%;
+  padding-block: 40px 44px;
+}
+#landing .lp-slide-in.two {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 40px;
+  align-items: center;
+}
+#landing .lp-slide-copy h2 {
+  margin: 10px 0 0;
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: calc(clamp(28px, 3.6vw, 46px) * var(--ts-h, 1));
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+#landing .lp-slide-copy p {
+  max-width: 46ch;
+  margin: 12px 0 0;
+  font-size: calc(clamp(15px, 1.5vw, 17.5px) * var(--ts, 1));
+  color: var(--muted);
+}
+
+/* the controls: ‹ [1 Welcome] [2 What CCP does] [3 How it works] [4 Who it's for] › ⏸ */
+#landing .lp-sl-bar {
+  order: 2;
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 16px 26px;
+}
+#landing .lp-sl-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+#landing .lp-sl-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: 600 calc(14px * var(--ts, 1))/1 var(--f-body);
+  white-space: nowrap;
+  cursor: pointer;
+  overflow: hidden;
+  transition: background 0.15s, color 0.15s;
+}
+#landing .lp-sl-tab .n {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: calc(11.5px * var(--ts, 1));
+  font-weight: 800;
+}
+#landing .lp-sl-tab .l-short {
+  display: none;
+}
+#landing .lp-sl-tab:hover {
+  color: var(--text);
+}
+#landing .lp-sl-tab[aria-selected="true"] {
+  background: var(--primary-soft);
+  color: var(--primary-600);
+}
+#landing .lp-sl-tab[aria-selected="true"] .n {
+  background: var(--primary);
+  color: #fff;
+}
+/* the timer: a thin bar fills under the active tab; when it is full the next slide shows (auth.js) */
+#landing .lp-sl-prog {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 3px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--grad);
+  transform: scaleX(0);
+  transform-origin: left center;
+  opacity: 0;
+  pointer-events: none;
+}
+#landing .lp-slider.is-auto .lp-sl-tab[aria-selected="true"] .lp-sl-prog {
+  opacity: 1;
+  animation: lpSlProg var(--sl-dur) linear forwards;
+}
+#landing .lp-slider.is-paused .lp-sl-tab[aria-selected="true"] .lp-sl-prog {
+  animation-play-state: paused;
+}
+@keyframes lpSlProg {
+  to {
+    transform: scaleX(1);
+  }
+}
+#landing .lp-sl-arrow {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: transform 0.15s, color 0.15s, border-color 0.15s, opacity 0.15s;
+}
+#landing .lp-sl-arrow:hover:not(:disabled) {
+  transform: translateY(-1px);
+  color: var(--primary-600);
+  border-color: var(--primary);
+}
+#landing .lp-sl-arrow:disabled {
+  opacity: 0.35;
+  box-shadow: none;
+  cursor: default;
+}
+#landing .lp-sl-play {
+  width: 36px;
+  height: 36px;
+  color: var(--muted);
+}
+#landing .lp-sl-play span {
+  display: flex;
+}
+#landing .lp-slider.is-auto .lp-sl-play .i-play,
+#landing .lp-slider:not(.is-auto) .lp-sl-play .i-pause {
+  display: none;
+}
+#landing .lp-sl-tab:focus-visible,
+#landing .lp-sl-arrow:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* ---- the pictures on slides 2-4: a 520 x 440 stage, scaled down on smaller screens ---- */
+#landing .lp-art {
+  position: relative;
+  height: 440px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#landing .lp-stage {
+  position: relative;
+  flex: none;
+  width: 520px;
+  height: 440px;
+  transform-origin: center;
+  isolation: isolate;
+}
+/* cards inside the pictures share one look */
+#landing .lp-live,
+#landing .lp-step-chip,
+#landing .lp-tag,
+#landing .lp-campus,
+#landing .lp-doc,
+#landing .lp-seat-note {
+  width: max-content;
+}
+#landing .lp-flash .face,
+#landing .lp-board,
+#landing .lp-live,
+#landing .lp-step-chip,
+#landing .lp-tag,
+#landing .lp-campus,
+#landing .lp-doc,
+#landing .lp-planet-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+  color: var(--text);
+}
+
+/* slide 2: every tool circles CCP on a tilted ring (it goes behind CCP at the back, in front at the front) */
+#landing .lp-what-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+#landing .lp-what-facts div {
+  min-width: 108px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+#landing .lp-what-facts b {
+  display: block;
+  font-family: var(--f-display);
+  font-size: calc(32px * var(--ts-h, 1));
+  line-height: 1.05;
+  background: var(--grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+#landing .lp-what-facts span {
+  font-size: calc(12.5px * var(--ts, 1));
+  font-weight: 600;
+  color: var(--muted);
+}
+#landing .lp-orbit {
+  position: absolute;
+  inset: 0;
+}
+#landing .lp-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  pointer-events: none;
+}
+#landing .lp-ring.front {
+  z-index: 3; /* over CCP, under the cards passing in front */
+}
+#landing .lp-ring path {
+  stroke: color-mix(in srgb, var(--primary) 55%, transparent);
+  stroke-width: 2.2;
+  stroke-dasharray: 2 9;
+  stroke-linecap: round;
+  animation: hsMarch 2.4s linear infinite;
+}
+#landing .lp-ring .halo {
+  stroke: color-mix(in srgb, var(--accent) 40%, transparent);
+  stroke-width: 1.5;
+  stroke-dasharray: 1 8;
+  stroke-linecap: round;
+}
+#landing .lp-orbit-core {
+  position: absolute;
+  left: 50%;
+  top: 210px; /* the centre of the ring */
+  z-index: 2;
+  width: 124px;
+  height: 124px;
+  margin: -62px 0 0 -62px;
+  border-radius: 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 18px 40px rgba(79, 70, 229, 0.25);
+}
+#landing .lp-orbit-core::before {
+  content: "";
+  position: absolute;
+  inset: -16px;
+  z-index: -1;
+  border-radius: 46px;
+  background: var(--grad);
+  filter: blur(22px);
+  opacity: 0.35;
+  animation: hsGlow 3.2s ease-in-out infinite;
+}
+#landing .lp-orbit-core img {
+  width: 46px;
+  height: auto;
+}
+#landing .lp-orbit-core b {
+  font-family: var(--f-display);
+  font-size: calc(20px * var(--ts, 1));
+  line-height: 1;
+}
+#landing .lp-orbit-core .dot {
+  color: var(--accent);
+}
+#landing .lp-orbit-core small {
+  font-size: calc(10.5px * var(--ts, 1));
+  font-weight: 700;
+  color: var(--muted);
+}
+/* each tool rides the ring (CSS motion path); further away = smaller and fainter, and it passes behind CCP */
+#landing .lp-planet {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  offset-path: path("M55 210A205 50 0 1 1 465 210A205 50 0 1 1 55 210");
+  offset-rotate: 0deg;
+  offset-anchor: center;
+  offset-distance: calc(var(--k) * 100% / 6);
+  animation: hsOrbit 30s linear infinite, hsDepth 30s linear infinite;
+  animation-delay: calc(var(--k) * -5s);
+}
+/* browsers without CSS motion paths (e.g. Safari before 16): the tools stay still, spread around the ring
+   (--px / --py are worked out in auth.js) */
+@supports not (offset-path: path("M0 0")) {
+  #landing .lp-planet {
+    left: var(--px);
+    top: var(--py);
+    translate: -50% -50%;
+    animation: none;
+  }
+}
+#landing .lp-planet-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px 6px 6px;
+  border-radius: 999px;
+  font-size: calc(13px * var(--ts, 1));
+  font-weight: 700;
+  white-space: nowrap;
+}
+#landing .lp-planet-card .ic {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--grad);
+  color: #fff;
+}
+#landing .lp-flash {
+  position: absolute;
+  left: 0;
+  top: 8px;
+  z-index: 5;
+  width: 190px;
+  height: 100px;
+  perspective: 800px;
+  rotate: -6deg;
+}
+#landing .lp-flash-in {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  animation: hsFlip 7s ease-in-out infinite;
+}
+#landing .lp-flash .face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow: var(--shadow-lg);
+}
+#landing .lp-flash .back {
+  transform: rotateY(180deg);
+  background: var(--grad);
+  border-color: transparent;
+  color: #fff;
+}
+#landing .lp-flash small {
+  font-size: calc(10.5px * var(--ts, 1));
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--primary-600);
+}
+#landing .lp-flash .back small {
+  color: rgba(255, 255, 255, 0.85);
+}
+#landing .lp-flash b {
+  font-size: calc(14.5px * var(--ts, 1));
+  line-height: 1.3;
+}
+#landing .lp-board {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  z-index: 5;
+  width: 212px;
+  padding: 12px;
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+  rotate: 3deg;
+}
+#landing .lp-board-h {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: calc(12px * var(--ts, 1));
+  font-weight: 800;
+  color: var(--accent);
+}
+#landing .lp-board-row {
+  display: grid;
+  grid-template-columns: 22px 56px 1fr auto;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 0;
+  font-size: calc(12px * var(--ts, 1));
+}
+#landing .lp-board-row .av {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--c);
+  color: #fff;
+  font-size: calc(9px * var(--ts, 1));
+  font-weight: 800;
+}
+#landing .lp-board-row .nm {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+#landing .lp-board-row .bar {
+  height: 7px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+#landing .lp-board-row .bar i {
+  display: block;
+  width: var(--w);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--grad);
+  transform-origin: left center;
+}
+#landing .lp-board-row b {
+  font-size: calc(12px * var(--ts, 1));
+  font-variant-numeric: tabular-nums;
+}
+#landing .lp-board-row.me {
+  margin: 0 -6px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  background: var(--primary-soft);
+}
+#landing .lp-live {
+  position: absolute;
+  right: 2px;
+  top: 30px;
+  z-index: 5;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: calc(12px * var(--ts, 1));
+  font-weight: 700;
+}
+#landing .lp-live .d {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bad);
+  animation: hsPing 1.6s infinite;
+}
+#landing .lp-doc {
+  position: absolute;
+  left: 10px;
+  bottom: 34px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px 9px 9px;
+  border-radius: 14px;
+  rotate: -3deg;
+}
+#landing .lp-doc .ic {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-soft);
+  color: var(--accent-600);
+}
+#landing .lp-doc small {
+  display: block;
+  font-size: calc(10px * var(--ts, 1));
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+#landing .lp-doc b {
+  font-size: calc(13px * var(--ts, 1));
+}
+
+/* slide 3: the sign-up, on a phone */
+#landing .lp-how-steps {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+#landing .lp-how-steps::before {
+  content: "";
+  position: absolute;
+  left: 17px;
+  top: 18px;
+  bottom: 18px;
+  width: 2px;
+  background: linear-gradient(var(--primary), var(--accent));
+  opacity: 0.35;
+}
+#landing .lp-how-steps li {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+#landing .lp-how-steps .n {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--grad);
+  color: #fff;
+  font-weight: 800;
+  box-shadow: 0 6px 16px rgba(124, 58, 214, 0.3);
+}
+#landing .lp-how-steps b {
+  display: block;
+  font-size: calc(15.5px * var(--ts, 1));
+}
+#landing .lp-how-steps li span:not(.n) {
+  font-size: calc(13.5px * var(--ts, 1));
+  color: var(--muted);
+}
+#landing .lp-how-cta {
+  margin-top: 22px;
+}
+#landing .lp-phone-glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 380px;
+  height: 380px;
+  margin: -190px 0 0 -190px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(162, 59, 214, 0.24), rgba(79, 70, 229, 0.12) 50%, transparent 70%);
+}
+#landing .lp-phone {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  width: 248px;
+  height: 420px;
+  margin: -210px 0 0 -124px;
+  padding: 10px;
+  border-radius: 40px;
+  background: #15132a;
+  box-shadow: 0 30px 60px rgba(20, 18, 40, 0.35), inset 0 0 0 2px #2c2945;
+}
+#landing .lp-phone-notch {
+  position: absolute;
+  left: 50%;
+  top: 16px;
+  z-index: 2;
+  width: 74px;
+  height: 20px;
+  margin-left: -37px;
+  border-radius: 12px;
+  background: #15132a;
+}
+#landing .lp-phone-screen {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 44px 16px 16px;
+  overflow: hidden;
+  border-radius: 31px;
+  text-align: center;
+  color: var(--text);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--primary-soft) 85%, var(--surface)) 0%, var(--surface) 58%);
+}
+#landing .lp-ph-top {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  top: 12px;
+  display: flex;
+  justify-content: space-between;
+  font-size: calc(11px * var(--ts, 1));
+  font-weight: 700;
+}
+#landing .lp-ph-top .dot {
+  color: var(--accent);
+}
+#landing .lp-ph-ic {
+  width: 54px;
+  height: 54px;
+  margin-top: 14px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--grad);
+  font-size: calc(26px * var(--ts, 1));
+  box-shadow: 0 10px 22px rgba(124, 58, 214, 0.35);
+}
+#landing .lp-ph-title {
+  margin-top: 14px;
+  font-family: var(--f-display);
+  font-size: calc(19px * var(--ts, 1));
+  font-weight: 800;
+}
+#landing .lp-ph-sub {
+  margin-top: 6px;
+  font-size: calc(11.5px * var(--ts, 1));
+  line-height: 1.4;
+  color: var(--muted);
+}
+#landing .lp-ph-code {
+  display: flex;
+  gap: 6px;
+  margin-top: 18px;
+}
+#landing .lp-ph-code span {
+  width: 27px;
+  height: 38px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  font-family: var(--f-mono);
+  font-size: calc(17px * var(--ts, 1));
+  font-weight: 700;
+}
+#landing .lp-ph-code i {
+  font-style: normal;
+  opacity: 0;
+}
+#landing .lp-ph-btn {
+  position: relative;
+  width: 100%;
+  height: 42px;
+  margin-top: 18px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--grad);
+  color: #fff;
+  font-size: calc(14px * var(--ts, 1));
+  font-weight: 800;
+}
+#landing .lp-ph-btn span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#landing .lp-ph-btn .b {
+  background: var(--good);
+  opacity: 0;
+}
+#landing .lp-ph-foot {
+  margin-top: auto;
+  font-size: calc(11px * var(--ts, 1));
+  color: var(--muted);
+}
+#landing .lp-step-chip {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px 10px 10px;
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+}
+#landing .lp-step-chip .n {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--grad);
+  color: #fff;
+  font-size: calc(13px * var(--ts, 1));
+  font-weight: 800;
+}
+#landing .lp-step-chip small {
+  display: block;
+  font-size: calc(10px * var(--ts, 1));
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+#landing .lp-step-chip b {
+  font-size: calc(13.5px * var(--ts, 1));
+}
+#landing .lp-step-chip b.mono {
+  font-family: var(--f-mono);
+  letter-spacing: 0.02em;
+}
+#landing .lp-step-chip .caret {
+  display: inline-block;
+  width: 2px;
+  height: 14px;
+  margin-left: 2px;
+  vertical-align: -2px;
+  background: var(--primary);
+  animation: hsBlink 1s steps(1) infinite;
+}
+#landing .lp-step-chip.c1 {
+  left: 0;
+  top: 34px;
+  rotate: -4deg;
+}
+#landing .lp-step-chip.c2 {
+  right: 0;
+  top: 168px;
+  rotate: 3deg;
+}
+#landing .lp-step-chip.c3 {
+  left: -8px;
+  bottom: 20px;
+  rotate: -2deg;
+}
+#landing .lp-confetti {
+  position: absolute;
+  left: 50%;
+  top: 292px;
+  z-index: 4;
+  width: 0;
+  height: 0;
+}
+#landing .lp-confetti i {
+  position: absolute;
+  width: 8px;
+  height: 12px;
+  margin: -6px 0 0 -4px;
+  border-radius: 2px;
+  background: var(--c);
+  opacity: 0;
+}
+
+/* slide 4: the YIC crowd */
+#landing .lp-who-list {
+  display: grid;
+  gap: 12px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+#landing .lp-who-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+#landing .lp-who-list .ic {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-soft);
+  font-size: calc(20px * var(--ts, 1));
+}
+#landing .lp-who-list b {
+  display: block;
+  font-size: calc(15.5px * var(--ts, 1));
+}
+#landing .lp-who-list li span:not(.ic) {
+  font-size: calc(13.5px * var(--ts, 1));
+  color: var(--muted);
+}
+#landing .lp-crowd-glow {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: 470px;
+  height: 470px;
+  margin: -235px 0 0 -235px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(251, 106, 74, 0.24), rgba(162, 59, 214, 0.1) 48%, transparent 70%);
+}
+/* the curved rows of the hall */
+#landing .lp-hall {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  pointer-events: none;
+}
+#landing .lp-hall path {
+  stroke: color-mix(in srgb, var(--accent) 45%, transparent);
+  stroke-width: 2;
+  stroke-dasharray: 2 10;
+  stroke-linecap: round;
+  animation: hsMarch 3.2s linear infinite;
+}
+#landing .lp-av {
+  position: absolute;
+  z-index: 2;
+  left: calc(var(--x) - var(--s) / 2);
+  top: calc(var(--y) - var(--s) / 2);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid var(--surface);
+  background: var(--c);
+  color: #fff;
+  font-size: calc(var(--s) * 0.32);
+  font-weight: 800;
+  box-shadow: var(--shadow-md);
+  animation: hsFloat 4.2s ease-in-out infinite;
+  animation-delay: calc(var(--k) * -0.37s);
+}
+/* the empty front-row seat, kept for the visitor */
+#landing .lp-av.you {
+  border: 2px dashed var(--primary);
+  background: var(--surface);
+  color: var(--primary-600);
+  font-size: calc(14px * var(--ts, 1));
+  animation: hsFloat 4.2s ease-in-out infinite, hsSeat 2.2s ease-out infinite;
+}
+#landing .lp-seat-note {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 312px;
+  translate: -50% 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-600);
+  font-size: calc(11.5px * var(--ts, 1));
+  font-weight: 800;
+  white-space: nowrap;
+}
+#landing .lp-campus {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  z-index: 3;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px 9px 9px;
+  border-radius: 18px;
+  white-space: nowrap;
+  box-shadow: 0 16px 36px rgba(251, 106, 74, 0.22);
+}
+#landing .lp-campus .ic {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--accent), #a23bd6);
+  color: #fff;
+}
+#landing .lp-campus .ic svg {
+  width: 23px;
+  height: 23px;
+}
+#landing .lp-campus b {
+  display: block;
+  font-family: var(--f-display);
+  font-size: calc(14.5px * var(--ts, 1));
+  line-height: 1.2;
+}
+#landing .lp-campus small {
+  font-size: calc(11px * var(--ts, 1));
+  font-weight: 600;
+  color: var(--muted);
+}
+#landing .lp-tag {
+  position: absolute;
+  z-index: 3;
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: calc(12.5px * var(--ts, 1));
+  font-weight: 700;
+  white-space: nowrap;
+}
+#landing .lp-tag.g1 {
+  left: 0;
+  top: 40px;
+  rotate: -3deg;
+}
+#landing .lp-tag.g3 {
+  right: 0;
+  top: 40px;
+  rotate: 3deg;
+}
+#landing .lp-tag.g2 {
+  right: -14px;
+  top: 348px;
+  rotate: -2deg;
+}
+/* ---- motion: loops for the pictures, plus an entrance each time a slide comes on screen ---- */
+@keyframes hsOrbit {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+/* depth along the ring: 0% = left, 25% = back (far), 50% = right, 75% = front (near) */
+@keyframes hsDepth {
+  0% {
+    scale: 0.9;
+    opacity: 0.95;
+    z-index: 1;
+    animation-timing-function: ease-out;
+  }
+  25% {
+    scale: 0.72;
+    opacity: 0.55;
+    z-index: 1;
+    animation-timing-function: ease-in;
+  }
+  49.9% {
+    scale: 0.9;
+    opacity: 0.95;
+    z-index: 1;
+    animation-timing-function: ease-out;
+  }
+  50% {
+    z-index: 4;
+  }
+  75% {
+    scale: 1.06;
+    opacity: 1;
+    z-index: 4;
+    animation-timing-function: ease-in;
+  }
+  100% {
+    scale: 0.9;
+    opacity: 0.95;
+    z-index: 4;
+  }
+}
+@keyframes hsMarch {
+  to {
+    stroke-dashoffset: -22;
+  }
+}
+@keyframes hsSeat {
+  0% {
+    box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.45);
+  }
+  80%,
+  100% {
+    box-shadow: 0 0 0 14px rgba(79, 70, 229, 0);
+  }
+}
+@keyframes hsGlow {
+  50% {
+    opacity: 0.55;
+    scale: 1.06;
+  }
+}
+@keyframes hsFlip {
+  0%,
+  40% {
+    transform: rotateY(0);
+  }
+  50%,
+  90% {
+    transform: rotateY(180deg);
+  }
+  100% {
+    transform: rotateY(360deg);
+  }
+}
+@keyframes hsPing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(220, 74, 79, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(220, 74, 79, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(220, 74, 79, 0);
+  }
+}
+@keyframes hsBlink {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes hsFloat {
+  50% {
+    translate: 0 -6px;
+  }
+}
+@keyframes hsPop {
+  from {
+    scale: 0.4;
+    opacity: 0;
+  }
+  60% {
+    scale: 1.06;
+    opacity: 1;
+  }
+  to {
+    scale: 1;
+    opacity: 1;
+  }
+}
+@keyframes hsRise {
+  from {
+    translate: 0 18px;
+    opacity: 0;
+  }
+  to {
+    translate: 0 0;
+    opacity: 1;
+  }
+}
+@keyframes hsFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes hsGrow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes hsBoxOn {
+  to {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-soft);
+  }
+}
+@keyframes hsConfetti {
+  0% {
+    transform: rotate(var(--a)) translateY(0) scale(0.4);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(var(--a)) translateY(calc(var(--r) * -1)) rotate(200deg) scale(1);
+    opacity: 0;
+  }
+}
+/* loops only run on the slide that is on screen */
+#landing .lp-slide:not(.is-on) .lp-art *,
+#landing .lp-slide:not(.is-on) .lp-art *::before {
+  animation-play-state: paused !important;
+}
+/* entrances (they replay whenever the slide shows again) */
+#landing .lp-slide.is-on .lp-slide-copy > * {
+  animation: hsRise 0.6s both;
+}
+#landing .lp-slide.is-on .lp-slide-copy > :nth-child(2) {
+  animation-delay: 0.08s;
+}
+#landing .lp-slide.is-on .lp-slide-copy > :nth-child(3) {
+  animation-delay: 0.16s;
+}
+#landing .lp-slide.is-on .lp-slide-copy > :nth-child(n + 4) {
+  animation-delay: 0.24s;
+}
+#landing .lp-slide.is-on .lp-orbit-core {
+  animation: hsPop 0.6s 0.1s both;
+}
+#landing .lp-slide.is-on .lp-planet-card {
+  animation: hsPop 0.5s var(--d) both;
+}
+#landing .lp-slide.is-on .lp-flash,
+#landing .lp-slide.is-on .lp-board,
+#landing .lp-slide.is-on .lp-doc,
+#landing .lp-slide.is-on .lp-live {
+  animation: hsRise 0.6s 0.35s both;
+}
+#landing .lp-slide.is-on .lp-board,
+#landing .lp-slide.is-on .lp-doc {
+  animation-delay: 0.5s;
+}
+#landing .lp-slide.is-on .lp-board-row .bar i {
+  animation: hsGrow 0.9s var(--d) both;
+}
+#landing .lp-slide.is-on .lp-phone {
+  animation: hsRise 0.7s both, hsFloat 5s 0.7s ease-in-out infinite; /* then it floats gently */
+}
+#landing .lp-slide.is-on .lp-step-chip.c1 {
+  animation: hsPop 0.5s 0.3s both;
+}
+#landing .lp-slide.is-on .lp-step-chip.c2 {
+  animation: hsPop 0.5s 0.9s both;
+}
+#landing .lp-slide.is-on .lp-step-chip.c3 {
+  animation: hsPop 0.5s 3.7s both;
+}
+#landing .lp-slide.is-on .lp-ph-code span {
+  animation: hsBoxOn 0.3s calc(1.2s + var(--k) * 0.32s) both;
+}
+#landing .lp-slide.is-on .lp-ph-code i {
+  animation: hsRise 0.3s calc(1.2s + var(--k) * 0.32s) both;
+}
+#landing .lp-slide.is-on .lp-ph-btn .b {
+  animation: hsFade 0.35s 3.3s both;
+}
+#landing .lp-slide.is-on .lp-confetti i {
+  animation: hsConfetti 1.3s 3.4s ease-out both;
+}
+#landing .lp-slide.is-on .lp-campus {
+  animation: hsRise 0.6s 0.05s both;
+}
+/* the hall fills up from the front row to the back */
+#landing .lp-slide.is-on .lp-av {
+  animation: hsPop 0.5s calc(0.15s + var(--row) * 0.25s + var(--k) * 0.03s) both, hsFloat 4.2s ease-in-out infinite;
+  animation-delay: calc(0.15s + var(--row) * 0.25s + var(--k) * 0.03s), calc(var(--k) * -0.37s);
+}
+#landing .lp-slide.is-on .lp-av.you {
+  animation: hsPop 0.5s 0.15s both, hsFloat 4.2s ease-in-out infinite, hsSeat 2.2s 0.8s ease-out infinite;
+  animation-delay: 0.15s, calc(var(--k) * -0.37s), 0.8s;
+}
+#landing .lp-slide.is-on .lp-seat-note {
+  animation: hsFade 0.5s 0.5s both;
+}
+#landing .lp-slide.is-on .lp-tag {
+  animation: hsRise 0.5s 1s both;
+}
+#landing .lp-slide.is-on .lp-tag.g2 {
+  animation-delay: 1.2s;
+}
+#landing .lp-slide.is-on .lp-tag.g3 {
+  animation-delay: 1.4s;
+}
+
+/* ---- sizes ---- */
+@media (max-width: 1100px) {
+  #landing .lp-art {
+    height: 380px;
+  }
+  #landing .lp-stage {
+    transform: scale(0.84);
+  }
+  /* the shorter two-column hero: keep the step / persona lists compact */
+  #landing .lp-how-steps li span:not(.n),
+  #landing .lp-who-list li span:not(.ic) {
+    display: none;
+  }
+}
+@media (max-width: 1000px) and (min-width: 861px) {
+  #landing .lp-art {
+    height: 350px;
+  }
+  #landing .lp-stage {
+    transform: scale(0.78);
+  }
+}
+/* tablets & phones: the controls go on top so they're seen first; copy above, picture below */
+@media (max-width: 860px) {
+  #landing .lp-sl-bar {
+    order: 0;
+    padding: 14px 12px 0;
+  }
+  #landing .lp-slide.info {
+    justify-content: flex-start; /* start right under the controls; any spare height goes below */
+  }
+  #landing .lp-slide-in {
+    padding-block: 24px 28px;
+  }
+  #landing .lp-slide-in.two {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  #landing .lp-slide-copy {
+    text-align: center;
+  }
+  #landing .lp-slide-copy p {
+    margin-inline: auto;
+  }
+  #landing .lp-what-facts {
+    justify-content: center;
+  }
+  #landing .lp-how-steps,
+  #landing .lp-who-list {
+    max-width: 420px;
+    margin-inline: auto;
+    text-align: left;
+  }
+  #landing .lp-how-cta {
+    display: none; /* the hero's own "Get started for free" is one swipe away; keeps the phone slide short */
+  }
+  #landing .lp-art {
+    height: 396px;
+  }
+  #landing .lp-stage {
+    transform: scale(0.9);
+  }
+}
+@media (max-width: 700px) {
+  #landing .lp-art {
+    height: 352px;
+  }
+  #landing .lp-stage {
+    transform: scale(0.8);
+  }
+}
+@media (max-width: 800px) {
+  #landing .lp-sl-tab .n,
+  #landing .lp-sl-tab .l-long {
+    display: none;
+  }
+  #landing .lp-sl-tab .l-short {
+    display: inline;
+  }
+}
+@media (max-width: 560px) {
+  #landing .lp-art {
+    height: 308px;
+  }
+  #landing .lp-stage {
+    transform: scale(0.7);
+  }
+  #landing .lp-what-facts div {
+    min-width: 0;
+    padding: 10px 12px;
+  }
+  #landing .lp-what-facts b {
+    font-size: calc(26px * var(--ts, 1));
+  }
+}
+@media (max-width: 480px) {
+  #landing .lp-sl-bar {
+    gap: 6px;
+  }
+  #landing .lp-sl-tab {
+    padding: 8px 10px;
+    font-size: calc(13px * var(--ts, 1));
+  }
+  #landing .lp-sl-arrow {
+    width: 36px;
+    height: 36px;
+  }
+  #landing .lp-sl-play {
+    width: 32px;
+    height: 32px;
+  }
+}
+@media (max-width: 400px) {
+  #landing .lp-sl-prev,
+  #landing .lp-sl-next {
+    display: none; /* swipe or the tabs; leaves room for the pause button */
+  }
+  #landing .lp-art {
+    height: 282px;
+  }
+  #landing .lp-stage {
+    transform: scale(0.64);
+  }
+}
+@media (max-width: 340px) {
+  #landing .lp-art {
+    height: 256px;
+  }
+  #landing .lp-stage {
+    transform: scale(0.58);
+  }
+}
+
+/* ---- top menu: the logo sits at the far left of the page (the menu tabs and buttons keep their places) ---- */
+#landing .lp-nav {
+  container-type: inline-size; /* lets the logo measure the page width (100cqw) */
+}
+#landing .lp-nav .lp-brand {
+  position: relative; /* it keeps its slot in the menu, so nothing else moves */
+  /* the menu's inner box is at most 1200px wide with 32px padding (landing.css); this puts the logo 28px from the
+     page's left edge on screens 1192px+ (smaller screens: no change) */
+  left: calc(-1 * max(0px, (100cqw - 1200px) / 2 + 4px));
+}
+/* bigger logo + name (update 6): drawn 1.215x (logo 56px -> 68px tall) without changing the menu bar's layout,
+   so the bar keeps its height and the tabs and buttons stay exactly where they were.
+   1180-1279px: a little less (1.12x, 63px) so it doesn't touch the first tab. Under 600px the bar is full, so phones
+   get a 44px logo instead (and 481-599px keeps 56px). */
+@media (min-width: 600px) {
+  #landing .lp-nav .lp-brand {
+    transform-origin: left center;
+    scale: 1.215;
+  }
+}
+@media (min-width: 1180px) and (max-width: 1279px) {
+  #landing .lp-nav .lp-brand {
+    scale: 1.12;
+  }
+}
+@media (max-width: 480px) {
+  #landing .lp-nav-in {
+    padding-block: 14px; /* was 16px: keeps the phone menu bar the same height with the 44px logo */
+  }
+}
+
+/* ---- About: the "Ask us" form under the team ---- */
+#landing .lp-about-side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+#landing .lp-ask {
+  scroll-margin-top: 110px; /* "Ask the CCP team" links land just under the menu */
+  padding: 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-l);
+}
+#landing .lp-ask h3 {
+  margin: 0;
+  font-size: calc(18px * var(--ts, 1));
+}
+#landing .lp-ask > p {
+  margin: 6px 0 16px;
+  font-size: calc(14px * var(--ts, 1));
+  color: var(--muted);
+}
+#landing .lp-ask textarea {
+  display: block;
+  width: 100%;
+  min-height: 104px;
+  resize: vertical;
+  padding: 11px 13px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font: calc(15px * var(--ts, 1))/1.5 var(--f-body);
+}
+#landing .lp-ask textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  background: var(--surface);
+  box-shadow: var(--ring);
+}
+#landing .lp-ask [aria-invalid="true"] {
+  border-color: var(--bad);
+}
+#landing .lp-ask-err {
+  margin-top: 5px;
+  font-size: calc(12.5px * var(--ts, 1));
+  font-weight: 600;
+  color: var(--bad);
+}
+#landing .lp-ask-err:empty {
+  display: none;
+}
+#landing .lp-ask .lp-btn {
+  width: 100%;
+  justify-content: center;
+}
+#landing .lp-ask-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0 2px;
+  text-align: center;
+  font-size: calc(14px * var(--ts, 1));
+  color: var(--muted);
+  outline: none;
+}
+#landing .lp-ask-done[hidden] {
+  display: none;
+}
+#landing .lp-ask-done .ok {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--good-soft);
+  color: var(--good);
+  font-size: calc(24px * var(--ts, 1));
+  font-weight: 800;
+}
+#landing .lp-ask-done b {
+  font-size: calc(16px * var(--ts, 1));
+  color: var(--text);
+}
+#landing .lp-ask-done strong {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+#landing .lp-ask-done .lp-btn {
+  margin-top: 8px;
+}
+
+/* ---- Sanad, the AI assistant: always on screen (like the ↑ / ↓ buttons); its mascot hides behind the button ---- */
+#landing .sd-launch {
+  position: fixed;
+  z-index: 45;
+  left: 20px;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  animation: sdIn 0.6s 0.8s both;
+  transition: opacity 0.2s, visibility 0s;
+}
+/* the scroll ruler puts ↑ / ↓ at the bottom left on big screens: Sanad goes right beside them */
+html[data-ruler] #landing .sd-launch {
+  left: 78px;
+}
+#landing .sd-pill {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 50px;
+  padding: 0 20px 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 14px 32px rgba(26, 20, 60, 0.18);
+  font: 800 calc(15px * var(--ts, 1)) var(--f-body);
+  white-space: nowrap;
+  transition: transform 0.25s, box-shadow 0.25s;
+}
+#landing .sd-pill svg {
+  width: 18px;
+  height: 18px;
+  color: var(--primary);
+}
+#landing .sd-pill .t {
+  background: var(--grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* wide screens (1560px+): in the empty left side, docked to the edge like a drawer handle */
+@media (min-width: 1560px) {
+  #landing .sd-launch,
+  html[data-ruler] #landing .sd-launch {
+    left: 0;
+    bottom: auto;
+    top: max(150px, 32vh);
+  }
+  #landing .sd-pill {
+    border-left: 0;
+    border-radius: 0 999px 999px 0;
+    padding-left: 22px;
+  }
+}
+/* the hiding place: a window just over the button; the mascot sinks into it so only its head shows */
+#landing .sd-peek {
+  position: absolute;
+  z-index: 1;
+  left: 22px;
+  bottom: calc(100% - 8px);
+  width: 64px;
+  height: 76px;
+  overflow: hidden;
+  pointer-events: none;
+}
+#landing .sd-bot {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 64px;
+  translate: 0 22px; /* hiding: only the head (cap + eyes) shows over the edge */
+  transition: translate 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+#landing .sd-bot svg,
+#landing .sd-face svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+/* while it hides it holds the edge of the button with both hands */
+#landing .sd-hands {
+  position: absolute;
+  z-index: 3;
+  left: 24px; /* one hand each side of its face, holding the edge */
+  bottom: calc(100% - 6px);
+  display: flex;
+  gap: 32px;
+  pointer-events: none;
+  transition: opacity 0.2s, translate 0.25s;
+}
+#landing .sd-hands i {
+  width: 14px;
+  height: 10px;
+  border-radius: 7px 7px 5px 5px;
+  background: linear-gradient(135deg, #6a4cf0, #b046c6);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+/* what it says when it pops out */
+#landing .sd-hi {
+  position: absolute;
+  z-index: 3;
+  left: 84px;
+  bottom: calc(100% + 26px);
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px 14px 14px 4px;
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  font: 700 calc(13px * var(--ts, 1)) var(--f-body);
+  white-space: nowrap;
+  opacity: 0;
+  scale: 0.6;
+  transform-origin: left bottom;
+  pointer-events: none;
+  transition: opacity 0.2s, scale 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+/* the mascot's own little moves */
+#landing .sd-bot .b-grin,
+#landing .sd-face .b-grin {
+  opacity: 0;
+}
+#landing .lp-sanad .b-tassel {
+  transform-box: view-box;
+  transform-origin: 74px 24px; /* the tassel swings from where it hangs off the cap */
+  animation: sdSway 2.6s ease-in-out infinite;
+}
+#landing .sd-actor .b-tassel {
+  transform-origin: 90px 26px;
+}
+#landing .sd-bot .b-arm-r,
+#landing .sd-face .b-arm-r {
+  transform-box: view-box;
+  transform-origin: 78px 74px;
+  rotate: 125deg; /* resting: the arm hangs down; it comes up to wave */
+}
+#landing .sd-bot svg {
+  animation: sdPeek 7s ease-in-out infinite; /* now and then it peeks a little higher, then hides again */
+}
+/* pointing at it (or keyboard focus): it pops out, waves and says hi */
+#landing .sd-launch.is-greeting .sd-bot,
+#landing .sd-launch:hover .sd-bot,
+#landing .sd-launch:focus-visible .sd-bot {
+  translate: 0 0;
+}
+#landing .sd-launch.is-greeting .sd-bot svg,
+#landing .sd-launch:hover .sd-bot svg,
+#landing .sd-launch:focus-visible .sd-bot svg {
+  animation: none;
+}
+#landing .sd-launch.is-greeting .b-arm-r,
+#landing .sd-launch:hover .b-arm-r,
+#landing .sd-launch:focus-visible .b-arm-r,
+#landing .sd-face.is-wave .b-arm-r {
+  animation: sdWave 0.9s ease-in-out infinite;
+}
+#landing .sd-launch.is-greeting .b-smile,
+#landing .sd-launch:hover .b-smile,
+#landing .sd-launch:focus-visible .b-smile,
+#landing .sd-face.is-happy .b-smile {
+  opacity: 0;
+}
+#landing .sd-launch.is-greeting .b-grin,
+#landing .sd-launch:hover .b-grin,
+#landing .sd-launch:focus-visible .b-grin,
+#landing .sd-face.is-happy .b-grin {
+  opacity: 1;
+}
+#landing .sd-launch.is-greeting .sd-hands,
+#landing .sd-launch:hover .sd-hands,
+#landing .sd-launch:focus-visible .sd-hands {
+  opacity: 0;
+  translate: 0 8px;
+}
+#landing .sd-launch.is-greeting .sd-hi,
+#landing .sd-launch:hover .sd-hi,
+#landing .sd-launch:focus-visible .sd-hi {
+  opacity: 1;
+  scale: 1;
+  transition-delay: 0.18s;
+}
+#landing .sd-launch:hover .sd-pill,
+#landing .sd-launch:focus-visible .sd-pill {
+  transform: translateX(3px);
+  box-shadow: 0 16px 36px rgba(79, 70, 229, 0.28);
+}
+#landing .sd-launch:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+#landing .sd-launch:focus-visible .sd-pill {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+/* the chat: slides in from the left */
+#landing .lp-sanad {
+  /* the chat's width: the empty side beside the page (300-384px) */
+  --sd-w: clamp(300px, calc((100vw - 1200px) / 2 + 20px), 384px);
+}
+#landing .sd-panel {
+  position: fixed;
+  z-index: 46;
+  left: 0;
+  top: 100px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  width: var(--sd-w);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-left: 0;
+  border-radius: 0 24px 24px 0;
+  background: color-mix(in srgb, var(--surface) 97%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 24px 60px rgba(26, 20, 60, 0.22);
+  transform: translateX(-102%);
+  visibility: hidden;
+}
+#landing .lp-sanad.is-open .sd-panel {
+  transform: none;
+  visibility: visible;
+}
+/* with the scroll ruler, ↑ / ↓ sit at the bottom left: the chat stops above them */
+html[data-ruler] #landing .sd-panel {
+  bottom: 134px;
+}
+/* (it comes back as soon as the chat starts to leave) */
+#landing .lp-sanad.is-open:not(.is-leaving) .sd-launch {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s, visibility 0s linear 0.2s;
+}
+#landing .sd-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px 12px 18px;
+  border-bottom: 1px solid var(--border);
+}
+/* the mascot lives in the chat's header too */
+#landing .sd-face {
+  width: 50px;
+  flex: none;
+  margin: -4px 0 -6px;
+}
+#landing .sd-face svg {
+  animation: sdBob 3.2s ease-in-out infinite;
+}
+#landing .sd-face.is-think svg {
+  animation: sdThink 1.2s ease-in-out infinite; /* tilts its head while it "thinks" */
+}
+#landing .sd-face.is-happy svg {
+  animation: sdHop 0.6s ease-out;
+}
+#landing .sd-t {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+#landing .sd-t b {
+  font-family: var(--f-display);
+  font-size: calc(18px * var(--ts, 1));
+  line-height: 1.15;
+}
+#landing .sd-t small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: calc(12px * var(--ts, 1));
+  font-weight: 600;
+  color: var(--muted);
+}
+#landing .sd-t small i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--good);
+  box-shadow: 0 0 0 3px var(--good-soft);
+}
+#landing .sd-x {
+  margin-left: auto;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: 0;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-2);
+  color: var(--muted);
+  cursor: pointer;
+}
+#landing .sd-x:hover {
+  color: var(--text);
+}
+#landing .sd-msgs {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: calc(14px * var(--ts, 1));
+  line-height: 1.5;
+}
+#landing .sd-m {
+  max-width: 88%;
+  padding: 10px 13px;
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+  animation: sdMsg 0.25s ease-out both;
+}
+#landing .sd-m.bot {
+  align-self: flex-start;
+  background: var(--surface-2);
+  border-top-left-radius: 6px;
+}
+#landing .sd-m.me {
+  align-self: flex-end;
+  background: var(--grad);
+  color: #fff;
+  border-top-right-radius: 6px;
+}
+#landing .sd-acts,
+#landing .sd-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 9px;
+}
+#landing .sd-chip,
+#landing .sd-act {
+  padding: 6px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-600);
+  font: 700 calc(12.5px * var(--ts, 1)) var(--f-body);
+  text-decoration: none;
+  cursor: pointer;
+}
+#landing .sd-chip:hover,
+#landing .sd-act:hover {
+  background: color-mix(in srgb, var(--primary) 16%, var(--surface));
+}
+#landing .sd-typing {
+  display: flex;
+  gap: 4px;
+  padding: 13px 14px;
+}
+#landing .sd-typing span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--faint);
+  animation: sdDot 1s infinite;
+}
+#landing .sd-typing span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+#landing .sd-typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+#landing .sd-foot {
+  padding: 12px 14px;
+  border-top: 1px solid var(--border);
+}
+#landing .sd-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 5px 5px 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+}
+#landing .sd-form:focus-within {
+  border-color: var(--primary);
+  background: var(--surface);
+  box-shadow: var(--ring);
+}
+#landing .sd-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: calc(14.5px * var(--ts, 1)) var(--f-body);
+}
+#landing .sd-form input:focus-visible {
+  box-shadow: none; /* the whole box shows the focus ring instead */
+}
+#landing .sd-send {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border: 0;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--grad);
+  color: #fff;
+  cursor: pointer;
+}
+#landing .sd-foot small {
+  display: block;
+  margin-top: 8px;
+  text-align: center;
+  font-size: calc(12px * var(--ts, 1));
+  color: var(--muted);
+}
+#landing .sd-foot small .sd-act {
+  padding: 0;
+  background: none;
+  font-size: calc(12px * var(--ts, 1));
+}
+#landing .sd-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+#landing .sd-x:focus-visible,
+#landing .sd-chip:focus-visible,
+#landing .sd-act:focus-visible,
+#landing .sd-send:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+/* the show: the mascot pulls the chat in and kicks it back out (auth.js moves it; these are its poses) */
+#landing .sd-actor {
+  position: fixed;
+  z-index: 47;
+  left: 0;
+  top: 0;
+  width: 74px;
+  pointer-events: none;
+  visibility: hidden;
+}
+#landing .sd-actor svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  transform-origin: 50% 90%;
+}
+#landing .sd-launch.is-greeting .sd-hi {
+  width: max-content; /* (it sits outside the narrow button, so it sizes to its words) */
+  max-width: min(300px, calc(100vw - 110px));
+  white-space: normal;
+  text-wrap: balance; /* if it wraps (phones), no word is left alone on a line */
+}
+#landing .sd-hi.is-new {
+  animation: sdHiPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes sdHiPop {
+  from {
+    scale: 0.6;
+    opacity: 0;
+  }
+}
+#landing .lp-sanad.is-acting .sd-actor {
+  visibility: visible;
+}
+#landing .lp-sanad.is-acting .sd-face,
+#landing .lp-sanad.is-acting .sd-peek,
+#landing .lp-sanad.is-acting .sd-hands,
+#landing .lp-sanad.is-acting .sd-hi {
+  opacity: 0; /* the mascot is out doing the show */
+}
+#landing .sd-actor .a-effort {
+  opacity: 0;
+}
+#landing .sd-actor .a-foot {
+  transform-box: view-box;
+}
+#landing .sd-actor .a-front {
+  transform-origin: 56px 106px;
+}
+#landing .sd-actor .a-back {
+  transform-origin: 80px 106px;
+}
+/* pulling: leans back, gritted smile, little steps */
+#landing .sd-actor.is-pull svg {
+  rotate: 9deg;
+}
+#landing .sd-actor.is-pull .a-mouth,
+#landing .sd-actor.is-kick .a-mouth {
+  opacity: 0;
+}
+#landing .sd-actor.is-pull .a-effort,
+#landing .sd-actor.is-kick .a-effort {
+  opacity: 1;
+}
+#landing .sd-actor.is-pull .a-front {
+  animation: sdStep 0.24s ease-in-out infinite alternate;
+}
+#landing .sd-actor.is-pull .a-back {
+  animation: sdStep 0.24s 0.12s ease-in-out infinite alternate;
+}
+/* hopping: arms down, a little tuck */
+#landing .sd-actor.is-hop .a-arms {
+  opacity: 0;
+}
+#landing .sd-actor.is-hop svg {
+  animation: sdTuck 0.45s ease-in-out;
+}
+/* kicking: winds up, then the front foot swings out */
+#landing .sd-actor.is-kick .a-arms {
+  opacity: 0;
+}
+#landing .sd-actor.is-kick svg {
+  animation: sdWindup 0.42s ease-in-out both;
+}
+#landing .sd-actor.is-kick .a-front {
+  animation: sdKick 0.42s ease-in both;
+}
+/* the "pow" where the foot hits the chat */
+#landing .sd-actor .a-pow {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+#landing .sd-actor.is-kick .a-pow {
+  animation: sdPow 0.5s ease-out both;
+}
+
+/* phones: the button in the bottom-left corner; the chat comes in from the left over almost the whole screen */
+@media (max-width: 560px) {
+  #landing .sd-launch {
+    left: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  #landing .sd-pill {
+    height: 46px;
+    font-size: calc(14.5px * var(--ts, 1));
+  }
+  #landing .sd-hi {
+    display: none; /* nothing to point at on a touch screen */
+  }
+  #landing .sd-launch.is-greeting .sd-hi {
+    display: block; /* ...but the welcome shows */
+  }
+  #landing .lp-sanad {
+    --sd-w: calc(100vw - 86px); /* the strip on the right keeps ↑ / ↓ free */
+  }
+  #landing .sd-panel {
+    top: 82px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  #landing .sd-form input {
+    font-size: calc(16px * var(--ts, 1)); /* 16px stops phones from zooming in when you tap the box */
+  }
+}
+@keyframes sdIn {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
+@keyframes sdPeek {
+  0%,
+  68%,
+  100% {
+    translate: 0 0;
+  }
+  74%,
+  84% {
+    translate: 0 -8px;
+  }
+  90% {
+    translate: 0 1px;
+  }
+}
+@keyframes sdSway {
+  50% {
+    rotate: -9deg;
+  }
+}
+@keyframes sdThink {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  50% {
+    rotate: -7deg;
+  }
+}
+@keyframes sdStep {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: -3px -5px;
+  }
+}
+@keyframes sdTuck {
+  50% {
+    scale: 0.92 1.06;
+  }
+}
+@keyframes sdWindup {
+  0% {
+    rotate: 0deg;
+  }
+  40% {
+    rotate: 15deg; /* leans back */
+  }
+  62%,
+  100% {
+    rotate: -12deg; /* ...and swings through the kick */
+  }
+}
+@keyframes sdKick {
+  0%,
+  40% {
+    rotate: 0deg;
+    translate: 0 0;
+  }
+  62% {
+    rotate: 72deg;
+    translate: -22px -16px;
+  }
+  100% {
+    rotate: 50deg;
+    translate: -15px -10px;
+  }
+}
+@keyframes sdPow {
+  0%,
+  52% {
+    opacity: 0;
+    scale: 0.3;
+  }
+  62% {
+    opacity: 1;
+    scale: 1.15;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.35;
+  }
+}
+@keyframes sdWave {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  30% {
+    rotate: -22deg;
+  }
+  65% {
+    rotate: 12deg;
+  }
+}
+@keyframes sdBob {
+  50% {
+    translate: 0 -3px;
+  }
+}
+@keyframes sdHop {
+  40% {
+    translate: 0 -7px;
+  }
+}
+@keyframes sdMsg {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes sdDot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #landing .lp-sheet-panel,
+  #landing .lp-jump-btn {
+    animation: none;
+  }
+  #landing .lp-faq summary svg {
+    transition: none;
+  }
+  #landing .lp-slides {
+    scroll-behavior: auto;
+  }
+  /* slides 2-4: nothing moves — every picture shows its finished state (the slides also start paused, auth.js) */
+  #landing .lp-slide.info *,
+  #landing .lp-slide.info *::before {
+    animation: none !important;
+  }
+  #landing .lp-ph-code span {
+    border-color: var(--primary);
+  }
+  #landing .lp-ph-code i,
+  #landing .lp-ph-btn .b {
+    opacity: 1;
+  }
+}
+
+/* ---- v2.2.0: the live rooms are clickable: log in to join (then Study Rooms opens) ---- */
+#landing .lpr {
+  position: relative;
+  transition: border-color 0.15s, box-shadow 0.15s, translate 0.15s;
+}
+#landing .lpr:hover {
+  border-color: var(--primary);
+  box-shadow: var(--shadow-md);
+  translate: 0 -2px;
+}
+#landing .lpr-join {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary-600);
+  font: 700 calc(13.5px * var(--ts, 1)) var(--f-body);
+  cursor: pointer;
+}
+#landing .lpr-join::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-m); /* the whole card is the button */
+}
+#landing .lpr-join:focus-visible {
+  outline: none;
+}
+#landing .lpr:has(.lpr-join:focus-visible) {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
 }

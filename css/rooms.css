@@ -28,7 +28,7 @@
     .room-ava .pm-av {
         width: 32px;
         height: 32px;
-        font-size: 11px;
+        font-size: calc(11px * var(--ts, 1));
         margin-left: -8px;
         border: 2px solid var(--surface)
     }
@@ -64,13 +64,13 @@
     max-width: 78%;
     padding: 9px 13px;
     border-radius: 14px;
-    font-size: 14px;
+    font-size: calc(14px * var(--ts, 1));
     line-height: 1.4;
     animation: msgIn .28s ease both
 }
 
     .msg .name {
-        font-size: 11.5px;
+        font-size: calc(11.5px * var(--ts, 1));
         font-weight: 700;
         color: var(--primary-600);
         margin-bottom: 2px
@@ -104,7 +104,7 @@
         background: var(--surface-2);
         color: var(--text);
         font-family: inherit;
-        font-size: 14px
+        font-size: calc(14px * var(--ts, 1))
     }
 
         .chat-in input:focus {
@@ -143,14 +143,14 @@
     font-family: var(--f-mono);
     font-variant-numeric: tabular-nums;
     font-weight: 700;
-    font-size: 38px;
+    font-size: calc(38px * var(--ts-h, 1));
     letter-spacing: -.03em;
     line-height: 1;
     margin: 0
 }
 
 .pomo-phase {
-    font-size: 11px;
+    font-size: calc(11px * var(--ts, 1));
     text-transform: uppercase;
     letter-spacing: .1em;
     font-weight: 700;
@@ -158,7 +158,7 @@
 }
 
 .pomo-cap {
-    font-size: 10px;
+    font-size: calc(10px * var(--ts, 1));
     text-transform: uppercase;
     letter-spacing: .08em;
     font-weight: 700;
@@ -205,7 +205,7 @@
 
 .pm-preset {
     font-family: var(--f-mono);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ts, 1));
     font-weight: 700;
     color: var(--muted);
     background: var(--surface-2);
@@ -233,7 +233,7 @@
     justify-content: center;
     gap: 6px;
     flex-wrap: wrap;
-    font-size: 12px;
+    font-size: calc(12px * var(--ts, 1));
     color: var(--muted)
 }
 
@@ -249,7 +249,7 @@
         background: var(--surface-2);
         color: var(--text);
         font-family: var(--f-mono);
-        font-size: 13px;
+        font-size: calc(13px * var(--ts, 1));
         text-align: center
     }
 
@@ -261,7 +261,7 @@
 
     .pomo-custom .pm-cs-set {
         font-weight: 700;
-        font-size: 12px;
+        font-size: calc(12px * var(--ts, 1));
         color: var(--primary-600);
         background: var(--primary-soft);
         border: none;
@@ -287,7 +287,7 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ts, 1));
     font-weight: 600
 }
 
@@ -327,7 +327,7 @@
     background: none;
     color: var(--muted);
     font-weight: 700;
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ts, 1));
     cursor: pointer
 }
 
@@ -440,7 +440,7 @@
     }
 
     .wb-size #wb-size-val {
-        font-size: 12px;
+        font-size: calc(12px * var(--ts, 1));
         min-width: 16px;
         text-align: center
     }
@@ -494,7 +494,7 @@
     }
 
 .hp-badge {
-    font-size: 11.5px;
+    font-size: calc(11.5px * var(--ts, 1));
     font-weight: 700;
     color: var(--warn);
     background: var(--warn-soft);
@@ -503,7 +503,7 @@
 }
 
 .hp-btn {
-    font-size: 11.5px;
+    font-size: calc(11.5px * var(--ts, 1));
     font-weight: 700;
     color: var(--primary-600);
     background: var(--primary-soft);
@@ -610,7 +610,7 @@
 
 .msg-time {
     display: block;
-    font-size: 10.5px;
+    font-size: calc(10.5px * var(--ts, 1));
     margin-top: 3px;
     opacity: .6;
     font-variant-numeric: tabular-nums
@@ -623,7 +623,7 @@
 .chat-empty {
     margin: auto;
     color: var(--muted);
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ts, 1));
     text-align: center;
     padding: 20px
 }

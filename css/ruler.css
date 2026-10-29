@@ -1,0 +1,81 @@
+/* ruler.css — the scroll ruler on the logged-out homepage (built by js/ruler.js; desktop only).
+   Inspired by the scroll ruler on getartcraft.com.
+   Colours and fonts are base.css tokens, so light, dark and prefers-color-scheme all work with no extra rules.
+   Layers: it lives inside #landing (isolation:isolate) at z 38 (frosted pools) / 39 (rail + headings),
+   under the landing nav (40), modals (60/70), toast (80) and the sign-in loader (95). */
+
+/* While the animated ruler runs it replaces the native scrollbar (restored on unmount).
+   Reduced-motion "static" mode keeps the native scrollbar as well. */
+html[data-ruler="on"] { scrollbar-width: none; }
+html[data-ruler="on"]::-webkit-scrollbar { display: none; }
+
+/* Free right gutter: ruler.js sets --ruler-pad only when the content would reach under the current heading
+   (about 1440–1600px wide), so the page columns end left of it. Both sides get it, so the columns stay centred
+   under the menu. The nav and the promo strip above it keep their normal padding (the ruler never covers them). */
+html[data-ruler-gutter] #landing .lp-wrap:not(.lp-nav .lp-wrap, .lp-promo .lp-wrap) { padding-inline: var(--ruler-pad); }
+
+.ccp-ruler { user-select: none; -webkit-user-select: none; }
+
+/* ---- the rail ---- */
+.ccp-ruler-rail { position: fixed; top: 0; right: 0; bottom: 0; width: 60px; z-index: 39; overflow: hidden; cursor: crosshair; touch-action: none; }
+.ccp-ruler-frost {
+  position: absolute; inset: 0;
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px);
+  -webkit-mask-image: linear-gradient(to left, #000 40%, rgba(0,0,0,.53) 55%, rgba(0,0,0,.22) 70%, rgba(0,0,0,.05) 85%, transparent);
+  mask-image: linear-gradient(to left, #000 40%, rgba(0,0,0,.53) 55%, rgba(0,0,0,.22) 70%, rgba(0,0,0,.05) 85%, transparent);
+}
+.ccp-ruler-ticks, .ccp-ruler-row, .ccp-ruler-bracket, .ccp-ruler-needle { position: absolute; left: 0; right: 0; top: 0; }
+.ccp-ruler-row, .ccp-ruler-needle { height: 0; }
+.ccp-ruler-line { position: absolute; right: 0; top: 0; display: block; width: 10px; height: 1px; background: var(--text); opacity: .4; transform-origin: right center; transform: scaleX(0); }
+.ccp-ruler-row.is-major .ccp-ruler-line { width: 20px; opacity: .8; }
+.ccp-ruler-label {
+  position: absolute; right: 24px; top: 0; transform: translateY(-50%); opacity: 0;
+  font: 500 calc(12px * var(--ts, 1))/1 var(--f-mono); letter-spacing: .02em; font-variant-numeric: tabular-nums; color: var(--muted);
+}
+
+/* visible-span bracket (shown while the rail is zoomed out to the page map) */
+.ccp-ruler-bracket { opacity: 0; border-block: 1px solid color-mix(in srgb, var(--text) 50%, transparent); background: color-mix(in srgb, var(--text) 10%, transparent); }
+
+/* needle + rolling % readout */
+.ccp-ruler-needle { opacity: 0; }
+.ccp-ruler-needle-line { position: absolute; left: 0; right: 0; top: 0; display: block; height: 1px; background: var(--primary); box-shadow: 0 0 6px var(--primary); }
+.ccp-ruler-readout {
+  position: absolute; right: 3px; top: 4px; display: flex; align-items: center; white-space: nowrap;
+  font: 700 calc(12px * var(--ts, 1))/1 var(--f-mono); letter-spacing: .02em; color: var(--primary-600);
+}
+.ccp-ruler-readout.is-above { top: -17px; }
+.ccp-ruler-digits { display: inline-flex; height: 1em; overflow: hidden; }
+.ccp-ruler-digit-col { display: flex; flex-direction: column; transition: transform .28s cubic-bezier(.2, .9, .2, 1); }
+.ccp-ruler-digit-col > span { display: block; height: 1em; }
+.ccp-ruler-pct { margin-left: 1px; }
+
+/* hover line on the rail: where a click would land */
+.ccp-ruler-ghost { position: fixed; top: 0; right: 0; width: 60px; height: 0; z-index: 39; opacity: 0; pointer-events: none; }
+.ccp-ruler-ghost::before { content: ""; position: absolute; left: 0; right: 0; top: -1.5px; height: 3px; background: var(--text); }
+
+/* ---- frosted pools behind the top pile and the bottom queue (keep the small headings legible) ---- */
+.ccp-ruler-pools { position: fixed; inset: 0; z-index: 38; pointer-events: none; }
+.ccp-ruler-pool {
+  position: absolute; right: 0;
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px);
+}
+.ccp-ruler-pool.is-top { top: 0; -webkit-mask-image: radial-gradient(100% 100% at 100% 0%, #000 38%, rgba(0,0,0,.82) 56%, rgba(0,0,0,.48) 72%, rgba(0,0,0,.2) 86%, rgba(0,0,0,.05) 94%, transparent 97%); mask-image: radial-gradient(100% 100% at 100% 0%, #000 38%, rgba(0,0,0,.82) 56%, rgba(0,0,0,.48) 72%, rgba(0,0,0,.2) 86%, rgba(0,0,0,.05) 94%, transparent 97%); }
+.ccp-ruler-pool.is-bottom { bottom: 0; -webkit-mask-image: radial-gradient(100% 100% at 100% 100%, #000 38%, rgba(0,0,0,.82) 56%, rgba(0,0,0,.48) 72%, rgba(0,0,0,.2) 86%, rgba(0,0,0,.05) 94%, transparent 97%); mask-image: radial-gradient(100% 100% at 100% 100%, #000 38%, rgba(0,0,0,.82) 56%, rgba(0,0,0,.48) 72%, rgba(0,0,0,.2) 86%, rgba(0,0,0,.05) 94%, transparent 97%); }
+
+/* ---- section headings (one span per letter, placed by transform; font-size is set from ruler.js) ---- */
+.ccp-ruler-heads { position: fixed; inset: 0; z-index: 39; pointer-events: none; }
+.ccp-ruler-link { position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; }
+.ccp-ruler-letter {
+  position: absolute; left: 0; top: 0; opacity: 0; white-space: pre; will-change: transform;
+  font-family: var(--f-display); font-weight: 800; line-height: 1; letter-spacing: .02em; color: var(--muted);
+  text-shadow: 0 0 4px var(--bg), 0 0 10px var(--bg);
+}
+.ccp-ruler.is-ready .ccp-ruler-heads .ccp-ruler-letter { opacity: 1; }
+/* hidden untransformed copies, measured for letter widths */
+.ccp-ruler-measure { position: fixed; left: 0; top: 0; visibility: hidden; pointer-events: none; white-space: nowrap; }
+.ccp-ruler-measure .ccp-ruler-letter { position: static; display: inline-block; opacity: 1; will-change: auto; }
+
+/* reduced motion ("static" mode): no rolling digits */
+.ccp-ruler.is-static .ccp-ruler-digit-col { transition: none; }

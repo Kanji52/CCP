@@ -4,7 +4,7 @@ function renderSets(v){
   if(state.params.open){ return renderSetDetail(v, SETS.find(s=>s.id===state.params.open)); }
   v.innerHTML=`
     <div class="section-head" style="margin-top:0">
-      <div><h2>Study Sets</h2><div class="muted" style="font-size:13.5px">Create sets of flashcards, then study, quiz, or go live with them.</div></div>
+      <div><h2>Study Sets</h2><div class="muted" style="font-size:calc(13.5px * var(--ts, 1))">Create sets of flashcards, then study, quiz, or go live with them.</div></div>
       <button class="btn btn-primary" onclick="openCreate()">${svg('plus',17)}New set</button>
     </div>
     <div class="sets-grid">
@@ -27,7 +27,7 @@ function renderSetDetail(v,s){
   v.innerHTML=`
     <button class="back-link" onclick="go('sets')">${svg('back',16)} All sets</button>
     <div class="between" style="margin-bottom:6px">
-      <div><div class="chip course">${s.course}</div><h2 style="font-size:24px;margin-top:8px">${s.title}</h2></div>
+      <div><div class="chip course">${s.course}</div><h2 style="font-size:calc(24px * var(--ts, 1));margin-top:8px">${s.title}</h2></div>
       <button class="btn btn-accent" onclick="hostFromSet(${s.id})">${svgFill('quiz')}Host live</button>
     </div>
     <div class="mode-tabs">
@@ -63,8 +63,8 @@ function renderSelfQuiz(s){
   const q=state.params.qz||(state.params.qz={i:0,score:0,answered:false,order:shuffle(s.cards.map((_,i)=>i))});
   if(q.i>=s.cards.length){
     $('#mode-area').innerHTML=`<div class="card pad" style="text-align:center;max-width:460px;margin:10px auto">
-      <div class="pm-av" style="width:60px;height:60px;margin:0 auto 12px;background:var(--good);font-size:24px">${svg('check',26)}</div>
-      <h2 style="font-size:24px">You scored ${q.score} / ${s.cards.length}</h2>
+      <div class="pm-av" style="width:60px;height:60px;margin:0 auto 12px;background:var(--good);font-size:calc(24px * var(--ts, 1))">${svg('check',26)}</div>
+      <h2 style="font-size:calc(24px * var(--ts, 1))">You scored ${q.score} / ${s.cards.length}</h2>
       <p class="muted">${q.score===s.cards.length?'Perfect run — this set is locked in.':'Nice work. Review the misses and go again.'}</p>
       <button class="btn btn-primary" style="margin-top:12px" onclick="setMode(${s.id},'quiz')">Try again</button>
     </div>`; return;
@@ -101,7 +101,7 @@ function openCreate(){
     <div class="modal-body">
       <div class="field" style="margin-bottom:14px"><label>Title</label><input id="ns-title" placeholder="e.g. Transport Layer basics"></div>
       <div class="field" style="margin-bottom:14px"><label>Course</label><select id="ns-course">${COURSES.map(c=>`<option value="${c.split(' ')[0]}">${c}</option>`).join('')}</select></div>
-      <label style="font-size:12.5px;font-weight:700;color:var(--muted)">Cards</label>
+      <label style="font-size:calc(12.5px * var(--ts, 1));font-weight:700;color:var(--muted)">Cards</label>
       <div id="qa-list" style="margin-top:8px"></div>
       <button class="btn btn-ghost btn-sm" onclick="addQA()" style="margin-top:4px">${svg('plus',15)}Add card</button>
     </div>

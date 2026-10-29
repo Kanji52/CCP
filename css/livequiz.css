@@ -23,7 +23,7 @@
 }
 .lq-hero h2 {
   color: #fff;
-  font-size: 24px;
+  font-size: calc(24px * var(--ts, 1));
   position: relative;
 }
 .lq-grid {
@@ -36,7 +36,7 @@
   font-family: var(--f-mono);
   font-weight: 700;
   letter-spacing: 0.16em;
-  font-size: 30px;
+  font-size: calc(30px * var(--ts-h, 1));
   color: var(--text);
   background: var(--surface);
   border: 2px dashed var(--primary);
@@ -59,7 +59,7 @@
   border-radius: 999px;
   padding: 6px 12px 6px 6px;
   font-weight: 600;
-  font-size: 13px;
+  font-size: calc(13px * var(--ts, 1));
   animation: pop 0.3s;
 }
 @keyframes pop {
@@ -75,7 +75,7 @@
 .player .pm-av {
   width: 26px;
   height: 26px;
-  font-size: 11px;
+  font-size: calc(11px * var(--ts, 1));
 }
 .lq-timer {
   width: 64px;
@@ -86,7 +86,7 @@
   justify-content: center;
   font-family: var(--f-mono);
   font-weight: 700;
-  font-size: 22px;
+  font-size: calc(22px * var(--ts, 1));
   color: #fff;
   background: conic-gradient(
     var(--accent) var(--deg, 360deg),
@@ -114,7 +114,7 @@
   border-radius: var(--r-m);
   color: #fff;
   font-weight: 700;
-  font-size: 16px;
+  font-size: calc(16px * var(--ts, 1));
   border: none;
   cursor: pointer;
   text-align: left;
@@ -155,7 +155,7 @@
 .lb-rank {
   font-family: var(--f-display);
   font-weight: 800;
-  font-size: 18px;
+  font-size: calc(18px * var(--ts, 1));
   width: 26px;
   color: var(--muted);
 }
@@ -272,7 +272,7 @@
 }
 .lq-mode {
   font-weight: 700;
-  font-size: 13px;
+  font-size: calc(13px * var(--ts, 1));
   color: var(--muted);
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -299,7 +299,7 @@
   display: flex;
   flex-direction: column;
   gap: 5px;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ts, 1));
   font-weight: 700;
   color: var(--muted);
 }
@@ -311,7 +311,7 @@
   background: var(--surface-2);
   color: var(--text);
   font-family: inherit;
-  font-size: 14px;
+  font-size: calc(14px * var(--ts, 1));
   font-weight: 600;
 }
 .lq-f input:focus,

@@ -19,6 +19,12 @@
 <link rel="stylesheet" href="css/resources.css">
 <link rel="stylesheet" href="css/auth.css">
 <link rel="stylesheet" href="css/landing.css">
+<!-- scroll ruler for the logged-out homepage (screens 1440px+ with a mouse) -->
+<link rel="stylesheet" href="css/ruler.css">
+<!-- v2.2.0: Settings (⚙ at the top right): what each setting does to the page; loads last -->
+<link rel="stylesheet" href="css/settings.css">
+<!-- v2.2.0: applies the saved settings before the page draws (so it never flashes the wrong look first) -->
+<script src="js/settings.js"></script>
 </head>
 <body>
 <!-- Landing / homepage shown when logged OUT (auth.js fills it). The .app below is shown when logged IN. -->
@@ -26,7 +32,7 @@
 <div class="app">
   <aside class="sidebar">
     <div class="brand">
-      <img class="logo" src="assets/ccp-logo.png" alt="CCP logo" style="height:34px;width:auto;object-fit:contain">
+      <img class="logo" src="assets/ccp-logo.png" alt="CCP logo" style="height:40px;width:auto;object-fit:contain">
       <div>
         <div class="brand-name">CCP<span class="dot">.</span></div>
         <span class="brand-full">Colleague Collaboration Platform</span>
@@ -55,9 +61,9 @@
         <div class="sub" id="pg-sub">Study together, learn better.</div>
       </div>
       <div class="top-actions">
-        <button class="icon-btn" id="theme-btn" title="Toggle theme" aria-label="Toggle light or dark theme"></button>
-        <button class="btn btn-accent btn-sm" onclick="go('quiz')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>Live Quiz</button>
+        <button class="btn btn-accent btn-sm tb-icon-only" onclick="go('quiz')" aria-label="Live Quiz"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg><span class="tb-txt">Live Quiz</span></button>
         <span id="topbar-auth"></span>
+        <span id="app-quick"></span><!-- the theme, text size, contrast and ⚙ buttons (js/settings.js) -->
       </div>
     </header>
     <div class="view" id="view"></div>
@@ -80,6 +86,8 @@
 <script src="js/library.js"></script>
 <script src="js/resources.js"></script>
 <script src="js/app.js"></script>
+<script src="js/ruler.js"></script>
+<script src="js/smooth-scroll.js"></script>
 <!-- auth.js MUST load last: it defines the CCP_* data the home uses and gates landing vs app on init -->
 <script src="js/auth.js"></script>
 </body>
