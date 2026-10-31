@@ -1,7 +1,9 @@
 package com.CCP_Backend.controller;
 
 import com.CCP_Backend.dto.AuthDTOs.*;
+import com.CCP_Backend.entity.Appeal;
 import com.CCP_Backend.entity.User;
+import com.CCP_Backend.repository.AppealRepository;
 import com.CCP_Backend.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -131,4 +133,5 @@ public class AuthController {
     public ResponseEntity<AuthResponse> logout() {
         return ResponseEntity.ok(new AuthResponse("ok"));
     }
+    
 }
