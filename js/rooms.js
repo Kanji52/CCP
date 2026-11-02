@@ -2,19 +2,112 @@
 /* ---- STUDY ROOMS ---- */
 function renderRooms(v){
   if(state.params.room){ return renderRoomView(v, ROOMS.find(r=>r.id===state.params.room)); }
+  if(!ROOMS.length){ return renderRoomsStart(v); }   // no rooms yet: explain Study Rooms + how to create one
   v.innerHTML=`
     <div class="section-head" style="margin-top:0">
       <div><h2>Study Rooms</h2><div class="muted" style="font-size:calc(13.5px * var(--ts, 1))">Study alongside classmates — shared chat, a whiteboard, and a timer everyone sees.</div></div>
       <button class="btn btn-primary" onclick="openCreateRoom()">${svg('plus',17)}New room</button>
     </div>
     <div class="rooms-grid">
-      ${ROOMS.length?(ROOMS.map(r=>`<div class="card room-card" onclick="go('rooms',{room:${r.id}})">
+      ${ROOMS.map(r=>`<div class="card room-card" onclick="go('rooms',{room:${r.id}})">
         <div class="between">${r.live?'<span class="chip live"><span class="live-dot"></span>Live now</span>':'<span class="chip">Quiet</span>'}<span class="chip course">${r.course}</span></div>
         <h3 style="font-size:calc(16.5px * var(--ts, 1))">${r.name}</h3>
         <div class="room-ava">${r.members.slice(0,4).map(m=>`<span class="pm-av" style="background:${m==='You'?'var(--accent)':pcolor(m)}">${initials(m)}</span>`).join('')}</div>
         <div class="muted" style="font-size:calc(13px * var(--ts, 1))">${r.members.length} member${r.members.length!==1?'s':''} · ${r.live?'studying now':'tap to open'}</div>
-      </div>`).join('')):'<p class="muted">No study rooms yet — create one to start.</p>'}
+      </div>`).join('')}
     </div>`;
+}
+
+/* ---- empty state (no rooms yet): getting-started panel + clearly-labelled example room ---- */
+const SR_ICON={
+  users:'<circle cx="9" cy="8" r="3.3"/><path d="M2.8 20a6.2 6.2 0 0 1 12.4 0"/><path d="M16 5.2a3 3 0 0 1 0 5.9"/><path d="M18.5 20a6.2 6.2 0 0 0-3-5.3"/>',
+  pencil:'<path d="M15.5 5.5l3 3M4 20l3.6-.7L19 7.9a1.8 1.8 0 0 0-2.5-2.5L5.7 16.4z"/>',
+  chart:'<path d="M5 20V11M12 20V4M19 20v-6"/>',
+  monitor:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  play:'<path d="M7 5l12 7-12 7z"/>',
+  reset:'<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v4.5h4.5"/>',
+  expand:'<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>',
+  chat:'<path d="M4.5 5h15a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 1-1.5 1.5H9l-4.5 4V6.5A1.5 1.5 0 0 1 6 5"/>',
+  send:'<path d="m4.5 12 15-6.5L14 20l-2.4-6.4z"/>'
+};
+const srIcon=(n,w=20)=>`<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SR_ICON[n]}</svg>`;
+
+function renderRoomsStart(v){
+  const tools=['pen','eraser','line','rect','circle'].map((t,i)=>`<span class="sr-tool${i===0?' on':''}">${wbToolIcon(t)}</span>`).join('');
+  const cells=[4,7,1,9,3].map(n=>`<b>${n}</b>`).join('');
+  const chat=[['AL','Alex','#8b6cf0','Can someone explain why the first index is 0 and not 1?',true],
+              ['JA','Jamie','#6f7bf0','It’s a design choice — 0-based indexing makes the math for offsets simpler.',false],
+              ['TA','Taylor','#e8869a','Right! And it means the last index is always <code>length - 1</code>.',false],
+              ['AL','Alex','#8b6cf0','That makes sense. Thanks!',true]]
+    .map(([i,n,c,t,hl])=>`<div class="sr-msg"><span class="sr-av" style="background:${c}" title="${n}">${i}</span><span class="sr-bub${hl?' hl':''}">${t}</span></div>`).join('');
+  v.innerHTML=`
+  <div class="sr-wrap">
+    <section class="sr-start" aria-labelledby="sr-h">
+      <h2 id="sr-h" class="sr-headline">Your next study session starts here</h2>
+      <p class="sr-lead">Create a focused study room for your course, with a whiteboard, a focus timer, and chat in one place. It’s your space to learn, practice, and make progress.</p>
+      <button class="btn btn-accent sr-cta" onclick="openCreateRoom()">${svg('plus',20)}Create room</button>
+      <ul class="sr-feats">
+        <li><span class="sr-fi">${srIcon('users',24)}</span><div><strong>Stay focused</strong><span>A focus timer with breaks keeps your session on track.</span></div></li>
+        <li><span class="sr-fi">${srIcon('pencil',24)}</span><div><strong>Work together</strong><span>Use the whiteboard and chat to share ideas and help each other.</span></div></li>
+        <li><span class="sr-fi">${srIcon('chart',24)}</span><div><strong>Make progress</strong><span>Give classmates a help point when they explain something well.</span></div></li>
+      </ul>
+      <svg class="sr-wave" viewBox="0 0 400 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40C60 10 120 20 190 38s140 20 210-14V70H0z" fill="currentColor" opacity=".12"/><path d="M0 55C70 36 140 46 210 56s130 4 190-10V70H0z" fill="currentColor" opacity=".12"/></svg>
+    </section>
+
+    <section class="sr-example card" aria-labelledby="sr-eh">
+      <span class="sr-chip">Example room</span>
+      <h3 id="sr-eh" class="sr-ex-title">Computer Science: Arrays</h3>
+      <p class="sr-ex-sub">A preview of what a study room looks like — whiteboard, chat, and a focus timer. This is a sample, not a real room.</p>
+
+      <div class="sr-room" role="img" aria-label="Example study room: a whiteboard about arrays, a 25 minute focus timer, and a chat">
+        <div class="sr-bar">
+          <span class="sr-bar-ico">${srIcon('monitor',26)}</span>
+          <div class="sr-bar-t"><strong>Computer Science: Arrays</strong><span>Whiteboard</span></div>
+          <div class="sr-timer">
+            <span class="sr-ring"></span>
+            <div><b>25:00</b><span>Focus session</span></div>
+            <span class="sr-tbtn">${srIcon('play',18)}</span><span class="sr-tbtn">${srIcon('reset',18)}</span><span class="sr-tbtn">${srIcon('expand',18)}</span>
+          </div>
+        </div>
+        <div class="sr-board">
+          <div class="sr-tools">${tools}</div>
+          <div class="sr-canvas">
+            <div class="sr-col">
+              <div class="sr-hand sr-big">Arrays</div>
+              <ul class="sr-list">
+                <li>A fixed-size collection of elements of the same type.</li>
+                <li>Access elements using an index (usually 0-based).</li>
+                <li>Common operations: read, update, iterate, search.</li>
+              </ul>
+              <div class="sr-hand sr-sm">Example (indexing):</div>
+              <pre class="sr-code">int[] nums = {4, 7, 1, 9, 3};
+System.out.println(nums[0]); // 4
+System.out.println(nums[3]); // 9</pre>
+            </div>
+            <div class="sr-col">
+              <div class="sr-arr">
+                <div class="sr-idx"><span>indices:</span><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i></div>
+                <div class="sr-cells">${cells}</div>
+                <div class="sr-ptr"><span>↑<br>nums[0]<br>= 4</span><span>↑<br>nums[3]<br>= 9</span></div>
+              </div>
+              <div class="sr-hand sr-sm">Common operations</div>
+              <ul class="sr-ops">
+                <li>Access: <code>nums[i]</code></li>
+                <li>Update: <code>nums[i] = value</code></li>
+                <li>Find length: <code>nums.length</code></li>
+                <li>Iterate: <code>for (int i = 0; i &lt; nums.length; i++) { … }</code></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="sr-chat">
+          <div class="sr-chat-h">${srIcon('chat',18)}<strong>Chat</strong></div>
+          <div class="sr-msgs">${chat}</div>
+          <div class="sr-in"><span>Type a message…</span><span class="sr-send">${srIcon('send',20)}</span></div>
+        </div>
+      </div>
+    </section>
+  </div>`;
 }
 function renderRoomView(v,r){
   if(!r){ go('rooms'); return; }

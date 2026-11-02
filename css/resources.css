@@ -1,2 +1,18 @@
-/* resources.css — Resources hub: shared study materials (owner: Feras). Uses base.css. */
-.res-card{display:flex;flex-direction:column}
+.res-card {
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+}
+
+.res-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.res-actions .btn {
+  min-height: 44px;
+  text-decoration: none;
+}

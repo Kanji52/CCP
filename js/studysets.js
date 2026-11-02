@@ -2,6 +2,7 @@
 /* ---- STUDY SETS ---- */
 function renderSets(v){
   if(state.params.open){ return renderSetDetail(v, SETS.find(s=>s.id===state.params.open)); }
+  if(!SETS.length){ return renderSetsStart(v); }   // first visit: explain Study Sets + how to make one
   v.innerHTML=`
     <div class="section-head" style="margin-top:0">
       <div><h2>Study Sets</h2><div class="muted" style="font-size:calc(13.5px * var(--ts, 1))">Create sets of flashcards, then study, quiz, or go live with them.</div></div>
@@ -14,10 +15,76 @@ function renderSets(v){
           <h3>${s.title}</h3>
           <div class="progress"><span style="width:${s.prog}%"></span></div>
           <div class="set-meta"><span>${s.prog}% learned</span><span>·</span><span>Tap to study</span></div>
+          <button type="button" class="btn btn-ghost btn-sm"
+  style="margin-top:12px;color:var(--bad);min-height:44px"
+  onclick="event.stopPropagation(); deleteStudySet(${s.id})">
+  Delete set
+</button>
         </div>
       </div>`).join('')}
       <div class="card new-set" onclick="openCreate()"><div class="plus">${svg('plus',22)}</div><div style="font-weight:700">New study set</div></div>
     </div>`;
+}
+
+/* ---- empty state (no sets yet): getting-started panel + clearly-labelled example flashcard ---- */
+const SS_ICON={
+  pencil:'<path d="M15.5 5.5l3 3M4 20l3.6-.7L19 7.9a1.8 1.8 0 0 0-2.5-2.5L5.7 16.4z"/>',
+  cards:'<rect x="3" y="7" width="13.5" height="13.5" rx="2.5"/><path d="M7.5 4H18a2.5 2.5 0 0 1 2.5 2.5V17"/>',
+  bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/>',
+  eye:'<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'
+};
+const ssIcon=(n,w=22)=>`<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SS_ICON[n]}</svg>`;
+const SS_ART=`<svg class="ss-art" viewBox="0 0 360 240" aria-hidden="true">
+  <path d="M60 150c-14-40 18-82 70-92 52-10 120-14 158 22 36 34 20 92-30 112-44 18-120 22-168-4-18-10-26-24-30-38z" fill="currentColor" opacity=".16"/>
+  <g transform="rotate(8 250 150)"><rect x="196" y="104" width="124" height="88" rx="14" fill="#fff" opacity=".85"/><path d="M212 134h80M212 150h60M212 166h72" stroke="currentColor" stroke-opacity=".25" stroke-width="6" stroke-linecap="round"/></g>
+  <g transform="rotate(-14 160 120)"><rect x="96" y="62" width="150" height="112" rx="16" fill="#fff" stroke="currentColor" stroke-opacity=".12"/>
+    <text x="171" y="132" text-anchor="middle" font-family="Bricolage Grotesque,system-ui,sans-serif" font-weight="800" font-size="64" fill="currentColor">?</text>
+    <path d="M116 150h66M116 162h46" stroke="currentColor" stroke-opacity=".28" stroke-width="7" stroke-linecap="round"/></g>
+  <g stroke-width="7" stroke-linecap="round" fill="none"><path d="M82 70l22 26M120 52l-6 30M62 108l22-2" stroke="#fb6a4a"/><path d="M292 74l-10 22M316 102l-20 6" stroke="currentColor" stroke-opacity=".5"/></g>
+</svg>`;
+
+function renderSetsStart(v){
+  v.innerHTML=`
+  <div class="ss-wrap">
+    <section class="ss-start" aria-labelledby="ss-h">
+      <div class="ss-eyebrow">Create your first study set</div>
+      <h2 id="ss-h" class="ss-headline">Start small.<br><span>Learn more.</span></h2>
+      <p class="ss-lead">Turn your notes into flashcards, then quiz yourself or play live with classmates.</p>
+      ${SS_ART}
+      <button class="btn btn-accent ss-cta" onclick="openCreate()">${svg('plus',20)}Create study set</button>
+      <ul class="ss-feats">
+        <li><span class="ss-fi">${ssIcon('pencil',20)}</span>Add your<br>own content</li>
+        <li><span class="ss-fi">${ssIcon('cards',20)}</span>Study as<br>flashcards</li>
+        <li><span class="ss-fi">${ssIcon('bolt',20)}</span>Quiz yourself or<br>host it live</li>
+      </ul>
+    </section>
+
+    <section class="ss-example card" aria-labelledby="ss-eh">
+      <div class="ss-eyebrow">Example preview</div>
+      <h3 id="ss-eh" class="ss-ex-title">Here’s what a study set looks like</h3>
+      <p class="ss-ex-sub">Each set is a list of cards. Review them as flashcards, or test yourself with Quiz me.</p>
+
+      <div class="ss-stack" role="img" aria-label="Example flashcard: question and answer">
+        <i class="ss-back b1"></i><i class="ss-back b2"></i>
+        <div class="ss-q">
+          <div class="between"><span class="ss-small">Question 1 of 1 (example)</span><span class="ss-tag">Flashcard</span></div>
+          <div class="ss-qtext">What is the time complexity of binary search on a sorted array?</div>
+          <div class="ss-reveal">${ssIcon('eye',18)}<span>Tap to reveal the answer</span><svg viewBox="0 0 60 20" width="52" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"><path d="M2 4c18 12 34 12 52 3M46 2l9 5-9 6"/></svg></div>
+        </div>
+        <div class="ss-a">
+          <span class="ss-atag">Answer (example)</span>
+          <p>O(log n). Each comparison halves the remaining search range, so the number of steps grows logarithmically with the size of the array.</p>
+        </div>
+      </div>
+
+      <div class="ss-eyebrow ss-steps-h">Get started in 3 simple steps</div>
+      <ol class="ss-steps">
+        <li><b>1</b><div><strong>Add your content</strong><span>Write a question and its answer. Add as many cards as you like.</span></div></li>
+        <li><b>2</b><div><strong>Create your set</strong><span>Give it a title, pick your course, then press Create study set.</span></div></li>
+        <li><b>3</b><div><strong>Study your way</strong><span>Open it to flip flashcards, try Quiz me, or host it live.</span></div></li>
+      </ol>
+    </section>
+  </div>`;
 }
 function openSet(id){ go('sets',{open:id,mode:'cards',idx:0,flip:false}); }
 
@@ -117,9 +184,31 @@ function addQA(){ const wrap=$('#qa-list'); const row=document.createElement('di
 function saveSet(){
   const title=$('#ns-title').value.trim()||'Untitled set'; const course=$('#ns-course').value;
   const cards=[...document.querySelectorAll('#qa-list .qa-pair')].map(r=>{const i=r.querySelectorAll('input');return {q:i[0].value.trim(),a:i[1].value.trim()};}).filter(c=>c.q&&c.a);
-  if(!cards.length){ toast('Add at least one card'); return; }
+  if (!cards.length) {
+  toast('Add at least one card', 'error');
+  return;
+}
   SETS.unshift({id:nextSetId++,title,course,color:SETCOLORS[SETS.length%SETCOLORS.length],prog:0,cards});
   closeModal(); go('sets'); toast('Study set created');
 }
 function closeModal(){ $('#modal-root').classList.remove('open'); }
 $('#modal-root').addEventListener('click',e=>{ if(e.target.id==='modal-root')closeModal(); });
+
+function deleteStudySet(id) {
+  const index = SETS.findIndex(s => s.id === id);
+
+  if (index === -1) {
+    toast('Study set not found', 'error');
+    return;
+  }
+
+  if (!window.confirm(
+    'Delete this study set and all its cards? This cannot be undone.'
+  )) {
+    return;
+  }
+
+  SETS.splice(index, 1);
+  go('sets');
+  toast('Study set deleted');
+}
