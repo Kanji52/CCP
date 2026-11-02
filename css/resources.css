@@ -1,2 +1,289 @@
-/* resources.css — Resources hub: shared study materials (owner: Feras). Uses base.css. */
+/* resources.css — Resources hub: shared study materials (owner: Feras). Uses base.css.
+   v2.4.0: the Library's shared study sets live here too (one tab, filtered by kind / course / search). */
 .res-card{display:flex;flex-direction:column}
+
+:root {
+  --rk-sets: #4f46e5;
+  --rk-notes: #0f9d94;
+  --rk-summary: #c9821b;
+  --rk-paper: #ea4f30;
+  --rk-slides: #7c3aed;
+  --rk-link: #2563eb;
+  --rk-other: #66647e;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --rk-sets: #8b83ff;
+    --rk-notes: #2dd4bf;
+    --rk-summary: #ecb04a;
+    --rk-paper: #ff9075;
+    --rk-slides: #b794ff;
+    --rk-link: #60a5fa;
+    --rk-other: #a3a1b8;
+  }
+}
+:root[data-theme="dark"] {
+  --rk-sets: #8b83ff;
+  --rk-notes: #2dd4bf;
+  --rk-summary: #ecb04a;
+  --rk-paper: #ff9075;
+  --rk-slides: #b794ff;
+  --rk-link: #60a5fa;
+  --rk-other: #a3a1b8;
+}
+.res {
+  display: flex;
+  flex-direction: column;
+}
+.res-head {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.res-share {
+  margin-bottom: 18px;
+}
+.res-share-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+/* search + course */
+.res-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.res-search {
+  flex: 1 1 280px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--faint);
+  cursor: text;
+}
+.res-search:focus-within {
+  border-color: var(--primary);
+  box-shadow: var(--ring);
+}
+.res-search svg {
+  flex-shrink: 0;
+}
+.res-search input {
+  flex: 1;
+  width: 0; /* (an input's own width would push the page wider with big text) */
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font: 500 calc(15px * var(--ts, 1)) var(--f-body);
+}
+.res-course {
+  flex: 0 0 auto;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: 600 calc(14px * var(--ts, 1)) var(--f-body);
+  cursor: pointer;
+}
+.res-course:focus-visible {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: var(--ring);
+}
+/* what kind: pills that wrap onto more lines on small screens (none hidden off the side) */
+.res-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 6px;
+}
+.res-k {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 8px 0 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: 700 calc(13.5px * var(--ts, 1)) var(--f-body);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.res-k:first-child {
+  padding-left: 14px;
+}
+.res-k svg {
+  color: var(--muted);
+}
+.res-k b {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: calc(12px * var(--ts, 1));
+  text-align: center;
+}
+.res-k:hover {
+  border-color: var(--border-strong);
+}
+.res-k[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.res-k[aria-pressed="true"] svg {
+  color: currentColor;
+}
+.res-k[aria-pressed="true"] b {
+  background: color-mix(in srgb, var(--on-primary) 22%, transparent);
+  color: currentColor;
+}
+.res-k:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+.res-count {
+  margin: 2px 0 12px;
+  font-size: calc(13px * var(--ts, 1));
+  font-weight: 600;
+}
+/* the cards */
+.res-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 14px;
+}
+.res-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.res-item:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
+}
+.res-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.res-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--rk) 14%, transparent);
+  color: var(--text);
+  font-size: calc(12px * var(--ts, 1));
+  font-weight: 700;
+}
+.res-kind svg {
+  color: var(--rk);
+}
+.rk-sets { --rk: var(--rk-sets); }
+.rk-notes { --rk: var(--rk-notes); }
+.rk-summary { --rk: var(--rk-summary); }
+.rk-paper { --rk: var(--rk-paper); }
+.rk-slides { --rk: var(--rk-slides); }
+.rk-link { --rk: var(--rk-link); }
+.rk-other { --rk: var(--rk-other); }
+.res-item h3 {
+  font-size: calc(15.5px * var(--ts, 1));
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.res-by {
+  margin: 0;
+  color: var(--muted);
+  font-size: calc(12.5px * var(--ts, 1));
+}
+.res-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  color: var(--muted);
+  font-size: calc(12.5px * var(--ts, 1));
+  font-weight: 600;
+}
+.res-act {
+  margin-top: auto;
+  padding-top: 10px;
+}
+/* nothing to show */
+.res-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 36px 20px;
+  text-align: center;
+}
+.res-empty-ic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 4px;
+  border-radius: 16px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.res-empty h3 {
+  font-size: calc(17px * var(--ts, 1));
+}
+.res-empty p {
+  max-width: 46ch;
+  margin: 0 0 6px;
+  font-size: calc(14px * var(--ts, 1));
+}
+@media (max-width: 600px) {
+  .res-head .res-share-btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .res-course {
+    flex: 1 1 100%;
+  }
+}
+.res-act a.btn {
+  text-decoration: none; /* a link that looks like a button (the "Underline links" setting leaves buttons alone too) */
+}
+
+/* v2.3.0 (Saad): card buttons are at least 44px tall (easier to tap); delete your own resource */
+.res-act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.res-act .btn {
+  min-height: 44px;
+  text-decoration: none;
+}
+.res-act .res-del {
+  color: var(--bad);
+}
+

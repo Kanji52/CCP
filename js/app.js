@@ -4,15 +4,18 @@ const state={section:'home',params:{}};
 let timerHandle=null;
 function clearTimer(){ if(timerHandle){clearInterval(timerHandle);timerHandle=null;} }
 
-function go(section,params={},opts={}){ clearTimer(); state.section=section; state.params=params; render(); if(!opts.fromUrl) setPageUrl(section); window.scrollTo({top:0,behavior:opts.fromUrl?'auto':'smooth'}); }
+function go(section,params={},opts={}){ clearTimer(); if(section==='library'){ section='resources'; resKindNext='sets'; } state.section=section; state.params=params; render(); if(!opts.fromUrl) setPageUrl(section); window.scrollTo({top:0,behavior:opts.fromUrl?'auto':'smooth'}); }
 
 /* ---- page links (v2.2.0): every app page has its own address — #sets, #quiz, #partner, #rooms, #library,
    #resources (Home is the plain address). go() adds a browser-history entry, so Back / Forward move between
    pages and a copied or bookmarked link opens that page. Logged-out visitors: auth.js handles the homepage. */
-function pageFromHash(){ const h=decodeURIComponent(location.hash.replace(/^#\/?/,'')); return NAV.some(n=>n.id===h)?h:''; }
+function pageFromHash(){ const h=decodeURIComponent(location.hash.replace(/^#\/?/,''));
+  if(h==='library'){ resKindNext='sets'; return 'resources'; } // v2.4.0: the Library is part of Resources (its "Study sets")
+  if(/^admin(\/|$)/.test(h)) return typeof isAdmin==='function'&&isAdmin()?'admin':''; // v2.4.0: #admin and #admin/… only for admins
+  return NAV.some(n=>n.id===h)?h:''; }
 function setPageUrl(section,replace){
   const hash=section==='home'?'':'#'+section;
-  if(location.hash===hash) return;
+  if(location.hash===hash||(section==='admin'&&/^#admin\//.test(location.hash))) return; // (the admin page keeps its own #admin/… address)
   try{ history[replace?'replaceState':'pushState'](null,'',hash||location.pathname+location.search); }
   catch(_){ if(!replace) location.hash=hash; }
 }
@@ -20,12 +23,20 @@ function onPageUrl(){
   if(typeof authUser==='undefined'||!authUser) return; // logged out: the homepage (auth.js) handles it
   const p=pageFromHash();
   if(!p&&location.hash) setPageUrl('home',true);
-  if((p||'home')!==state.section) go(p||'home',{},{fromUrl:true});
+  else if(p==='resources'&&location.hash==='#library') setPageUrl(p,true); // an old #library link shows #resources
+  if((p||'home')!==state.section||resKindNext) go(p||'home',{},{fromUrl:true});
+  else if(p==='admin'&&typeof admFromUrl==='function') admFromUrl(); // v2.4.0: Back / Forward inside the admin page
 }
 addEventListener('hashchange',onPageUrl);
 addEventListener('popstate',onPageUrl);
 
 function render(){
+  if(window.ccpViewAs) ccpViewAs.sync(state.section); // v2.4.0: an admin viewing CCP as one student (js/admin-viewas.js)
+  // v2.4.0: the admin page is a page of its own (js/admin.js), shown instead of the student app
+  const ad=state.section==='admin'&&typeof renderAdmin==='function';
+  if(typeof admShell==='function') admShell(ad);
+  if(window.ccpRec&&!(state.section==='rooms'&&state.params.room)) ccpRec.leave(); // v2.4.0: left a study room (js/recorder.js)
+  if(ad){ renderAdmin(); return; }
   const meta=NAV.find(n=>n.id===state.section)||NAV[0];
   $('#pg-title').textContent=meta.label;
   $('#pg-sub').textContent=meta.sub;
@@ -33,6 +44,7 @@ function render(){
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.s===state.section));
   const v=$('#view');
   ({home:renderHome,sets:renderSets,quiz:renderQuiz,partner:renderPartner,rooms:renderRooms,library:renderLibrary,resources:renderResources}[state.section]||renderHome)(v);
+  if(typeof adminAfterRender==='function') adminAfterRender(v); // v2.4.0: the student-view banner for admins
 }
 
 /* ---- theme ----
@@ -41,7 +53,7 @@ function render(){
    slides while the page fades. Browsers without the API (or reduced-motion) switch instantly. */
 function currentTheme(){ return document.documentElement.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'); }
 function themeIcoHTML(){ return `<span class="theme-ico">${svg(currentTheme()==='dark'?'sun':'moon',19)}</span>`; }
-function paintThemeBtns(){ ['#theme-btn','#lp-theme'].forEach(s=>{ const el=$(s); if(el) el.innerHTML=themeIcoHTML(); }); }
+function paintThemeBtns(){ ['#theme-btn','#lp-theme','#adm-theme'].forEach(s=>{ const el=$(s); if(el) el.innerHTML=themeIcoHTML(); }); }
 let themeBusy=false;
 function toggleTheme(originEl){
   if(themeBusy) return;

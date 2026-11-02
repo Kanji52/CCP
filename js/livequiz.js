@@ -61,7 +61,7 @@ function playAgain(id) {
 function joinGame() {
   const code = ($("#join-code")?.value || "").trim();
   if (!code) {
-    toast("Enter a game code to join");
+    toast("Enter a game code to join", "error");
     return;
   }
   // TODO: connect to the host's live game over the backend (WebSockets — CS361 / Mission 3).

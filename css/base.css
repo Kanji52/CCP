@@ -597,6 +597,7 @@ button {
   max-width: 540px;
   max-height: 88vh;
   overflow: auto;
+  overscroll-behavior: contain; /* v2.4.0: its end doesn't scroll the page behind */
   box-shadow: var(--shadow-lg);
 }
 .modal-head {

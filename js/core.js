@@ -33,8 +33,8 @@ const NAV=[
   {id:'quiz',label:'Live Quiz',icon:'quiz',sub:'Host or join a live group quiz.'},
   {id:'partner',label:'Find a Partner',icon:'partner',sub:'Match with a classmate to study.'},
   {id:'rooms',label:'Study Rooms',icon:'rooms',sub:'Study together in real time.'},
-  {id:'resources',label:'Resources',icon:'folder',sub:'Share and find study materials.'},
-  {id:'library',label:'Library',icon:'library',sub:'Shared sets from your college.'}
+  {id:'resources',label:'Resources',icon:'folder',sub:'Study sets and materials shared at your college.'}
+  // v2.4.0: 'library' (Shared sets from your college) is now the "Study sets" filter in Resources
 ];
 const SETCOLORS=['#4f46e5','#fb6a4a','#0f9d94','#7c3aed','#e0982a','#e0448a'];
 

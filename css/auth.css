@@ -151,7 +151,7 @@
 /* ---------- auth modal ---------- */
 .auth-modal-root{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(18,16,40,.55);backdrop-filter:blur(3px)}
 .auth-modal-root.open{display:flex}
-.auth-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-l);width:100%;max-width:430px;max-height:92vh;overflow:auto;box-shadow:var(--shadow-lg);animation:authIn .22s ease}
+.auth-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-l);width:100%;max-width:430px;max-height:92vh;overflow:auto;overscroll-behavior:contain;box-shadow:var(--shadow-lg);animation:authIn .22s ease}
 @keyframes authIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
 .auth-hd{position:relative;padding:22px 24px 6px}
 .auth-hd .x{position:absolute;top:16px;right:16px;width:32px;height:32px;border-radius:9px;border:none;background:var(--surface-2);color:var(--muted);cursor:pointer;font-size:calc(16px * var(--ts, 1))}
@@ -175,6 +175,9 @@
 .remember input{width:17px;height:17px;accent-color:var(--primary)}
 .auth-sub{display:flex;width:100%;justify-content:center}
 .auth-switch{text-align:center;font-size:calc(13px * var(--ts, 1));color:var(--muted);margin-top:14px}
+/* v2.4.0: "By logging in, you agree to our Terms of Use and Privacy Policy" */
+.auth-legal{margin:12px 0 0;text-align:center;font-size:calc(12.5px * var(--ts, 1));line-height:1.5;color:var(--muted)}
+.auth-legal a{color:var(--primary-600);font-weight:700;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
 .auth-switch button{background:none;border:none;color:var(--primary-600);font-weight:700;cursor:pointer;font-size:calc(13px * var(--ts, 1))}
 .auth-note{display:flex;gap:10px;align-items:flex-start;background:var(--primary-soft);border:1px solid color-mix(in srgb,var(--primary) 30%,transparent);border-radius:11px;padding:12px 13px;margin:2px 0 16px;font-size:calc(12.5px * var(--ts, 1));line-height:1.5}
 .auth-note svg{flex-shrink:0;color:var(--primary-600);margin-top:1px}
@@ -270,3 +273,14 @@
 @media (prefers-reduced-motion:reduce){
   .lp-badge-ring,.lp-badge-core.spin-fix,.lp-cap,.lp-spark{animation:none!important}
 }
+/* v2.4.0: blocked / suspended: shown instead of logging in */
+.ban-card{max-width:420px}
+.ban-ic{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 12px;border-radius:16px;background:var(--bad-soft);color:var(--bad)}
+.ban-ic.is-sus{background:var(--warn-soft);color:var(--warn)}
+.ban-card #ban-p{margin:9px 0 16px}
+.ban-card #ban-p b{color:var(--text);white-space:nowrap}
+.ban-msg{margin:0 0 16px;padding:12px 14px;border:1px solid var(--border);border-radius:14px;background:var(--surface-2);text-align:left}
+.ban-msg span{display:block;color:var(--muted);font-size:calc(11.5px * var(--ts, 1));font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.ban-card .ban-msg p{margin:6px 0 0;color:var(--text);font-size:calc(14.5px * var(--ts, 1));line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.ban-card .ban-help{margin:0 0 18px;font-size:calc(13.5px * var(--ts, 1))}
+.ban-help a{color:var(--primary-600);font-weight:700;white-space:nowrap}

@@ -6,13 +6,16 @@
      When accounts are real, load() and save() are the two functions to point at the user's profile.
    - Applied as attributes on <html> (data-theme, data-text, data-contrast, data-font, data-links, data-spacing,
      data-motion); css/settings.css does the rest.
-   - The top bars show quick buttons beside ⚙ (theme, text size, contrast); ⚙ opens the Settings window.
+   - The top bars show quick buttons beside ⚙; ⚙ opens the Settings window.
+     v2.4.0: the user chooses which quick buttons show (Settings → Quick buttons; default: theme, text size, contrast).
 ================================================================= */
 (function () {
   "use strict";
   const KEY = "ccp.settings";
   const html = document.documentElement;
-  const DEFAULTS = { theme: "system", text: 0, contrast: false, font: false, links: false, spacing: false, motion: false };
+  // v2.4.0: the quick buttons the user can put beside ⚙, in the order they sit
+  const QUICK = ["theme", "size", "contrast", "font", "links", "spacing", "motion"];
+  const DEFAULTS = { theme: "system", text: 0, contrast: false, font: false, links: false, spacing: false, motion: false, quick: ["theme", "size", "contrast"] };
   // text size steps; headings 28px+ grow half as much (css/settings.css: --ts and --ts-h)
   const SIZES = [
     { name: "Default", pct: 100 },
@@ -31,13 +34,14 @@
     if (["light", "dark", "system"].includes(v.theme)) out.theme = v.theme;
     if (Number.isInteger(v.text) && v.text >= 0 && v.text < SIZES.length) out.text = v.text;
     ["contrast", "font", "links", "spacing", "motion"].forEach((k) => (out[k] = v[k] === true));
+    out.quick = Array.isArray(v.quick) ? QUICK.filter((k) => v.quick.includes(k)) : [...DEFAULTS.quick]; // settings saved before v2.4.0 get the default three
     return out;
   }
   function load() {
     try {
       return clean(JSON.parse(localStorage.getItem(KEY)));
     } catch (_) {
-      return { ...DEFAULTS };
+      return clean({});
     }
   }
   function save() {
@@ -83,6 +87,7 @@
 
   /* ---------- changing ---------- */
   function notify(changed) {
+    if (changed.includes("quick")) rebuildQuick();
     paintQuick();
     syncWindow();
     if (typeof window.paintThemeBtns === "function") window.paintThemeBtns();
@@ -92,7 +97,7 @@
   }
   function set(patch) {
     const next = clean({ ...s, ...patch });
-    const changed = Object.keys(next).filter((k) => next[k] !== s[k]);
+    const changed = Object.keys(next).filter((k) => JSON.stringify(next[k]) !== JSON.stringify(s[k])); // (quick is a list)
     s = next;
     save();
     apply();
@@ -101,9 +106,10 @@
   window.ccpSettings = {
     get: () => ({ ...s }),
     set,
-    reset: () => set({ ...DEFAULTS }),
+    reset: () => set(clean({})),
     sizes: SIZES,
-    defaults: { ...DEFAULTS },
+    quickKeys: [...QUICK],
+    defaults: clean({}),
   };
   deviceLess.addEventListener("change", () => notify(["motion"]));
 
@@ -125,23 +131,52 @@
   const isDark = () => (html.getAttribute("data-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
 
   /* ---------- quick buttons beside ⚙ (top bars) ---------- */
-  // where: "lp" (homepage top bar), "app" (logged-in top bar), "sheet" (the ☰ menu on the homepage)
+  // v2.4.0: which ones show is the user's choice (s.quick). Each gets data-i (its place) so narrow top bars can
+  // show only the first few (css/settings.css); every setting is always in the ⚙ window too.
+  const QMETA = {
+    theme: { label: "Theme", icon: IC.moon },
+    size: { label: "Text size", icon: IC.size },
+    contrast: { label: "High contrast", icon: IC.contrast },
+    font: { label: "Easy-to-read font", icon: IC.font },
+    links: { label: "Underline links", icon: IC.link },
+    spacing: { label: "Wider spacing", icon: IC.spacing },
+    motion: { label: "Reduce motion", icon: IC.motion },
+  };
+  const TOGGLES = ["contrast", "font", "links", "spacing", "motion"];
+  const isOn = (k) => (k === "motion" ? lessMotion() : s[k] === true);
+  const THEME_ID = { lp: "lp-theme", app: "theme-btn", adm: "adm-theme" };
+  function quickBtn(k, i, where) {
+    if (k === "theme")
+      return `<button type="button" class="st-q st-q-theme" id="${THEME_ID[where] || where + "-theme"}" data-st="theme" data-i="${i}" title="Toggle theme" aria-label="Toggle light or dark theme"></button>`;
+    if (k === "size")
+      return `<button type="button" class="st-q st-q-size" data-st="size" data-i="${i}">${ic(IC.size)}<span class="st-lv" aria-hidden="true"><i></i><i></i><i></i></span></button>`;
+    return `<button type="button" class="st-q st-q-${k}" data-st="${k}" data-i="${i}" aria-label="${QMETA[k].label}" title="${QMETA[k].label}">${ic(QMETA[k].icon)}</button>`;
+  }
+  function quickTile(k) {
+    if (k === "theme") return `<button type="button" class="st-tile" data-st="theme"><span class="st-ti" data-st-ico="theme"></span><span class="st-tt"></span></button>`;
+    return `<button type="button" class="st-tile" data-st="${k}"><span class="st-ti">${ic(QMETA[k].icon)}</span><span class="st-tt"></span></button>`;
+  }
+  // where: "lp" (homepage top bar), "app" (logged-in top bar), "adm" (admin page top bar), "sheet" (the ☰ menu on the homepage)
   function quickHTML(where) {
     if (where === "sheet") {
-      return `<div class="st-tiles" role="group" aria-label="Display">
-        <button type="button" class="st-tile" data-st="theme"><span class="st-ti" data-st-ico="theme"></span><span class="st-tt"></span></button>
-        <button type="button" class="st-tile" data-st="size"><span class="st-ti">${ic(IC.size)}</span><span class="st-tt"></span></button>
-        <button type="button" class="st-tile" data-st="contrast"><span class="st-ti">${ic(IC.contrast)}</span><span class="st-tt"></span></button>
+      return `<div class="st-tiles" data-where="sheet" role="group" aria-label="Display">
+        ${s.quick.map(quickTile).join("")}
         <button type="button" class="st-tile" data-st="open" aria-haspopup="dialog"><span class="st-ti">${ic(IC.gear)}</span><span class="st-tt">All settings</span></button>
       </div>`;
     }
-    const themeId = where === "app" ? "theme-btn" : "lp-theme";
-    return `<div class="st-quick st-quick-${where}" role="group" aria-label="Display settings">
-      <button type="button" class="st-q st-q-theme" id="${themeId}" data-st="theme" title="Toggle theme" aria-label="Toggle light or dark theme"></button>
-      <button type="button" class="st-q st-q-size" data-st="size">${ic(IC.size)}<span class="st-lv" aria-hidden="true"><i></i><i></i><i></i></span></button>
-      <button type="button" class="st-q st-q-contrast" data-st="contrast" aria-label="High contrast" title="High contrast">${ic(IC.contrast)}</button>
+    return `<div class="st-quick st-quick-${where}" data-where="${where}" data-n="${s.quick.length}" role="group" aria-label="Display settings">
+      ${s.quick.map((k, i) => quickBtn(k, i, where)).join("")}
       <button type="button" class="st-q st-q-gear" data-st="open" aria-haspopup="dialog" aria-label="Settings" title="Settings">${ic(IC.gear)}</button>
     </div>`;
+  }
+  // the user changed the list: redraw every group on the page (top bars and the ☰ menu)
+  function rebuildQuick() {
+    document.querySelectorAll(".st-quick[data-where], .st-tiles[data-where]").forEach((g) => {
+      const t = document.createElement("div");
+      t.innerHTML = quickHTML(g.dataset.where);
+      g.replaceWith(t.firstElementChild);
+    });
+    if (typeof window.paintThemeBtns === "function") window.paintThemeBtns();
   }
   function sizeLabel() {
     const now = SIZES[s.text], nxt = SIZES[(s.text + 1) % SIZES.length];
@@ -156,11 +191,17 @@
       const t = b.querySelector(".st-tt");
       if (t) t.textContent = `Text size: ${SIZES[s.text].name}`;
     });
-    document.querySelectorAll('[data-st="contrast"]').forEach((b) => {
-      b.setAttribute("aria-pressed", String(s.contrast));
-      const t = b.querySelector(".st-tt");
-      if (t) t.textContent = `High contrast: ${s.contrast ? "on" : "off"}`;
-    });
+    TOGGLES.forEach((k) =>
+      document.querySelectorAll(`[data-st="${k}"]`).forEach((b) => {
+        const on = isOn(k), locked = k === "motion" && deviceLess.matches;
+        b.setAttribute("aria-pressed", String(on));
+        if (locked) b.setAttribute("aria-disabled", "true");
+        else b.removeAttribute("aria-disabled");
+        const t = b.querySelector(".st-tt");
+        if (t) t.textContent = `${QMETA[k].label}: ${on ? "on" : "off"}`;
+        else b.title = locked ? `${QMETA[k].label}: on, because your device is set to reduce motion` : QMETA[k].label;
+      }),
+    );
     // the ☰ menu's theme tile (the top-bar theme buttons are painted by paintThemeBtns in app.js)
     document.querySelectorAll('.st-tile[data-st="theme"]').forEach((b) => {
       b.querySelector('[data-st-ico="theme"]').innerHTML = ic(dark ? IC.sun : IC.moon);
@@ -240,6 +281,14 @@
           <h4 id="st-h-motion">Motion</h4>
           ${sw("motion", "Reduce motion", "Stops the slides playing by themselves, Sanad’s show and the smooth scrolling.", IC.motion)}
         </section>
+        <section class="st-sec" aria-labelledby="st-h-quick">
+          <h4 id="st-h-quick">Quick buttons</h4>
+          <p class="st-sub" id="st-quick-hint">Choose the buttons that sit beside ⚙ in the top bar, for one-click changes. Narrow screens show the first ones; everything stays here in Settings.</p>
+          <div class="st-picks" role="group" aria-labelledby="st-h-quick" aria-describedby="st-quick-hint">
+            ${QUICK.map((k) => `<label class="st-opt st-pick"><input type="checkbox" data-st-in="quick" value="${k}"><span>${ic(QMETA[k].icon)}${QMETA[k].label}<i class="st-tick" aria-hidden="true"></i></span></label>`).join("")}
+          </div>
+          <div class="st-qprev" aria-hidden="true"><small>Your top bar</small><span class="st-qprev-bar"></span></div>
+        </section>
       </div>
       <div class="st-foot">
         <button type="button" class="st-reset" data-st="reset">Reset to default</button>
@@ -260,7 +309,14 @@
     hint.textContent = deviceLess.matches
       ? "On, because your device is set to reduce motion. Change it in the device’s settings."
       : "Stops the slides playing by themselves, Sanad’s show and the smooth scrolling.";
-    box.querySelector(".st-reset").disabled = JSON.stringify(s) === JSON.stringify(DEFAULTS);
+    box.querySelectorAll('[data-st-in="quick"]').forEach((c) => (c.checked = s.quick.includes(c.value)));
+    const pv = box.querySelector(".st-qprev-bar"); // a picture of the top bar's group, as chosen
+    if (pv)
+      pv.innerHTML =
+        s.quick
+          .map((k) => `<span class="st-q st-q-${k}"${k === "size" ? ` data-level="${s.text}"` : ""}>${ic(k === "theme" ? (isDark() ? IC.sun : IC.moon) : QMETA[k].icon)}${k === "size" ? '<span class="st-lv"><i></i><i></i><i></i></span>' : ""}</span>`)
+          .join("") + `<span class="st-q st-q-gear">${ic(IC.gear)}</span>`;
+    box.querySelector(".st-reset").disabled = JSON.stringify(s) === JSON.stringify(clean({}));
   }
   function openSettings(from) {
     const m = modal();
@@ -295,11 +351,12 @@
         if (typeof window.toggleTheme === "function") window.toggleTheme(b);
         else set({ theme: isDark() ? "light" : "dark" });
       } else if (what === "size") set({ text: (s.text + 1) % SIZES.length });
-      else if (what === "contrast") set({ contrast: !s.contrast });
-      else if (what === "open") openSettings(b);
+      else if (TOGGLES.includes(what)) {
+        if (!(what === "motion" && deviceLess.matches)) set({ [what]: !isOn(what) }); // (the device's reduce-motion keeps it on)
+      } else if (what === "open") openSettings(b);
       else if (what === "close") closeSettings();
       else if (what === "reset") {
-        set({ ...DEFAULTS });
+        set(clean({}));
         modal().querySelector(".st-box").focus();
       }
       return;
@@ -313,6 +370,7 @@
     const k = i.dataset.stIn;
     if (k === "theme") set({ theme: i.value });
     else if (k === "text") set({ text: +i.value });
+    else if (k === "quick") set({ quick: [...modal().querySelectorAll('[data-st-in="quick"]:checked')].map((c) => c.value) });
     else set({ [k]: i.checked });
   });
   // the window: Escape closes it, Tab stays inside it
@@ -340,4 +398,27 @@
   // draw the quick buttons' states once the page exists (and again whenever the device theme changes)
   document.addEventListener("DOMContentLoaded", paintQuick);
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paintQuick);
+})();
+
+/* v2.4.0: a panel never scrolls the page behind it. The wheel inside a panel (Settings, Log in, Sanad, the ☰ menu, any
+   window) scrolls the panel; at its end, or when it has nothing to scroll, the page behind stays where it is.
+   Outside a panel the page scrolls as usual. Touch screens: "overscroll-behavior: contain" on the same panels (CSS). */
+(function () {
+  const PANELS = ".auth-box, .modal, .lp-sheet-panel, .sd-panel";
+  addEventListener(
+    "wheel",
+    (e) => {
+      if (e.ctrlKey || e.defaultPrevented || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; // zoom, sideways
+      const t = e.target instanceof Element ? e.target : null,
+        panel = t && t.closest(PANELS);
+      if (!panel) return;
+      for (let el = t; el; el = el.parentElement) {
+        const s = getComputedStyle(el);
+        if (/(auto|scroll)/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 1 && (e.deltaY > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 0)) return; // still room: it scrolls itself
+        if (el === panel) break;
+      }
+      e.preventDefault(); // at the end: nothing moves (before, the page behind the panel scrolled)
+    },
+    { passive: false, capture: true },
+  );
 })();

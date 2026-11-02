@@ -31,6 +31,8 @@ html[data-text="3"] {
 #landing .lp-menu,
 #landing .lp-nav-actions,
 .top-actions,
+.ad-top,
+.ad-av,
 #landing .lp-sheet-head .bn,
 #landing .ccp-hero-visual,
 #landing .ccp-floating-bg,
@@ -165,13 +167,13 @@ html[data-links="underline"] a:not(.lp-btn):not(.btn) {
 /* wider spacing: the WCAG 2.2 text-spacing values (success criterion 1.4.12) */
 html[data-spacing="wide"]
   body
-  :not(:is(.lp-nav, .lp-brand, .sidebar .brand, .lp-art, .ccp-hero-visual, .ccp-floating-bg, .ccp-promos, .ccp-ruler, .pm-av, .tb-pfp, .ins-av, .set-swatch, .opt .k, .lb-rank, .lq-timer, .pomo-ring, .code-row, .sd-bot, .sd-actor, .sd-face), :is(.lp-nav, .lp-brand, .sidebar .brand, .lp-art, .ccp-hero-visual, .ccp-floating-bg, .ccp-promos, .ccp-ruler, .pm-av, .tb-pfp, .ins-av, .set-swatch, .opt .k, .lb-rank, .lq-timer, .pomo-ring, .code-row, .sd-bot, .sd-actor, .sd-face) *, svg, svg *) {
+  :not(:is(.lp-nav, .lp-brand, .sidebar .brand, .lp-art, .ccp-hero-visual, .ccp-floating-bg, .ccp-promos, .ccp-ruler, .pm-av, .tb-pfp, .ins-av, .set-swatch, .opt .k, .lb-rank, .lq-timer, .pomo-ring, .code-row, .sd-bot, .sd-actor, .sd-face, .ad-top, .ad-av), :is(.lp-nav, .lp-brand, .sidebar .brand, .lp-art, .ccp-hero-visual, .ccp-floating-bg, .ccp-promos, .ccp-ruler, .pm-av, .tb-pfp, .ins-av, .set-swatch, .opt .k, .lb-rank, .lq-timer, .pomo-ring, .code-row, .sd-bot, .sd-actor, .sd-face, .ad-top, .ad-av) *, svg, svg *) {
   line-height: 1.5 !important;
   letter-spacing: 0.12em !important;
   word-spacing: 0.16em !important;
 }
 /* (letter and word spacing are inherited, so the parts left out get their normal spacing back) */
-html[data-spacing="wide"] :is(.lp-nav, .lp-brand, .sidebar .brand, .lp-art, .ccp-hero-visual, .ccp-floating-bg, .ccp-promos, .ccp-ruler, .pm-av, .tb-pfp, .ins-av, .set-swatch, .opt .k, .lb-rank, .lq-timer, .pomo-ring, .code-row, .sd-bot, .sd-actor, .sd-face) {
+html[data-spacing="wide"] :is(.lp-nav, .lp-brand, .sidebar .brand, .lp-art, .ccp-hero-visual, .ccp-floating-bg, .ccp-promos, .ccp-ruler, .pm-av, .tb-pfp, .ins-av, .set-swatch, .opt .k, .lb-rank, .lq-timer, .pomo-ring, .code-row, .sd-bot, .sd-actor, .sd-face, .ad-top, .ad-av) {
   letter-spacing: normal;
   word-spacing: normal;
 }
@@ -312,24 +314,10 @@ html[data-motion="reduce"] #landing .lp-ph-btn .b {
     translate: 0 -50%;
   }
 }
-/* laptops: the tabs need the room. 1280-1365px: slimmer buttons; 1180-1279px: theme + ⚙ only (text size and
-   contrast are one click away in Settings) */
+/* laptops: the tabs need the room. 1280-1365px: slimmer buttons */
 @media (min-width: 1280px) and (max-width: 1365px) {
   #landing .st-quick-lp .st-q {
     width: 26px;
-  }
-}
-@media (min-width: 1180px) and (max-width: 1279px) {
-  #landing .st-quick-lp .st-q-size,
-  #landing .st-quick-lp .st-q-contrast {
-    display: none;
-  }
-}
-/* phones: not enough room for all four; the ☰ menu has them as big buttons (see 7) */
-@media (max-width: 599px) {
-  #landing .st-quick-lp .st-q-size,
-  #landing .st-quick-lp .st-q-contrast {
-    display: none;
   }
 }
 @media (max-width: 480px) {
@@ -343,9 +331,38 @@ html[data-motion="reduce"] #landing .lp-ph-btn .b {
     border-radius: 8px;
   }
 }
+/* v2.4.0: how many of the chosen quick buttons fit beside ⚙ (the user picks them: Settings → Quick buttons).
+   Each button has data-i = its place (0 = first); a narrow bar shows the first few. The rest are always in ⚙, and
+   under 1180px in the ☰ menu too. Measured with all seven chosen, keeping 12px (phones 6px+) clear of the tabs
+   and Log in / Register. */
 @media (max-width: 389px), (min-width: 481px) and (max-width: 499px) {
-  #landing .st-quick-lp .st-q-theme {
-    display: none; /* the theme is the first button in the ☰ menu */
+  #landing .st-quick-lp .st-q[data-i] {
+    display: none; /* ⚙ only */
+  }
+}
+@media (min-width: 390px) and (max-width: 480px), (min-width: 500px) and (max-width: 599px), (min-width: 1180px) and (max-width: 1229px) {
+  #landing .st-quick-lp .st-q[data-i]:not([data-i="0"]) {
+    display: none; /* the first one */
+  }
+}
+@media (min-width: 1230px) and (max-width: 1279px) {
+  #landing .st-quick-lp .st-q:is([data-i="3"], [data-i="4"], [data-i="5"], [data-i="6"]) {
+    display: none; /* the first 3 */
+  }
+}
+@media (min-width: 1564px) and (max-width: 1649px) {
+  #landing .st-quick-lp .st-q:is([data-i="4"], [data-i="5"], [data-i="6"]) {
+    display: none; /* the first 4 */
+  }
+}
+@media (min-width: 1280px) and (max-width: 1365px), (min-width: 1650px) and (max-width: 1709px) {
+  #landing .st-quick-lp .st-q:is([data-i="5"], [data-i="6"]) {
+    display: none; /* the first 5 */
+  }
+}
+@media (min-width: 600px) and (max-width: 639px), (min-width: 1366px) and (max-width: 1563px) {
+  #landing .st-quick-lp .st-q[data-i="6"] {
+    display: none; /* the first 6 (640-1179px and 1710px+: all seven fit) */
   }
 }
 /* safety net: if the tabs ever can't fit (e.g. a wider font), they go into the ☰ menu instead of overlapping
@@ -380,11 +397,74 @@ html[data-motion="reduce"] #landing .lp-ph-btn .b {
   .st-quick #theme-btn {
     width: 28px;
   }
+  /* v2.4.0: a long page name ("Resources") pushed the bar past a 390px phone screen (the page scrolled sideways).
+     Tighter gaps and fewer quick buttons on small phones (above) fix it; with big text the name wraps instead. */
+  .topbar {
+    gap: 10px;
+  }
+  .topbar > :first-child {
+    min-width: 0;
+  }
+  .topbar h1 {
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+  .top-actions {
+    gap: 6px;
+  }
 }
-@media (max-width: 340px) {
-  .st-quick-app .st-q-size,
-  .st-quick-app .st-q-contrast {
-    display: none;
+/* v2.4.0: the app's top bar (the page title on the left keeps its room: "Resources" needs 108px) */
+@media (max-width: 389px) {
+  .st-quick-app .st-q[data-i]:not([data-i="0"]) {
+    display: none; /* the first one */
+  }
+}
+@media (min-width: 390px) and (max-width: 429px) {
+  .st-quick-app .st-q:is([data-i="2"], [data-i="3"], [data-i="4"], [data-i="5"], [data-i="6"]) {
+    display: none; /* the first 2 */
+  }
+}
+@media (min-width: 430px) and (max-width: 479px) {
+  .st-quick-app .st-q:is([data-i="3"], [data-i="4"], [data-i="5"], [data-i="6"]) {
+    display: none; /* the first 3 */
+  }
+}
+@media (min-width: 480px) and (max-width: 599px), (min-width: 761px) and (max-width: 859px) {
+  .st-quick-app .st-q:is([data-i="4"], [data-i="5"], [data-i="6"]) {
+    display: none; /* the first 4 */
+  }
+}
+@media (min-width: 600px) and (max-width: 760px), (min-width: 860px) and (max-width: 959px) {
+  .st-quick-app .st-q[data-i="6"] {
+    display: none; /* the first 6 (960px+: all seven) */
+  }
+}
+
+/* v2.4.0: the admin page's top bar (its six sections share the row with these on screens 1366px and wider;
+   measured with all seven chosen) */
+@media (max-width: 359px) {
+  .st-quick-adm .st-q:is([data-i="2"], [data-i="3"], [data-i="4"], [data-i="5"], [data-i="6"]) {
+    display: none; /* the first 2 */
+  }
+}
+@media (min-width: 360px) and (max-width: 429px) {
+  .st-quick-adm .st-q:is([data-i="3"], [data-i="4"], [data-i="5"], [data-i="6"]) {
+    display: none; /* the first 3 */
+  }
+}
+@media (min-width: 430px) and (max-width: 599px) {
+  .st-quick-adm .st-q:is([data-i="4"], [data-i="5"], [data-i="6"]) {
+    display: none; /* the first 4 */
+  }
+}
+@media (min-width: 1366px) and (max-width: 1439px) {
+  .st-quick-adm .st-q:is([data-i="5"], [data-i="6"]) {
+    display: none; /* the first 5 */
+  }
+}
+@media (min-width: 761px) and (max-width: 799px), (min-width: 1440px) and (max-width: 1479px), (min-width: 1680px) and (max-width: 1699px) {
+  .st-quick-adm .st-q[data-i="6"] {
+    display: none; /* the first 6 (600-760px, 800-1365px, 1480-1679px and 1700px+: all seven) */
   }
 }
 
@@ -699,6 +779,68 @@ html[data-motion="reduce"] #landing .lp-ph-btn .b {
 .st-foot button:focus-visible {
   outline: 3px solid var(--primary);
   outline-offset: 2px;
+}
+/* v2.4.0: Quick buttons — pick which ones sit beside ⚙ */
+.st-sub {
+  margin: -4px 0 0;
+  color: var(--muted);
+  font-size: calc(12.5px * var(--ts, 1));
+  line-height: 1.45;
+}
+.st-picks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.st-pick > span {
+  justify-content: flex-start;
+  gap: 9px;
+  padding: 8px 10px 8px 12px;
+  text-align: left;
+}
+.st-tick {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface);
+}
+.st-pick input:checked + span .st-tick {
+  border-color: var(--primary);
+  background: var(--primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 13px no-repeat;
+}
+.st-qprev {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 9px 10px 9px 14px;
+  border: 1.5px dashed var(--border);
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+.st-qprev small {
+  color: var(--muted);
+  font-size: calc(12.5px * var(--ts, 1));
+  font-weight: 700;
+}
+.st-qprev-bar {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 2px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface);
+}
+.st-qprev .st-q {
+  cursor: default;
+}
+.st-qprev .st-q:hover {
+  color: var(--muted);
+  background: none;
 }
 @media (max-width: 480px) {
   .st-seg {

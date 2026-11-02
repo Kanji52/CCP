@@ -1126,6 +1126,7 @@
   backdrop-filter: blur(2px);
 }
 #landing .lp-sheet-panel {
+  overscroll-behavior: contain; /* v2.4.0 */
   position: absolute;
   top: 0;
   right: 0;

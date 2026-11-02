@@ -5,7 +5,19 @@
    admin roles all live on the BACKEND. Here it is a front-end simulation (localStorage). */
 
 /* ---------- marketing / example content (illustrative — real data comes from the backend) ---------- */
-const CCP_INSTRUCTORS = [
+// v2.4.0: what an admin changed in Admin → Site content (saved in this browser for now: "ccp.site");
+// TODO(backend): the same keys come from the server.
+const CCP_SITE_DEFAULTS = {}; // the original content, so Admin → Site content can bring it back at once
+function ccpSite(key, fallback) {
+  if (!(key in CCP_SITE_DEFAULTS)) CCP_SITE_DEFAULTS[key] = JSON.parse(JSON.stringify(fallback));
+  try {
+    const v = JSON.parse(localStorage.getItem("ccp.site") || "{}")[key];
+    return v === undefined ? fallback : v;
+  } catch (_) {
+    return fallback;
+  }
+}
+const CCP_INSTRUCTORS = ccpSite("instructors", [
   {
     name: "Noura K.",
     course: "CS379",
@@ -46,7 +58,7 @@ const CCP_INSTRUCTORS = [
     sessions: 76,
     color: "#2563eb",
   },
-];
+]);
 const CCP_RATINGS = [
   // about: 'feature' (praises a tool) or 'instructor' (names a top instructor)
   {
@@ -92,7 +104,7 @@ const CCP_RATINGS = [
     text: "Noura’s design feedback took my project from a C to an A. Worth every single minute.",
   },
 ];
-const CCP_LIVE_ROOMS = [
+const CCP_LIVE_ROOMS = ccpSite("liveRooms", [
   {
     name: "CS360 — Parser Project",
     course: "CS360",
@@ -111,7 +123,7 @@ const CCP_LIVE_ROOMS = [
     members: ["Noura K.", "Mishal B."],
     count: 4,
   },
-];
+]);
 // promo ticker: emoji on the RIGHT (the gift icon already sits on the left of the bar)
 // Saved for later (v2.2.0): the promo bar under the top menu was removed, so nothing reads this list now.
 // The same 6 phrases still show in the hero's floating boxes on computers (.ccp-promos, hidden below 900px).
@@ -211,6 +223,16 @@ const CCP_ROSTER = [
     password: null,
   },
   {
+    // v2.4.0: a demo ADMIN account (first login like the others: any password → code → set a password)
+    academicId: "100100",
+    name: "Khalid Bahkali",
+    gender: "m",
+    email: "y4m100100@rcjy.edu.sa",
+    color: "#7c3aed",
+    role: "admin",
+    password: null,
+  },
+  {
     academicId: "123123",
     name: "Omar Al-Dossari",
     gender: "m",
@@ -237,6 +259,14 @@ function seedRoster() {
 /* ---------- the gate: landing (logged-out) vs app (logged-in) ---------- */
 function gate() {
   authUser = loadUser();
+  // v2.4.0: blocked or suspended while logged in on this device → logged out, and told why.
+  // TODO(backend): the server refuses their token instead (401) and the app shows the same window.
+  const ban = authUser ? acctBan(loadAccounts()[authUser.academicId]) : null;
+  if (ban) {
+    clearUserStore();
+    authUser = null;
+    setTimeout(() => showBan(ban, true), 60);
+  }
   const landing = $("#landing"),
     app = document.querySelector(".app");
   if (authUser) {
@@ -262,10 +292,17 @@ function gate() {
     const want = (typeof pageFromHash === "function" && pageFromHash()) || lpPendingPage;
     lpPendingPage = "";
     if (want && typeof state === "object") state.section = want;
+    // v2.4.0: the account's role says admin → the admin page (unless they chose "Student view")
+    else if (typeof isAdmin === "function" && isAdmin() && !studentView() && typeof state === "object") state.section = "admin";
+    if (typeof paintAdminNav === "function") paintAdminNav();
     if (typeof setPageUrl === "function") setPageUrl(state.section, true);
     if (typeof render === "function") render(); // refresh home now that CCP_* data exists
   } else {
     if (app) app.style.display = "none";
+    if (typeof admShell === "function") admShell(false); // v2.4.0: the admin page closes too
+    try {
+      sessionStorage.removeItem("ccp.studentView"); // v2.4.0: logged out: the next login starts fresh
+    } catch (_) {}
     if (landing) {
       landing.style.display = "";
       renderLanding();
@@ -278,8 +315,9 @@ function gate() {
 function paintTopbarAuth() {
   const el = $("#topbar-auth");
   if (!el) return;
-  if (authUser) {
-    el.innerHTML = `<button class="tb-pfp" title="Edit your profile" style="background:${authUser.color || "#4f46e5"}" onclick="openProfile()">${initials(authUser.name)}</button>
+  const u = typeof ccpShownUser === "function" ? ccpShownUser() : authUser; // v2.4.0: an admin viewing as a student sees that student
+  if (authUser && u) {
+    el.innerHTML = `<button class="tb-pfp" title="Edit your profile" style="background:${u.color || "#4f46e5"}" onclick="openProfile()">${initials(u.name)}</button>
       <button class="btn btn-ghost btn-sm tb-icon-only" onclick="askLogout()" aria-label="Log out"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg><span class="tb-txt">Log out</span></button>`;
   } else {
     el.innerHTML = "";
@@ -288,7 +326,7 @@ function paintTopbarAuth() {
 
 /* ---------- v2.2.0: top menu, pricing, team, FAQ ---------- */
 // Prices are placeholders (SAR per month) — change them here and the Pricing section, the menu badge and the FAQ follow.
-const CCP_PLANS = { currency: "SAR", proFull: 30, proOffer: 14.99 }; // offer = 14.99 (update 8); the % off is worked out below (50%)
+const CCP_PLANS = ccpSite("plans", { currency: "SAR", proFull: 30, proOffer: 14.99 }); // the % off is worked out below (50%); admins can change it (Site content)
 const CCP_OFFER_PCT = Math.round((1 - CCP_PLANS.proOffer / CCP_PLANS.proFull) * 100);
 // Homepage sections in the top menu, in page order. The scroll ruler (js/ruler.js) shows HOME + these.
 const LP_MENU = [
@@ -305,7 +343,7 @@ const CCP_TEAM = [
   { name: "Feras", role: "Back-end, logic & data", color: "#0f7f78" },
   { name: "Khalid", role: "Live & collaboration features, QA", color: "#cf3f1f" },
 ];
-const CCP_FAQ = [
+const CCP_FAQ = ccpSite("faq", [
   {
     q: "Who can join CCP?",
     a: "Every Yanbu Industrial College student. Register with your academic ID — your college email (y4m…/y4f…@rcjy.edu.sa) is filled in for you, and we confirm it with a 6-digit code.",
@@ -322,17 +360,17 @@ const CCP_FAQ = [
   { q: "Does it work on my phone?", a: "Yes — CCP works on phones, tablets and laptops, in a light or dark theme." },
   {
     q: "Is my data safe?",
-    a: "Only verified YIC students can join. Your academic ID and college email are used to confirm you’re a student; classmates only see the display name you choose.",
+    a: "Only verified YIC students can join. Your academic ID and college email are used to confirm you’re a student; classmates only see the display name you choose. To keep CCP safe, the CCP team can see study rooms (they’re recorded), live quizzes and study sets, private ones too. Nobody else can.",
   },
   {
     q: "What are the community rules?",
-    a: "Share your own notes, help each other and be kind. No exam answers, cheating, or sharing other people’s work without permission.",
+    a: "Share your own notes, help each other and be kind. No exam answers, cheating, or sharing other people’s work without permission. Study rooms are recorded and may be reviewed by the CCP team to keep CCP safe.",
   },
   {
     q: "How do I get started?",
     a: "Click “Get started for free”, enter your academic ID, type the 6-digit code from your college email, and you’re in — it takes about a minute.",
   },
-];
+]);
 const LP_SVG = {
   menu: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
   close: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
@@ -607,8 +645,8 @@ function renderLanding() {
     </div>
     <div class="cols">
       <div class="col"><h4>Platform</h4><a href="#features">Study Sets</a><a href="#features">Live Quiz</a><a href="#rooms">Study Rooms</a></div>
-      <div class="col"><h4>Help</h4><a href="#faq">FAQ</a><a onclick="toast('Coming soon','info')">Contact us</a><a onclick="toast('Coming soon','info')">Support</a></div>
-      <div class="col"><h4>About</h4><a href="#about">About CCP</a><a onclick="toast('Coming soon','info')">Privacy</a><a onclick="toast('Coming soon','info')">Terms</a></div>
+      <div class="col"><h4>Help</h4><a href="#faq">FAQ</a><a href="contact.html">Contact us</a><a href="support.html">Support</a></div>
+      <div class="col"><h4>About</h4><a href="#about">About CCP</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div>
     </div>
   </div></footer>
 
@@ -1357,7 +1395,7 @@ function lpSanad() {
 }
 // What Sanad knows: each topic has words that point to it (English + a few Arabic) and an answer built from the
 // same data the page shows, so the answers always match the page.
-function sanadKb() {
+function sanadKb(extra) {
   const faq = (q) => (CCP_FAQ.find((f) => f.q === q) || {}).a || "";
   const price = `${CCP_PLANS.currency} ${CCP_PLANS.proOffer} a month instead of ${CCP_PLANS.proFull}`;
   const tutors = CCP_INSTRUCTORS.slice(0, 3).map((t) => `${t.name} (${t.rank})`);
@@ -1407,13 +1445,36 @@ function sanadKb() {
       acts: [see("#features", "See the features")] },
     { k: ["phone", "mobile", "iphone", "android", "ipad", "tablet", "laptop", "app store", "download", "install", "جوال", "تطبيق", "ايفون", "آيفون", "اندرويد"],
       text: faq("Does it work on my phone?") },
-    { k: ["safe", "safety", "privacy", "private data", "my data", "data", "secure", "security", "خصوصية", "بياناتي", "امان", "أمان"],
-      text: faq("Is my data safe?") },
-    { k: ["rules", "rule", "cheat", "cheating", "allowed to share", "community", "قوانين", "غش"],
-      text: faq("What are the community rules?") },
+    { k: ["safe", "safety", "privacy", "private data", "my data", "data", "secure", "security", "privacy policy", "خصوصية", "بياناتي", "امان", "أمان"],
+      text: faq("Is my data safe?"),
+      acts: [see("privacy.html", "Read the Privacy Policy")] },
+    { k: ["rules", "rule", "cheat", "cheating", "allowed to share", "community", "terms", "terms of use", "قوانين", "غش", "الشروط"],
+      text: faq("What are the community rules?"),
+      acts: [see("terms.html#rules", "Read the Terms of Use")] },
+    // v2.4.0: "are the rooms recorded?", "can admins see my messages?" → the honest answer (Admin → Watch)
+    { w: 4, k: ["recorded", "recording", "recordings", "record", "rooms recorded", "chat recorded", "monitor", "monitored", "monitoring", "spy", "spying", "watching us", "watch us", "watch me", "admins see", "admin see", "admins watch", "admin watch", "who can see my", "see my messages", "see my chat", "read my messages", "private sets", "private set", "مراقبة", "يراقب", "مراقب"],
+      text: (() => {
+        const d = typeof ccpRec === "object" ? ccpRec.keepDays() : 90,
+          keep = d === null ? "kept until the team deletes them" : `deleted after ${({ 90: "90 days", 182: "6 months", 365: "1 year", 730: "2 years" })[d] || d + " days"}, unless the team keeps one longer (for example for a report)`;
+        return `Study rooms are recorded (the chat, whiteboard pictures and who joined), so the CCP team can check what happened when something is reported. To keep CCP safe, the team can also look at live quizzes, study sets (private ones too) and partner requests. Nobody else can see this. Room recordings are ${keep}.`;
+      })(),
+      acts: [see("privacy.html#recordings", "Read the Privacy Policy")] },
     { k: ["team", "who made", "who built", "made by", "built by", "developers", "founders", "about you guys", "contact", "email you", "talk to", "a person", "real person", "human", "الفريق", "تواصل"],
       text: `CCP is made by YIC students: ${list(CCP_TEAM.map((t) => `${t.name} (${t.role.charAt(0).toLowerCase() + t.role.slice(1)})`))}. To reach them, send your question with the Ask us form — they reply by email.`,
-      acts: [{ act: "team", label: "Ask the CCP team" }] },
+      acts: [{ act: "team", label: "Ask the CCP team" }, see("contact.html", "Contact us")] },
+    // v2.4.0: marks / grades → a few quick tips, then log in or register for more
+    { w: 3, k: ["grade", "grades", "gpa", "mark", "marks", "score", "scores", "my results", "pass", "fail", "failing", "improve", "honor roll", "get an a", "study tips", "how to study", "درجة", "درجات", "علامات", "معدل", "تقدير", "نجاح", "رسوب"],
+      text: "Quick ways to raise your marks: ① quiz yourself (flashcards, past questions) instead of re-reading; ② study in short focus blocks, 25 minutes on and 5 off; ③ a little every day beats one long night before the exam; ④ ask for help the moment you’re stuck. Log in or register to make flashcards, join live quizzes and get 1-to-1 help from a top student in your course.",
+      acts: [{ act: "register", label: "Get started for free" }, { act: "login", label: "Log in" }] },
+    // v2.4.0: answers an admin added (Admin → Site content → Sanad’s extra answers). Each entry matches when the
+    // question has all its words, in any order ("delete account" also matches "how do I delete my account").
+    ...(extra || ccpSite("sanadExtra", [])).map((x, i) => ({
+      w: 3,
+      all: true,
+      admin: i,
+      k: String(x.k || "").toLowerCase().split(",").map((w) => w.trim()).filter(Boolean),
+      text: String(x.a || "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]),
+    })),
     { k: ["explain", "solve", "homework", "assignment", "exam", "exams", "teach me", "summarize", "help me study", "make a quiz", "make flashcards", "my notes", "اشرح", "واجب", "امتحان", "اختبارات"],
       text: "Helping you study — explaining hard topics and turning your notes into quizzes and flashcards — is what I’ll do for CCP Pro members. It arrives with our full launch. Until then, a top tutor can help you 1-to-1.",
       acts: [see("#tutors", "Meet the tutors"), see("#pricing", "See CCP Pro")] },
@@ -1426,15 +1487,31 @@ function sanadKb() {
       text: "You’re welcome! Anything else I can help with?" },
   ];
 }
-function sanadAnswer(q) {
-  const t = " " + q.toLowerCase().replace(/[’`]/g, "'").replace(/[^\p{L}\p{N}' -]+/gu, " ").replace(/\s+/g, " ").trim() + " ";
+// v2.4.0: Sanad only talks about CCP and studying. Harmful topics are refused; questions it can't answer are
+// kept (this browser, "ccp.sanadMissed") so admins see them in Admin → Inbox. TODO(backend): POST /sanad/missed
+const SANAD_CARE = ["suicide", "kill myself", "end my life", "self harm", "hurt myself", "انتحار", "اؤذي نفسي", "أؤذي نفسي"];
+const SANAD_BLOCK = ["bomb", "bombs", "explosive", "explosives", "nuclear", "weapon", "weapons", "gun", "guns", "poison", "murder", "drugs", "cocaine", "meth", "malware", "ransomware", "hack into", "steal", "قنبلة", "متفجرات", "سلاح", "نووي", "مخدرات", "تهكير", "اختراق"];
+const SANAD_STUDY = ["ccp", "yic", "college", "course", "courses", "class", "classes", "study", "studying", "tutor", "tutors", "quiz", "room", "rooms", "set", "sets", "flashcard", "flashcards", "price", "pro", "account", "login", "log in", "register", "password", "exam", "exams", "grade", "grades", "cs360", "cs361", "cs378", "cs379", "cs311", "math206", "network", "networks", "programming", "database", "web", "design", "math", "homework", "assignment", "project", "partner", "resource", "resources", "library", "username", "profile", "email", "website", "site", "app", "pay", "payment", "card", "subscription", "plan", "student", "students", "lecture", "semester", "term", "notes", "summary", "كلية", "مادة", "مواد", "دراسة", "مذاكرة", "اختبار", "حساب", "اشتراك", "دفع", "الموقع", "التطبيق", "ترم"];
+function sanadLog(q, kind) {
+  try {
+    const l = JSON.parse(localStorage.getItem("ccp.sanadMissed") || "[]");
+    l.push({ q: q.slice(0, 200), kind, at: Date.now() });
+    localStorage.setItem("ccp.sanadMissed", JSON.stringify(l.slice(-100)));
+  } catch (_) {}
+}
+// the question, ready for matching: lower case, no punctuation, a space at both ends
+const sanadNorm = (q) => " " + String(q || "").toLowerCase().replace(/[’`]/g, "'").replace(/[^\p{L}\p{N}' -]+/gu, " ").replace(/\s+/g, " ").trim() + " ";
+// English words must match whole words ("pro" is not inside "problem"); Arabic words may carry prefixes like ال
+const sanadHit = (t, k) => (/^[\x00-\x7f]+$/.test(k) ? t.includes(" " + k + " ") : t.includes(k));
+// the topic that matches the most (v2.4.0: also used by Admin → Sanad’s answers → “Try a question”)
+function sanadPick(q, kb) {
+  const t = sanadNorm(q);
   let best = null,
     top = 0;
-  sanadKb().forEach((topic) => {
+  kb.forEach((topic) => {
     let score = 0;
     topic.k.forEach((k) => {
-      // English words must match whole words ("pro" is not inside "problem"); Arabic words may carry prefixes like ال
-      const hit = /^[\x00-\x7f]+$/.test(k) ? t.includes(" " + k + " ") : t.includes(k);
+      const hit = topic.all ? k.split(" ").every((w) => sanadHit(t, w)) : sanadHit(t, k);
       if (hit) score += (topic.w || 2) * k.split(" ").length;
     });
     if (score > top) {
@@ -1442,12 +1519,25 @@ function sanadAnswer(q) {
       best = topic;
     }
   });
-  return (
-    best || {
-      text: "I’m not sure about that one yet. Want to ask the CCP team? They’ll reply by email.",
-      acts: [{ act: "team", label: "Ask the CCP team" }],
-    }
-  );
+  return best;
+}
+function sanadAnswer(q) {
+  const t = sanadNorm(q);
+  const has = (list) => list.some((k) => sanadHit(t, k));
+  if (has(SANAD_CARE))
+    return { text: "I’m really sorry you’re going through this. Please talk to someone you trust right now, or contact the college’s student counselling office. If you might be in danger, call your local emergency number." };
+  if (has(SANAD_BLOCK)) {
+    sanadLog(q, "blocked");
+    return { text: "That’s not something I can help with. I’m here for CCP and for studying at YIC.", chips: SANAD_START };
+  }
+  const best = sanadPick(q, sanadKb());
+  if (best) return best;
+  // about CCP or studying, but not in the list yet → offer the team; anything else → what Sanad can help with
+  const related = has(SANAD_STUDY);
+  sanadLog(q, related ? "unknown" : "off-topic");
+  return related
+    ? { text: "I’m not sure about that one yet. Want to ask the CCP team? They’ll reply by email.", acts: [{ act: "team", label: "Ask the CCP team" }] }
+    : { text: "I can only help with CCP and studying at YIC: courses, tutors, study tips, prices, or how to join. Try one of these:", chips: SANAD_START };
 }
 // The button sits in the empty left side on wide screens (docked to the edge) or in the bottom-left corner; its
 // mascot hides behind it with only its head showing, and pops out when you point at it. Pressing it: the mascot
@@ -1766,6 +1856,66 @@ function closeAuth() {
   $("#auth-modal").classList.remove("open");
   pending = null;
 }
+
+/* ---------- v2.4.0: blocked or suspended (Admin → Users) ---------- */
+// null, or { kind: "blocked" | "suspended", until?, msg } — a suspension ends by itself
+function acctBan(a) {
+  if (!a) return null;
+  if (a.blocked) return { kind: "blocked", msg: a.banMsg || "" };
+  if (a.suspendedUntil && a.suspendedUntil > Date.now()) return { kind: "suspended", until: a.suspendedUntil, msg: a.banMsg || "" };
+  return null;
+}
+function banWhen(t) {
+  const d = new Date(t),
+    h = d.getHours();
+  return `${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()]} ${d.getDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()]}, ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}
+function banLeft(t) {
+  const m = Math.max(1, Math.round((t - Date.now()) / 60000)),
+    n = (k, w) => `${k} ${w}${k === 1 ? "" : "s"} left`;
+  if (m < 60) return n(m, "minute");
+  const h = Math.round(m / 60);
+  return h < 48 ? n(h, "hour") : n(Math.round(h / 24), "day");
+}
+// the window they see instead of logging in. withMsg: it's them (right password or email code), so the admin's message shows
+function showBan(b, withMsg) {
+  const m = $("#auth-modal"),
+    esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]),
+    sus = b.kind === "suspended",
+    ic = sus
+      ? '<path d="M9 5v14M15 5v14"/>'
+      : '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>';
+  pending = null;
+  m.innerHTML = `<div class="auth-box confirm-card ban-card" role="alertdialog" aria-modal="true" aria-labelledby="ban-t" aria-describedby="ban-p">
+    <span class="ban-ic${sus ? " is-sus" : ""}" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></span>
+    <h3 id="ban-t">${withMsg ? "Your" : "This"} account is ${sus ? "suspended" : "blocked"}</h3>
+    <p id="ban-p">${sus ? `${withMsg ? "You" : "It"} can log in again on <b>${banWhen(b.until)}</b> (${banLeft(b.until)}).` : "It can’t be used to log in to CCP."}</p>
+    ${withMsg && b.msg ? `<div class="ban-msg"><span>Message from the CCP team</span><p>${esc(b.msg)}</p></div>` : ""}
+    <p class="ban-help">Think it’s a mistake? <a href="contact.html" target="_blank" rel="noopener">Contact us</a>. Read the <a href="terms.html#rules" target="_blank" rel="noopener">community rules</a>.</p>
+    <div class="confirm-row"><button type="button" class="lp-btn grad" id="ban-ok">OK</button></div>
+  </div>`;
+  m.classList.add("open");
+  const done = () => {
+    document.removeEventListener("keydown", onKey, true);
+    closeAuth();
+  };
+  const onKey = (e) => {
+    if (!m.querySelector(".ban-card")) return document.removeEventListener("keydown", onKey, true);
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      done();
+    } else if (e.key === "Tab") {
+      const f = [...m.querySelectorAll(".ban-card a, .ban-card button")],
+        i = f.indexOf(document.activeElement);
+      e.preventDefault();
+      f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+    }
+  };
+  document.addEventListener("keydown", onKey, true);
+  m.querySelector("#ban-ok").onclick = done;
+  m.querySelector("#ban-ok").focus();
+}
 function switchAuthTab(tab) {
   renderAuthModal(tab);
 }
@@ -1806,6 +1956,7 @@ function loginForm() {
     <button type="button" class="link" onclick="openForgot()">Forgot password?</button>
   </div>
   <button class="lp-btn grad lg auth-sub" type="submit">Log in</button>
+  <p class="auth-legal">By logging in, you agree to our <a href="terms.html" target="_blank" rel="noopener">Terms of Use</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
   <div class="auth-switch">New here? <button type="button" onclick="switchAuthTab('register')">Create an account</button></div>
 </form>`;
 }
@@ -1828,6 +1979,7 @@ function registerForm() {
   <div class="auth-note">${SHIELD}<span><b>Quick check.</b> We’ll email a 6-digit code to your college email to confirm you’re a student — it keeps CCP a trusted space for real classmates.</span></div>
   <label class="remember"><input type="checkbox" id="su-remember" checked> Remember me</label>
   <button class="lp-btn grad lg auth-sub" type="submit">Create account</button>
+  <p class="auth-legal">By creating an account, you agree to our <a href="terms.html" target="_blank" rel="noopener">Terms of Use</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
   <div class="auth-switch">Already have an account? <button type="button" onclick="switchAuthTab('login')">Log in</button></div>
 </form>`;
 }
@@ -1888,6 +2040,13 @@ function doLogin(e) {
     switchAuthTab("register");
     return false;
   }
+  // v2.4.0: blocked or suspended by an admin (Admin → Users). Not activated yet: said now, without the admin's message
+  // (nothing proves it's them). Otherwise only after the right password, so only the owner reads the message.
+  const ban = acctBan(acct);
+  if (ban && !acct.password) {
+    showBan(ban, false);
+    return false;
+  }
   // 2) on file but never activated (first login): ignore the typed password, verify then set one
   if (!acct.password) {
     const code = String(Math.floor(100000 + Math.random() * 900000));
@@ -1909,6 +2068,10 @@ function doLogin(e) {
   if (!pass) return false;
   if (acct.password !== pass) {
     toast("Wrong password — try again", "error");
+    return false;
+  }
+  if (ban) {
+    showBan(ban, true);
     return false;
   }
   finishAuth(
@@ -2017,7 +2180,7 @@ function showVerify() {
     </div><div class="auth-body">
       <form onsubmit="return doVerify(event)">
         <div class="code-row">
-          ${[0, 1, 2, 3, 4, 5].map((i) => `<input id="cd${i}" maxlength="1" inputmode="numeric" autocomplete="one-time-code" oninput="codeHop(${i})" onkeydown="codeKey(event,${i})" onfocus="this.select()">`).join("")}
+          ${[0, 1, 2, 3, 4, 5].map((i) => `<input id="cd${i}" inputmode="numeric" autocomplete="one-time-code" oninput="codeHop(${i},event)" onpaste="codePaste(event,${i})" onkeydown="codeKey(event,${i})" onfocus="this.select()">`).join("")}
         </div>
         <div class="code-hint">Didn’t get the email? Check your spam folder, or <button type="button" class="link" onclick="resendCode()">resend the code</button>.</div>
         <button class="lp-btn grad lg auth-sub" type="submit" style="margin-top:16px">${pending.mode === "register" ? "Verify &amp; finish" : "Verify &amp; continue"}</button>
@@ -2039,10 +2202,42 @@ function codeFilled() {
     (i) => ($("#cd" + i)?.value || "").trim() !== "",
   );
 }
-function codeHop(i) {
+function codeHop(i, e) {
   const el = $("#cd" + i);
-  if (el && el.value && i < 5) $("#cd" + (i + 1))?.focus();
+  if (!el) return;
+  const v = el.value.replace(/\D/g, ""); // digits only
+  if (v.length > 1) {
+    if (e && e.inputType === "insertText") {
+      el.value = (e.data || "").replace(/\D/g, "").slice(-1) || v.slice(-1); // typing over a filled box keeps the new digit
+    } else {
+      el.value = "";
+      codeSpread(i, v); // phone autofill, or a paste the browser put straight into the box
+      return;
+    }
+  } else el.value = v;
+  if (el.value && i < 5) $("#cd" + (i + 1))?.focus();
   if (codeFilled()) $("#cd0")?.closest("form")?.requestSubmit(); // auto-check once all six are in
+}
+// Ctrl+V / right-click Paste: "482913", "482 913", "482-913" or a whole email line all fill the six boxes.
+function codePaste(e, i) {
+  const t = (e.clipboardData || window.clipboardData)?.getData("text") || "";
+  const runs = t.split(/\D+/).filter((s) => s.length === 6); // a 6-digit number in the text (the last one wins)
+  const digits = runs.length ? runs[runs.length - 1] : t.replace(/\D/g, "");
+  e.preventDefault();
+  if (digits) codeSpread(i, digits);
+}
+function codeSpread(i, digits) {
+  const start = digits.length >= 6 ? 0 : i; // a whole code always starts in the first box
+  let k = start;
+  for (const d of digits.slice(0, 6 - start)) {
+    const box = $("#cd" + k);
+    if (box) box.value = d;
+    k++;
+  }
+  if (codeFilled()) {
+    $("#cd5")?.focus();
+    $("#cd0")?.closest("form")?.requestSubmit(); // auto-check, as when typing the last digit
+  } else $("#cd" + Math.min(k, 5))?.focus();
 }
 function codeKey(e, i) {
   const el = $("#cd" + i);
@@ -2136,6 +2331,7 @@ function doSetPassword(e) {
   }
   const u = pending;
   saveAccount({
+    ...(loadAccounts()[u.academicId] || {}), // v2.4.0: keeps what an admin set (blocked, suspended, activated)
     name: u.name,
     academicId: u.academicId,
     gender: u.gender,
@@ -2144,6 +2340,12 @@ function doSetPassword(e) {
     color: u.color,
     role: u.role || "student",
   });
+  const ban = acctBan(loadAccounts()[u.academicId]);
+  if (ban) {
+    // the email code proved it's them: the password is saved, but they can't log in yet
+    showBan(ban, true);
+    return false;
+  }
   const okMsg =
     u.mode === "reset"
       ? "Password updated — welcome back, " + u.name.split(" ")[0] + "!"

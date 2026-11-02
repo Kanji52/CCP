@@ -22,6 +22,8 @@
 <!-- scroll ruler for the logged-out homepage (screens 1440px+ with a mouse) -->
 <link rel="stylesheet" href="css/ruler.css">
 <!-- v2.2.0: Settings (⚙ at the top right): what each setting does to the page; loads last -->
+<!-- v2.4.0: the admin page -->
+<link rel="stylesheet" href="css/admin.css">
 <link rel="stylesheet" href="css/settings.css">
 <!-- v2.2.0: applies the saved settings before the page draws (so it never flashes the wrong look first) -->
 <script src="js/settings.js"></script>
@@ -71,6 +73,8 @@
 
   <nav class="tabbar" id="tabbar"></nav>
 </div>
+<!-- v2.4.0: the admin page, a page of its own (js/admin.js fills it; only accounts with the admin role see it) -->
+<div id="admin" class="ad" hidden></div>
 
 <div class="modal-root" id="modal-root"><div class="modal" id="modal"></div></div>
 <div class="auth-modal-root" id="auth-modal"></div>
@@ -82,9 +86,14 @@
 <script src="js/studysets.js"></script>
 <script src="js/livequiz.js"></script>
 <script src="js/partner.js"></script>
+<!-- v2.4.0: study rooms are recorded (Admin → Watch); before rooms.js -->
+<script src="js/recorder.js"></script>
 <script src="js/rooms.js"></script>
 <script src="js/library.js"></script>
 <script src="js/resources.js"></script>
+<script src="js/admin.js"></script>
+<script src="js/admin-watch.js"></script>
+<script src="js/admin-viewas.js"></script>
 <script src="js/app.js"></script>
 <script src="js/ruler.js"></script>
 <script src="js/smooth-scroll.js"></script>
