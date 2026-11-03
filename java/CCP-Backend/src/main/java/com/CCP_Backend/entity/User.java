@@ -35,6 +35,10 @@ public class User {
 
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
+    
+    @Column(name = "account_status")
+    private String accountStatus = "ACTIVE";
+    
 
     public User() {}
 
@@ -67,4 +71,7 @@ public class User {
     public void setIsActivated(Boolean isActivated) { this.isActivated = isActivated; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
+    
+    public String getAccountStatus() { return accountStatus; }
+    public void setAccountStatus(String accountStatus) { this.accountStatus = accountStatus; }
 }
