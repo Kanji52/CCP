@@ -6,4 +6,5 @@ import java.util.List;
 
 public interface StudySetRepository extends JpaRepository<StudySet, Long> {
     List<StudySet> findByOwnerId(Long ownerId);
+    List<StudySet> findByIsPublic(boolean isPublic);
 }

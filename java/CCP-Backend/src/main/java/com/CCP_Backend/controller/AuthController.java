@@ -8,6 +8,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
@@ -60,15 +62,41 @@ public class AuthController {
 
         User user = userOpt.get();
 
-        // Check password using BCrypt matches() instead of plain text equals()
+        // 1. CRITICAL SECURITY RULE: Verify password first before checking status
+        // This stops anyone from guessing user IDs to read private suspension messages.
         if (!passwordEncoder.matches(rawPassword, user.getPasswordHash())) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Invalid academic ID or password"));
         }
 
-        if (!"ACTIVE".equalsIgnoreCase(user.getAccountStatus())) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "Account is suspended or inactive"));
+        // 2. Check if a temporary suspension has already expired automatically
+        if ("suspended".equalsIgnoreCase(user.getAccountStatus()) && user.getSuspendedUntil() != null) {
+            if (LocalDateTime.now().isAfter(user.getSuspendedUntil())) {
+                user.setAccountStatus("active");
+                user.setSuspendedUntil(null);
+                userRepository.save(user);
+            }
         }
 
+        // 3. Handle blocked or active suspension statuses
+        if ("blocked".equalsIgnoreCase(user.getAccountStatus())) {
+            Map<String, Object> errorBody = new HashMap<>();
+            errorBody.put("status", "blocked");
+            // Find the latest message if logged in account_actions
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(errorBody);
+        }
+
+        if ("suspended".equalsIgnoreCase(user.getAccountStatus())) {
+            Map<String, Object> errorBody = new HashMap<>();
+            errorBody.put("status", "suspended");
+            errorBody.put("until", user.getSuspendedUntil());
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(errorBody);
+        }
+
+        if (!"active".equalsIgnoreCase(user.getAccountStatus()) && !"not activated".equalsIgnoreCase(user.getAccountStatus())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "Account is inactive"));
+        }
+
+        // 4. Generate JWT token on success
         String token = jwtUtil.generateToken(user.getAcademicId());
 
         return ResponseEntity.ok(Map.of(

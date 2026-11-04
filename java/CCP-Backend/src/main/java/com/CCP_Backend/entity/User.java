@@ -42,6 +42,11 @@ public class User {
     @Column(name = "account_status")
     private String accountStatus = "ACTIVE";
     
+    @Column(name = "suspended_until")
+    private LocalDateTime suspendedUntil;
+
+    @Column(name = "is_tutor")
+    private Boolean isTutor = false;
 
     public User() {}
 
@@ -81,4 +86,11 @@ public class User {
     
     public String getAccountStatus() { return accountStatus; }
     public void setAccountStatus(String accountStatus) { this.accountStatus = accountStatus; }
+    
+    public LocalDateTime getSuspendedUntil() { return suspendedUntil; }
+    public void setSuspendedUntil(LocalDateTime suspendedUntil) { this.suspendedUntil = suspendedUntil; }
+
+    public Boolean getIsTutor() { return isTutor; }
+    public void setIsTutor(Boolean tutor) { isTutor = tutor; }
+    
 }
