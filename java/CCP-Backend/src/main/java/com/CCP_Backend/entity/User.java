@@ -3,6 +3,8 @@ package com.CCP_Backend.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 @Entity
 @Table(name = "users")
 public class User {
@@ -20,6 +22,7 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
+    @JsonIgnore
     @Column(name = "password_hash")
     private String passwordHash;
 
@@ -39,6 +42,11 @@ public class User {
     @Column(name = "account_status")
     private String accountStatus = "ACTIVE";
     
+    @Column(name = "suspended_until")
+    private LocalDateTime suspendedUntil;
+
+    @Column(name = "is_tutor")
+    private Boolean isTutor = false;
 
     public User() {}
 
@@ -57,6 +65,10 @@ public class User {
 
     public String getPasswordHash() { return passwordHash; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
+    
+    public void setPassword(String password) {
+        this.passwordHash = password;
+    }
 
     public String getAvatarColor() { return avatarColor; }
     public void setAvatarColor(String avatarColor) { this.avatarColor = avatarColor; }
@@ -74,4 +86,11 @@ public class User {
     
     public String getAccountStatus() { return accountStatus; }
     public void setAccountStatus(String accountStatus) { this.accountStatus = accountStatus; }
+    
+    public LocalDateTime getSuspendedUntil() { return suspendedUntil; }
+    public void setSuspendedUntil(LocalDateTime suspendedUntil) { this.suspendedUntil = suspendedUntil; }
+
+    public Boolean getIsTutor() { return isTutor; }
+    public void setIsTutor(Boolean tutor) { isTutor = tutor; }
+    
 }
