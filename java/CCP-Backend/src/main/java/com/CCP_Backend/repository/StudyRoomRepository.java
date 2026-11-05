@@ -6,4 +6,5 @@ import java.util.List;
 
 public interface StudyRoomRepository extends JpaRepository<StudyRoom, Long> {
     List<StudyRoom> findByCourseId(Long courseId);
+    List<StudyRoom> findByIsLive(Boolean isLive);
 }
