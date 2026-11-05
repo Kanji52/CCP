@@ -11,14 +11,23 @@ const HOME_DATA = {
   week: { studyTime: "6h 24m", setsReviewed: 7, partners: 4 }, // TODO(backend): GET /api/me/week
   myCourses: ["CS378", "CS361", "CS311"],               // TODO(backend): the signed-in student's courses
   rooms: [                                              // TODO(backend): GET /api/rooms/top
-    { id: 1, title: "DOM events made simple", course: "CS378", host: "Omar K.", color: "#7c3aed", rating: 4.9, reviews: 18, live: true, seats: "8/12" },
-    { id: 2, title: "Subnetting step by step", course: "CS361", host: "Faisal R.", color: "#0f9d94", rating: 4.9, reviews: 14, live: false, time: "Today 7 PM" },
-    { id: 3, title: "SQL joins explained", course: "CS311", host: "Yousef A.", color: "#4f46e5", rating: 4.8, reviews: 11, live: true, seats: "4/10" },
-    { id: 4, title: "HTML forms practice", course: "CS378", host: "Ahmed T.", color: "#e0448a", rating: 4.8, reviews: 9, live: false, time: "Today 8 PM" },
-    { id: 5, title: "TCP vs UDP", course: "CS361", host: "Khalid M.", color: "#16a37f", rating: 4.7, reviews: 8, live: true, seats: "3/10" },
-    { id: 6, title: "Parsing and BNF", course: "CS360", host: "Layla A.", color: "#fb6a4a", rating: 4.6, reviews: 6, live: false, time: "Tomorrow 5 PM" },
-    { id: 7, title: "Eight golden rules", course: "CS379", host: "Noura K.", color: "#2563eb", rating: 4.6, reviews: 5, live: false, time: "Tomorrow 6 PM" }
-  ]
+    { id: 1, title: "DOM events made simple", course: "CS378", host: "Omar K.", color: "#7c3aed", points: 48, tutor: 4.9, live: true, seats: "8/12" },
+    { id: 2, title: "Subnetting step by step", course: "CS361", host: "Faisal R.", color: "#0f9d94", points: 41, live: false, time: "Today 7 PM" },
+    { id: 3, title: "SQL joins explained", course: "CS311", host: "Yousef A.", color: "#4f46e5", points: 36, tutor: 4.8, live: true, seats: "4/10" },
+    { id: 4, title: "HTML forms practice", course: "CS378", host: "Ahmed T.", color: "#e0448a", points: 27, live: false, time: "Today 8 PM" },
+    { id: 5, title: "TCP vs UDP", course: "CS361", host: "Khalid M.", color: "#16a37f", points: 22, tutor: 4.7, live: true, seats: "3/10" },
+    { id: 6, title: "Parsing and BNF", course: "CS360", host: "Layla A.", color: "#fb6a4a", points: 18, live: false, time: "Tomorrow 5 PM" },
+    { id: 7, title: "Eight golden rules", course: "CS379", host: "Noura K.", color: "#2563eb", points: 14, tutor: 4.6, live: false, time: "Tomorrow 6 PM" }
+  ],
+  // v2.5.0 update 3: the words on Home (the CCP team can change them: Admin → Site content → Home, js/site-content.js)
+  words: {
+    hero: "Join a room, find a classmate, or continue your study.",
+    rooms: "Find an explanation for your course.",
+    partner: "Match by course and study goal.",
+    quiz: "Practice with your classmates.",
+    top: "Top study rooms this week",
+    topSub: "Ranked by help points — the ★ classmates give for a good explanation."
+  }
 };
 let homeFilter = "mine"; // "mine" | a course code | "all"
 
@@ -77,7 +86,7 @@ function homeRoomsFiltered() {
   const my = HOME_DATA.myCourses;
   return HOME_DATA.rooms
     .filter(r => homeFilter === "all" ? true : homeFilter === "mine" ? my.includes(r.course) : r.course === homeFilter)
-    .sort((a, b) => b.rating - a.rating || b.reviews - a.reviews)
+    .sort((a, b) => b.points - a.points)
     .slice(0, 5);
 }
 function homeChips() {
@@ -90,11 +99,11 @@ function homeRows() {
   return list.map((r, i) => `<div class="hm-row">
     <span class="hm-rank${i === 0 ? " first" : ""}">${i + 1}</span>
     <span class="hm-av" style="background:${r.color}">${initials(r.host)}</span>
-    <div class="hm-r-main"><div class="hm-r-title">${hmEsc(r.title)}</div><div class="hm-r-sub">${r.course} · ${hmEsc(r.host)}</div></div>
+    <div class="hm-r-main"><div class="hm-r-title">${hmEsc(r.title)}</div><div class="hm-r-sub">${r.course} · ${hmEsc(r.host)}${+r.tutor ? `<span class="hm-tutor" title="Average rating from 1-to-1 tutoring sessions">Tutor ★ ${(+r.tutor).toFixed(1)}</span>` : ""}</div></div>
     <div class="hm-r-meta">
-      <div class="hm-r-rate"><span class="hm-star">${hmIcon("star", 15)}</span><b>${r.rating.toFixed(1)}</b><span class="hm-dim">(${r.reviews} reviews)</span></div>
+      <div class="hm-r-rate"><span class="hm-star">${hmIcon("star", 15)}</span><b>${r.points}</b><span class="hm-dim">help points</span></div>
       <div class="hm-r-stat">${r.live
-        ? `<span class="hm-live"><i></i>Live</span><span class="hm-dim">${r.seats} students</span>`
+        ? `<span class="hm-live"><i></i>Live</span><span class="hm-dim">${hmEsc(r.seats)} students</span>`
         : `<span class="hm-time">${hmIcon("cal", 15)}${hmEsc(r.time)}</span>`}</div>
     </div>
     <div class="hm-r-btn">${r.live
@@ -116,11 +125,11 @@ function renderHome(v) {
   const who = typeof ccpShownUser === "function" ? ccpShownUser() : typeof authUser !== "undefined" ? authUser : null; // v2.4.0: the student an admin views as
   const first = who && who.name ? who.name.split(" ")[0] : "there";
   const open = HOME_DATA.rooms.filter(r => r.live).length;
-  const w = HOME_DATA.week;
+  const w = HOME_DATA.week, W = HOME_DATA.words;
   v.innerHTML = `
   <div class="hm-home">
     <section class="hm-hero">
-      <div class="hm-hero-txt"><h2>Welcome back, ${hmEsc(first)}! <span aria-hidden="true">👋</span></h2><p>Join a room, find a classmate, or continue your study.</p></div>
+      <div class="hm-hero-txt"><h2>Welcome back, ${hmEsc(first)}! <span aria-hidden="true">👋</span></h2><p>${hmEsc(W.hero)}</p></div>
       ${HM_ART_HERO}
       <div class="hm-active">
         <div><div class="hm-active-l">Active students now</div><div class="hm-active-n">${HOME_DATA.activeStudents}</div><div class="hm-online"><i></i>Online now</div></div>
@@ -132,7 +141,7 @@ function renderHome(v) {
       <section class="card hm-card hm-has-art">
         <div class="hm-card-txt">
           <div class="hm-h"><span class="hm-hi">${hmIcon("radio", 22)}</span><h3>Live Study Rooms</h3><span class="hm-ok">${open} rooms open</span></div>
-          <p class="hm-p">Find an explanation for your course.</p>
+          <p class="hm-p">${hmEsc(W.rooms)}</p>
           <button class="btn btn-accent hm-btn" onclick="go('rooms')">Browse rooms ${hmIcon("arrow")}</button>
         </div>${HM_ART_ROOM}
       </section>
@@ -140,7 +149,7 @@ function renderHome(v) {
       <section class="card hm-card hm-has-art">
         <div class="hm-card-txt">
           <div class="hm-h"><span class="hm-hi">${hmIcon("users", 22)}</span><h3>Find a Partner</h3></div>
-          <p class="hm-p">Match by course and study goal.</p>
+          <p class="hm-p">${hmEsc(W.partner)}</p>
           <button class="btn hm-btn hm-outline" onclick="go('partner')">${hmIcon("users")} Find a classmate ${hmIcon("arrow")}</button>
         </div>${HM_ART_PEOPLE}
       </section>
@@ -157,7 +166,7 @@ function renderHome(v) {
       <section class="card hm-card hm-has-art hm-quiz">
         <div class="hm-card-txt">
           <div class="hm-h"><i class="hm-reddot"></i><h3>Live Quiz</h3></div>
-          <p class="hm-p">Practice with your classmates.</p>
+          <p class="hm-p">${hmEsc(W.quiz)}</p>
           <div class="hm-join">
             <input id="join-code" placeholder="Enter quiz code (e.g. ABC123)" maxlength="7" autocomplete="off" aria-label="Quiz code" onkeydown="if(event.key==='Enter')homeJoinQuiz()">
             <button class="btn btn-primary" onclick="homeJoinQuiz()">Join quiz ${hmIcon("arrow")}</button>
@@ -169,10 +178,10 @@ function renderHome(v) {
       <section class="card hm-card hm-wide">
         <div class="hm-tophead">
           <div class="hm-h"><span class="hm-hi hm-round">${hmIcon("star", 20)}</span>
-            <div><h3>Best teaching rooms this week</h3><div class="hm-sub">Ranked from attendee feedback. <a href="#rank" onclick="event.preventDefault();toast('Rooms are ranked by average attendee rating, then by number of reviews.','info')">How ranking works ${hmIcon("arrow", 13)}</a></div></div></div>
+            <div><h3>${hmEsc(W.top)}</h3><div class="hm-sub">${hmEsc(W.topSub)} <a href="#rank" onclick="event.preventDefault();toast('Rooms are ranked by the help points their host earned — the stars classmates give when someone explains something well. A Tutor badge shows a top tutor\u2019s 1-to-1 session rating.','info')">How ranking works ${hmIcon("arrow", 13)}</a></div></div></div>
           <div class="hm-chips" id="hm-chips">${homeChips()}</div>
         </div>
-        <div class="hm-rows" id="hm-rows">${homeRows()}</div>
+        <div class="hm-rows stagger" id="hm-rows">${homeRows()}</div>
         <button class="hm-link hm-foot" onclick="go('rooms')">Browse all rooms ${hmIcon("arrow", 15)}</button>
       </section>
     </div>

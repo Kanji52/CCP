@@ -360,11 +360,11 @@ const CCP_FAQ = ccpSite("faq", [
   { q: "Does it work on my phone?", a: "Yes — CCP works on phones, tablets and laptops, in a light or dark theme." },
   {
     q: "Is my data safe?",
-    a: "Only verified YIC students can join. Your academic ID and college email are used to confirm you’re a student; classmates only see the display name you choose. To keep CCP safe, the CCP team can see study rooms (they’re recorded), live quizzes and study sets, private ones too. Nobody else can.",
+    a: "Only verified YIC students can join. Your academic ID and college email are used to confirm you’re a student; classmates only see the display name you choose. To keep CCP safe, the CCP team can see study rooms (they’re recorded, voice too while your mic is on), live quizzes and study sets, private ones too. Nobody else can.",
   },
   {
     q: "What are the community rules?",
-    a: "Share your own notes, help each other and be kind. No exam answers, cheating, or sharing other people’s work without permission. Study rooms are recorded and may be reviewed by the CCP team to keep CCP safe.",
+    a: "Share your own notes, help each other and be kind. No exam answers, cheating, or sharing other people’s work without permission. Study rooms are recorded (voice too, while your mic is on) and may be reviewed by the CCP team to keep CCP safe.",
   },
   {
     q: "How do I get started?",
@@ -736,7 +736,7 @@ function lpPricing() {
         <div class="lp-price"><strong>${money(P.proOffer)}</strong><s>${money(P.proFull)}</s><span>/ month</span></div>
         <p class="lp-plan-note">Launch offer for YIC students</p>
         ${planList(["Everything in Free", "1-to-1 help from top instructors at member prices", "Sanad, your AI study assistant", "Unlimited study rooms &amp; bigger live quizzes", "Priority support"])}
-        <button class="lp-btn grad lg" onclick="openAuth('register')">Get Pro — ${CCP_OFFER_PCT}% off</button>
+        <button class="lp-btn grad lg" onclick="openPro()">Get Pro — ${CCP_OFFER_PCT}% off</button>
       </div>
     </div>
   </div></section>`;
@@ -1402,7 +1402,16 @@ function sanadKb(extra) {
   const list = (a) => (a.length > 1 ? a.slice(0, -1).join(", ") + " and " + a[a.length - 1] : a.join(""));
   // the 6 tools, read from the "Everything you need" section, so a wording change there shows up here too
   const tools = [...document.querySelectorAll("#features .lpf")].map((c) => [c.querySelector("h3")?.textContent || "", c.querySelector("p")?.textContent || ""]);
-  const tool = (name) => (tools.find((t) => t[0] === name) || [name, ""])[1];
+  // v2.5.0 update 3: a fallback for each tool, so Sanad gives the same answers in the app (where #features isn't on the page) as on the homepage
+  const TOOL_BLURB = {
+    "Study Sets": "Make flashcard and quiz sets, then study them and test yourself.",
+    "Live Quiz": "Host a set as a live quiz with a join code, or join one with a code.",
+    "Study Rooms": "Study together in real time: chat, a shared whiteboard and a focus timer.",
+    "Find a Partner": "Match with a classmate by course and study goal, then study 1-to-1.",
+    Resources: "Share and find notes, past papers, summaries, slides, links and files by course.",
+    Library: "The shared study sets at your college, with help points and ranks.",
+  };
+  const tool = (name) => (tools.find((t) => t[0] === name) || [])[1] || TOOL_BLURB[name] || "";
   const toolWords = {
     "Study Sets": ["study set", "study sets", "flashcard", "flashcards", "cards", "بطاقات"],
     "Live Quiz": ["quiz", "quizzes", "live quiz", "game", "games", "kahoot", "compete", "اختبار", "مسابقة"],
@@ -1412,13 +1421,14 @@ function sanadKb(extra) {
     Library: ["library", "shared sets", "help points", "ranks", "leaderboard", "مكتبة"],
   };
   const see = (href, label) => ({ href, label });
+  const sanadCoupon = typeof ccpCoupons === "object" ? ccpCoupons.forSanad() : null; // v2.5.0 update 3: the coupon the team lets Sanad give (Admin → Coupons)
   return [
     { k: ["what is ccp", "what's ccp", "whats ccp", "about ccp", "what does ccp", "what is this", "what is this site", "explain ccp", "ما هو", "ايش هو", "وش هو", "وش ccp", "ايش ccp"],
       text: "CCP — the Colleague Collaboration Platform — is a study app made for Yanbu Industrial College students. Study sets, live quizzes, study rooms, study partners, resources and a shared library are all in one place, and it’s free to start.",
       acts: [see("#features", "See the features")] },
-    { k: ["cost", "costs", "price", "prices", "pricing", "pay", "paid", "money", "how much", "plan", "plans", "pro", "subscription", "subscribe", "discount", "offer", "sar", "riyal", "riyals", "سعر", "اسعار", "أسعار", "بكم", "اشتراك", "خصم", "فلوس"],
-      text: `CCP Pro is ${CCP_PLANS.currency} ${CCP_PLANS.proOffer} a month during our launch — ${CCP_OFFER_PCT}% off the usual ${CCP_PLANS.currency} ${CCP_PLANS.proFull}. It adds 1-to-1 help and extras. The Free plan stays free: study sets, live quizzes, study rooms, finding a partner, resources and the shared library.`,
-      acts: [see("#pricing", "See pricing")] },
+    { k: ["cost", "costs", "price", "prices", "pricing", "pay", "paid", "money", "how much", "plan", "plans", "pro", "subscription", "subscribe", "discount", "offer", "sar", "riyal", "riyals", "coupon", "coupons", "promo", "promo code", "voucher", "سعر", "اسعار", "أسعار", "بكم", "اشتراك", "خصم", "فلوس", "كوبون", "كود خصم"],
+      text: `CCP Pro is ${CCP_PLANS.currency} ${CCP_PLANS.proOffer} a month during our launch — ${CCP_OFFER_PCT}% off the usual ${CCP_PLANS.currency} ${CCP_PLANS.proFull}. It adds 1-to-1 help and extras. The Free plan stays free: study sets, live quizzes, study rooms, finding a partner, resources and the shared library.${sanadCoupon ? ` And here’s a coupon for you: ${sanadCoupon.code}, ${ccpCoupons.off(sanadCoupon)} CCP Pro.` : ""}`,
+      acts: sanadCoupon ? [{ act: "pro", code: sanadCoupon.code, label: `Use ${sanadCoupon.code}` }, see("#pricing", "See pricing")] : [see("#pricing", "See pricing")] },
     { k: ["free", "for free", "no cost", "مجان", "مجاني", "مجانا", "ببلاش", "بلاش"],
       text: `${faq("Is CCP really free?")} Pro is ${price}.`,
       acts: [see("#pricing", "See pricing")] },
@@ -1452,13 +1462,17 @@ function sanadKb(extra) {
       text: faq("What are the community rules?"),
       acts: [see("terms.html#rules", "Read the Terms of Use")] },
     // v2.4.0: "are the rooms recorded?", "can admins see my messages?" → the honest answer (Admin → Watch)
-    { w: 4, k: ["recorded", "recording", "recordings", "record", "rooms recorded", "chat recorded", "monitor", "monitored", "monitoring", "spy", "spying", "watching us", "watch us", "watch me", "admins see", "admin see", "admins watch", "admin watch", "who can see my", "see my messages", "see my chat", "read my messages", "private sets", "private set", "مراقبة", "يراقب", "مراقب"],
+    { w: 4, k: ["recorded", "recording", "recordings", "record", "rooms recorded", "chat recorded", "monitor", "monitored", "monitoring", "spy", "spying", "watching us", "watch us", "watch me", "admins see", "admin see", "admins watch", "admin watch", "who can see my", "see my messages", "see my chat", "read my messages", "private sets", "private set", "مراقبة", "يراقب", "مراقب", "my voice", "voice recorded", "record my voice", "recording my voice", "listen to my voice", "hear my voice", "صوتي"],
       text: (() => {
         const d = typeof ccpRec === "object" ? ccpRec.keepDays() : 90,
           keep = d === null ? "kept until the team deletes them" : `deleted after ${({ 90: "90 days", 182: "6 months", 365: "1 year", 730: "2 years" })[d] || d + " days"}, unless the team keeps one longer (for example for a report)`;
-        return `Study rooms are recorded (the chat, whiteboard pictures and who joined), so the CCP team can check what happened when something is reported. To keep CCP safe, the team can also look at live quizzes, study sets (private ones too) and partner requests. Nobody else can see this. Room recordings are ${keep}.`;
+        return `Study rooms are recorded (the chat, your voice while your mic is on, whiteboard pictures and who joined), so the CCP team can check what happened when something is reported. To keep CCP safe, the team can also look at live quizzes, study sets (private ones too) and partner requests. Nobody else can see this. Room recordings are ${keep}.`;
       })(),
       acts: [see("privacy.html#recordings", "Read the Privacy Policy")] },
+    // v2.5.0: the mic in study rooms (js/voice.js)
+    { k: ["mic", "microphone", "mute", "unmute", "voice chat", "use my voice", "speak in", "hear me", "can't hear", "cant hear", "headset", "مايك", "ميكروفون", "المايك"],
+      text: "In a study room, choose Mic (top right of the room). The first time, your browser asks to use your microphone: choose Allow. Your mic is always off when you join a room, and you can turn it off at any time. To use another microphone, choose the arrow next to Mic.",
+      acts: [see("support.html#mic", "Help with the mic")] },
     { k: ["team", "who made", "who built", "made by", "built by", "developers", "founders", "about you guys", "contact", "email you", "talk to", "a person", "real person", "human", "الفريق", "تواصل"],
       text: `CCP is made by YIC students: ${list(CCP_TEAM.map((t) => `${t.name} (${t.role.charAt(0).toLowerCase() + t.role.slice(1)})`))}. To reach them, send your question with the Ask us form — they reply by email.`,
       acts: [{ act: "team", label: "Ask the CCP team" }, see("contact.html", "Contact us")] },
@@ -1519,9 +1533,12 @@ function sanadPick(q, kb) {
       best = topic;
     }
   });
+  // v2.5.0 update 3: nothing matched word for word → the same question in other words (js/sanad-match.js)
+  if (!best && typeof ccpSanadMatch === "object") best = ccpSanadMatch.pick(q, kb, typeof CCP_FAQ !== "undefined" ? CCP_FAQ : []);
   return best;
 }
 function sanadAnswer(q) {
+  if (window.ccpVisits) ccpVisits.mark("sanad"); // v2.5.0 update 3: Admin → Visitors
   const t = sanadNorm(q);
   const has = (list) => list.some((k) => sanadHit(t, k));
   if (has(SANAD_CARE))
@@ -1585,7 +1602,7 @@ function initSanad(on) {
       .map((x) =>
         x.href || x.act === "team"
           ? `<a class="sd-act" href="${x.href || "#ask"}"${x.act ? ` data-act="${x.act}"` : ""}>${x.label} →</a>`
-          : `<button type="button" class="sd-act" data-act="${x.act}">${x.label}</button>`,
+          : `<button type="button" class="sd-act" data-act="${x.act}"${x.code ? ` data-code="${x.code}"` : ""}>${x.label}</button>`,
       )
       .join("");
     const chips = (a.chips || []).map((q) => `<button type="button" class="sd-chip" data-q="${q}">${q}</button>`).join("");
@@ -1810,6 +1827,7 @@ function initSanad(on) {
     const what = act.dataset.act;
     close(false); // step aside so the part of the page you asked for shows (the chat is kept for next time)
     if (what === "register" || what === "login") return openAuth(what);
+    if (what === "pro") return openPro(act.dataset.code); // v2.5.0 update 3: Sanad's coupon (js/coupons.js)
     if (what === "team") {
       const q = last; // the link scrolls to the form first; then the question goes in and the email box is ready
       requestAnimationFrame(() => {
@@ -2278,6 +2296,7 @@ function doVerify(e) {
   }
   // register: the account (with the password they already typed) is created now
   const u = pending;
+  if (window.ccpVisits) ccpVisits.mark("signup"); // v2.5.0 update 3: the visit made an account (Admin → Visitors)
   saveAccount({
     name: u.name,
     academicId: u.academicId,
@@ -2346,6 +2365,7 @@ function doSetPassword(e) {
     showBan(ban, true);
     return false;
   }
+  if (u.mode === "firstlogin" && window.ccpVisits) ccpVisits.mark("signup"); // v2.5.0 update 3: an account on the roster, used for the first time
   const okMsg =
     u.mode === "reset"
       ? "Password updated — welcome back, " + u.name.split(" ")[0] + "!"
@@ -2368,6 +2388,7 @@ function doSetPassword(e) {
 function finishAuth(user, remember, msg) {
   authUser = user;
   storeUser(user, remember);
+  if (window.ccpVisits) ccpVisits.mark("login"); // v2.5.0 update 3: Admin → Visitors
   closeAuth();
   // small branded loading beat so the jump to the dashboard isn't abrupt (and it mirrors
   // the real wait once the backend is doing the sign-in).
@@ -2377,6 +2398,7 @@ function finishAuth(user, remember, msg) {
     gate();
     window.scrollTo(0, 0);
     toast(msg);
+    if (typeof proAfterLogin === "function") proAfterLogin(); // v2.5.0 update 3: came from "Join CCP Pro" (js/coupons.js)
   }, 850);
 }
 function showAuthLoading(text) {
@@ -2420,6 +2442,7 @@ function openProfile() {
         <div class="af"><label>Profile colour</label><div class="pfp-row" id="pf-colors">${PFP_COLORS.map((c) => `<span class="pfp-sw ${c === pfpColor ? "active" : ""}" style="background:${c}" onclick="setPfp('${c}')"></span>`).join("")}</div></div>
         <button class="lp-btn grad lg auth-sub" type="submit" style="margin-top:6px">Save changes</button>
       </form>
+      ${typeof profileProHTML === "function" ? profileProHTML() : ""}
     </div></div>`;
   $("#auth-modal").classList.add("open");
 }

@@ -9,3 +9,32 @@
 .goal-together{background:var(--primary-soft);color:var(--primary-600)}
 .goal-teach{background:var(--good-soft);color:var(--good)}
 .goal-learn{background:var(--warn-soft);color:var(--warn)}
+
+/* ===== v2.5.0: Find a Partner in the dashboard style (hm-*) ===== */
+.fp-form{margin-top:16px}
+.seg-opt{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:inherit;color:var(--text);line-height:1.2}
+.seg-opt svg{flex-shrink:0;color:var(--muted)}
+.seg-opt.active svg{color:var(--primary-600)}
+.fp-matches{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:14px;margin-top:12px}
+.match-card{transition:border-color .15s,transform .12s,box-shadow .15s}
+.match-card:hover{border-color:var(--border-strong);box-shadow:var(--shadow-sm)}
+/* match cards stacked like the dashboard cards: avatar + name, the note, why it matches, Connect (aligned along a row) */
+.fp-matches .match-card{flex-direction:column;align-items:stretch;gap:0;padding:18px 20px;border-radius:16px}
+.fp-m-top{display:flex;align-items:center;gap:12px;min-width:0}
+.fp-m-top .pm-av{flex-shrink:0}
+.fp-m-who{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.fp-m-who strong{font-size:calc(15px * var(--ts, 1));overflow-wrap:anywhere}
+.fp-m-blurb{flex:1;margin:12px 0 0;color:var(--muted);font-size:calc(13.5px * var(--ts, 1));line-height:1.5}
+.fp-matches .match-reason{align-self:flex-start;max-width:100%;margin-top:12px;border-radius:10px}
+.fp-m-btn{align-self:flex-start;margin-top:14px}
+/* Connect: the request window (js/partner.js connectPartner) */
+.fp-ask p{margin:12px 0 0;line-height:1.55}
+.fp-ask-who{display:flex;align-items:center;gap:12px}
+.fp-ask-who .pm-av{flex-shrink:0}
+.fp-ask-who b{font-size:calc(15.5px * var(--ts, 1))}
+.fp-ask-who small{display:block;margin-top:3px;color:var(--muted);font-size:calc(12.5px * var(--ts, 1))}
+.fp-wait{display:flex;align-items:center;gap:12px;margin:6px 0!important;font-weight:600}
+.fp-spin{width:20px;height:20px;flex-shrink:0;border-radius:50%;border:2.5px solid var(--primary-soft);border-top-color:var(--primary);animation:fpSpin .8s linear infinite}
+@keyframes fpSpin{to{transform:rotate(360deg)}}
+html[data-motion="reduce"] .fp-spin{animation:none}
+@media (prefers-reduced-motion: reduce){.fp-spin{animation:none}}

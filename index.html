@@ -27,6 +27,8 @@
 <link rel="stylesheet" href="css/settings.css">
 <!-- v2.2.0: applies the saved settings before the page draws (so it never flashes the wrong look first) -->
 <script src="js/settings.js"></script>
+<!-- v2.5.0 update 3: visits (pages, time on each, device, where they came from) for Admin → Overview → Visitors; counts once the page is ready -->
+<script src="js/analytics.js"></script>
 </head>
 <body>
 <!-- Landing / homepage shown when logged OUT (auth.js fills it). The .app below is shown when logged IN. -->
@@ -63,12 +65,24 @@
         <div class="sub" id="pg-sub">Study together, learn better.</div>
       </div>
       <div class="top-actions">
+        <!-- v2.5.0 update 3: subscribe to CCP Pro from inside the app (js/coupons.js) -->
+        <button class="tb-pro tb-icon-only" onclick="openPro()" aria-label="Join CCP Pro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5 7 7l5 5 5-5 4 2.5-2 8.5H5z"/></svg><span class="tb-txt">Go Pro</span></button>
         <button class="btn btn-accent btn-sm tb-icon-only" onclick="go('quiz')" aria-label="Live Quiz"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg><span class="tb-txt">Live Quiz</span></button>
         <span id="topbar-auth"></span>
         <span id="app-quick"></span><!-- the theme, text size, contrast and ⚙ buttons (js/settings.js) -->
       </div>
     </header>
     <div class="view" id="view"></div>
+    <!-- v2.5.0 update 3: the help & legal pages, reachable from inside the dashboard -->
+    <footer class="app-foot">
+      <nav class="app-foot-nav" aria-label="Help and legal">
+        <a href="support.html">Support</a>
+        <a href="contact.html">Contact us</a>
+        <a href="terms.html">Terms of Use</a>
+        <a href="privacy.html">Privacy Policy</a>
+      </nav>
+      <span class="app-foot-c">© 2026 CCP — Colleague Collaboration Platform · Yanbu Industrial College</span>
+    </footer>
   </main>
 
   <nav class="tabbar" id="tabbar"></nav>
@@ -88,16 +102,36 @@
 <script src="js/partner.js"></script>
 <!-- v2.4.0: study rooms are recorded (Admin → Watch); before rooms.js -->
 <script src="js/recorder.js"></script>
+<!-- v2.5.0: the mic in study rooms (your voice is recorded with the room); before rooms.js -->
+<script src="js/voice.js"></script>
 <script src="js/rooms.js"></script>
+<!-- v2.5.0 update 3: rooms close by themselves (time limit, empty for 5 minutes) or when ended -->
+<script src="js/room-life.js"></script>
 <script src="js/library.js"></script>
+<!-- v2.5.0 update 3: files uploaded to Resources (25 MB at most, no videos yet); before resources.js -->
+<script src="js/files.js"></script>
 <script src="js/resources.js"></script>
+<!-- v2.5.0 update 3: coupons and the "Join CCP Pro" window (the team controls them in Admin → Site content → Coupons) -->
+<script src="js/coupons.js"></script>
+<!-- v2.5.0 update 3: what the CCP team changed in the app (page names, Home), put in place before the app draws -->
+<script src="js/site-content.js"></script>
+<!-- v2.5.0 update 3: the Privacy Policy and Terms of Use text (editable in Admin → Site content) -->
+<script src="js/legal-content.js"></script>
 <script src="js/admin.js"></script>
+<!-- v2.5.0 update 3: Admin → Overview: the Activity chart (7 days to 1 year) and Visitors -->
+<script src="js/admin-insights.js"></script>
+<!-- v2.5.0 update 3: Admin → Site content: Coupons, Page names, Home, Study rooms now, Files -->
+<script src="js/admin-content.js"></script>
 <script src="js/admin-watch.js"></script>
 <script src="js/admin-viewas.js"></script>
 <script src="js/app.js"></script>
 <script src="js/ruler.js"></script>
 <script src="js/smooth-scroll.js"></script>
+<!-- v2.5.0 update 3: Sanad understands questions asked in other words (typos, word forms, Arabic spellings) -->
+<script src="js/sanad-match.js"></script>
 <!-- auth.js MUST load last: it defines the CCP_* data the home uses and gates landing vs app on init -->
 <script src="js/auth.js"></script>
+<!-- v2.5.0 update 3: Sanad in the dashboard (uses auth.js's brain; loads after it) -->
+<script src="js/sanad-app.js"></script>
 </body>
 </html>

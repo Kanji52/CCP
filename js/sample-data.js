@@ -37,11 +37,11 @@ SETS = [
 nextSetId = 5;
 
 PARTNERS = [
-  {name:'Layla A.',color:'#4f46e5',course:'CS360',goal:'together',avail:'Evenings',blurb:'Prepping for the parser project, likes whiteboarding.'},
+  {name:'Layla A.',color:'#4f46e5',course:'CS360',goal:'learn',avail:'Evenings',blurb:'Prepping for the parser project, wants someone to explain the tricky parts.'},
   {name:'Faisal R.',color:'#0f9d94',course:'CS361',goal:'learn',avail:'Weekends',blurb:'Stuck on subnetting, wants someone to explain.'},
   {name:'Noura K.',color:'#fb6a4a',course:'CS379',goal:'teach',avail:'Afternoons',blurb:'Aced the midterm, happy to help with HCI.'},
-  {name:'Yousef M.',color:'#e0982a',course:'CS360',goal:'together',avail:'Evenings',blurb:'Wants a steady study buddy for the whole term.'},
-  {name:'Sara H.',color:'#e0448a',course:'CS311',goal:'together',avail:'Mornings',blurb:'Group revision before the database quiz.'},
+  {name:'Yousef M.',color:'#e0982a',course:'CS360',goal:'teach',avail:'Evenings',blurb:'Knows CS360 grammars well, happy to walk others through it.'},
+  {name:'Sara H.',color:'#e0448a',course:'CS311',goal:'learn',avail:'Mornings',blurb:'Revising for the database quiz, wants a hand with joins.'},
   {name:'Omar T.',color:'#7c3aed',course:'CS360',goal:'teach',avail:'Weekends',blurb:'Comfortable with grammars & derivations.'}
 ];
 

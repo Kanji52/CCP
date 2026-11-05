@@ -11,37 +11,43 @@ function renderQuiz(v) {
 }
 function renderQuizStart(v) {
   v.innerHTML = `
-    <div class="lq-hero">
-      <div class="eyebrow" style="color:rgba(255,255,255,.85)">Live group quiz</div>
-      <h2>Turn any set into a live game.</h2>
-      <p style="opacity:.92;max-width:48ch;margin-top:8px">Host a set and share the code — classmates join from their phones and answer in real time. Fastest correct answers score the most.</p>
+  <div class="lq-home">
+    <section class="hm-hero hm-hero-accent">
+      <div class="hm-hero-txt">
+        <h2>Turn any set into a live game ${hmIcon("bolt", 24)}</h2>
+        <p>Host one of your sets and share the code \u2014 classmates join from their phones and race to answer.</p>
+      </div>
+      <div class="hm-hero-ill">${HM_ART_HERO}</div>
+    </section>
+
+    <div class="hm-grid lq-grid">
+      <section class="card hm-card">
+        <div class="hm-h"><span class="hm-hi">${hmIcon("bolt", 22)}</span><h3>Host a quiz</h3></div>
+        <p class="hm-p">Pick one of your sets to play live.</p>
+        <div class="lq-sets stagger">
+          ${SETS.length
+            ? SETS.map((s) => `<button class="lq-set" onclick="hostFromSet(${s.id})">
+                <span class="set-swatch" style="background:${s.color}">${s.course.replace(/[^0-9]/g, "").slice(0, 3)}</span>
+                <span class="lq-set-t"><b>${hmEsc(s.title)}</b><small>${hmEsc(s.course)} \u00b7 ${s.cards.length} question${s.cards.length === 1 ? "" : "s"}</small></span>
+                ${hmIcon("arrow", 18)}
+              </button>`).join("")
+            : `<p class="hm-p" style="margin:0">Create a study set first, then host it here. <button class="hm-link" onclick="go('sets')">Go to Study Sets ${hmIcon("arrow", 15)}</button></p>`}
+        </div>
+      </section>
+
+      <section class="card hm-card hm-has-art hm-quiz">
+        <div class="hm-card-txt">
+          <div class="hm-h"><i class="hm-reddot"></i><h3>Join a quiz</h3></div>
+          <p class="hm-p">Got a code from a classmate? Enter it to join their live game.</p>
+          <div class="hm-join">
+            <input id="join-code" placeholder="Enter quiz code (e.g. 402 517)" maxlength="7" autocomplete="off" aria-label="Quiz code" onkeydown="if(event.key==='Enter')joinGame()">
+            <button class="btn btn-primary" onclick="joinGame()">Join quiz ${hmIcon("arrow")}</button>
+          </div>
+          <p class="hm-note">Joining a classmate\u2019s game runs over the live server (added with the networked version). Host a set on the left to play a round now.</p>
+        </div>${HM_ART_QUIZ}
+      </section>
     </div>
-    <div class="lq-grid">
-      <div class="card pad">
-        <h3 style="margin-bottom:4px">Host a quiz</h3>
-        <p class="muted" style="font-size:calc(13.5px * var(--ts, 1));margin-bottom:14px">Pick one of your sets to play live.</p>
-        ${
-          SETS.length
-            ? SETS.map(
-                (
-                  s,
-                ) => `<button class="setrow" style="margin-bottom:9px" onclick="hostFromSet(${s.id})">
-          <div class="set-swatch" style="background:${s.color};width:36px;height:36px;font-size:calc(13px * var(--ts, 1))">${s.course.replace(/[^0-9]/g, "").slice(0, 3)}</div>
-          <div style="flex:1"><div class="t">${s.title}</div><div class="m">${s.course} · ${s.cards.length} questions</div></div>
-          ${svg("quiz", 18)}
-        </button>`,
-              ).join("")
-            : '<p class="muted">Create a study set first, then host it here.</p>'
-        }
-      </div>
-      <div class="card pad">
-        <h3 style="margin-bottom:4px">Join a quiz</h3>
-        <p class="muted" style="font-size:calc(13.5px * var(--ts, 1));margin-bottom:14px">Got a code from a classmate? Enter it to join their live game.</p>
-        <div class="field"><label>Game code</label><input id="join-code" class="mono" placeholder="e.g. 402 517" maxlength="7" style="letter-spacing:.14em;font-size:calc(18px * var(--ts, 1));text-align:center"></div>
-        <button class="btn btn-primary" style="width:100%;margin-top:12px;justify-content:center" onclick="joinGame()">Join lobby</button>
-        <p class="muted" style="font-size:calc(12px * var(--ts, 1));text-align:center;margin-top:10px">Joining a classmate's game runs over the live server (added with the networked version). Host a set on the left to play a round now.</p>
-      </div>
-    </div>`;
+  </div>`;
 }
 function hostFromSet(id) {
   const s = SETS.find((x) => x.id === id);

@@ -325,3 +325,15 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ===== v2.5.0: Live Quiz start screen in the dashboard style (hm-*). The lobby/play screens keep .lq-hero / .lq-grid above. ===== */
+.lq-home .hm-grid{margin-top:16px}
+.lq-sets{display:flex;flex-direction:column;gap:9px;margin-top:4px}
+.lq-set{display:flex;align-items:center;gap:13px;width:100%;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);cursor:pointer;text-align:left;transition:border-color .15s,transform .12s,box-shadow .15s}
+.lq-set:hover{border-color:var(--primary);transform:translateY(-1px);box-shadow:var(--shadow-sm)}
+.lq-set:active{transform:translateY(1px)} /* after :hover, so pressing wins over the hover lift */
+.lq-set .set-swatch{width:38px;height:38px;flex-shrink:0;font-size:calc(13px * var(--ts, 1))}
+.lq-set-t{flex:1;min-width:0}
+.lq-set-t b{display:block;font-size:calc(14px * var(--ts, 1));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lq-set-t small{color:var(--muted);font-size:calc(12.5px * var(--ts, 1))}
+.lq-set>svg{color:var(--muted);flex-shrink:0}

@@ -105,7 +105,10 @@ function awRooms() {
     const start = now - raw.h * AD_H;
     const events = raw.ev.map(([m, k, who, x, rep]) => ({ t: start + m * AW_M, k, by: awP(who), text: k === "msg" || k === "timer" ? x : "", img: k === "board" ? awBoard(x) : "", to: k === "hp" ? awP(x) : null, rep: rep || "" }));
     (awLiveExtra[raw.id] || []).forEach((e) => events.push(e));
-    return { id: raw.id, room, start, end: raw.live ? null : events[events.length - 1].t, live: !!raw.live, events, rating: raw.rating ? { stars: raw.rating[0], text: raw.rating[1], by: awP(room.student) } : null, next: raw.next || [] };
+    const ended = raw.live && (admLoad().ended || {})[room.id]; // v2.5.0 update 3: an admin ended this live room
+    if (ended) events.push({ t: ended.at, k: "closed", why: "admin", by: { id: ended.by.id, name: ended.by.name, color: (admUser(ended.by.id) || {}).color || pcolor(ended.by.name) }, text: "", img: "", to: null, rep: "" });
+    const live = !!raw.live && !ended;
+    return { id: raw.id, room, start, end: live ? null : events[events.length - 1].t, live, events, rating: raw.rating ? { stars: raw.rating[0], text: raw.rating[1], by: awP(room.student) } : null, next: raw.next || [] };
   };
   const rooms = AW_ROOMS.map((r) => {
     const room = { ...r, tutor: r.tutor != null ? awP(r.tutor) : null, student: r.student != null ? awP(r.student) : null };
@@ -113,13 +116,15 @@ function awRooms() {
     return room;
   });
   // rooms really used in this browser
-  const loc = typeof ccpRec === "object" ? ccpRec.load() : {};
+  const loc = typeof ccpRec === "object" ? ccpRec.load() : {},
+    locP = (p) => (p ? { ...p, color: (admUser(p.id) || {}).color || pcolor(p.name || "?") } : null);
   Object.values(loc).forEach((r) => {
-    const room = { id: "loc-" + r.id, name: r.name || "Study room", course: r.course || "", kind: "study", local: true };
+    const one = r.kind === "tutor" && r.tutor && r.learner; // v2.5.0: a 1-to-1 room from Find a Partner (who teaches, who learns)
+    const room = { id: "loc-" + r.id, name: r.name || "Study room", course: r.course || "", kind: one ? "tutor" : "study", local: true, private: !!r.private, tutor: one ? locP(r.tutor) : null, student: one ? locP(r.learner) : null };
     room.sessions = (r.sessions || [])
       .map((s) => {
         const over = now - s.last > 30 * AW_M || !!s.closed;
-        return { id: s.id, room, start: s.start, end: over ? s.last : null, live: !over, rating: null, next: [],
+        return { id: s.id, room, start: s.start, end: over ? s.last : null, live: !over, rating: s.rating ? { stars: s.rating.stars, text: s.rating.text, by: locP(s.rating.by) } : null, next: [],
           events: s.events.map((e) => ({ ...e, by: { ...e.by, color: (admUser(e.by.id) || {}).color || pcolor(e.by.name || "?") }, to: e.to ? { id: "", name: e.to, color: pcolor(e.to) } : null })) };
       })
       .sort((a, b) => b.start - a.start);
@@ -140,8 +145,9 @@ function awRooms() {
       s.deletes = s.kept || days === null || s.live ? null : (s.end || s.start) + days * AD_D;
       const people = {};
       s.events.forEach((e) => {
-        const p = (people[e.by.id || e.by.name] ||= { ...e.by, msgs: 0, joined: null, left: null, here: false });
+        const p = (people[e.by.id || e.by.name] ||= { ...e.by, msgs: 0, voice: 0, joined: null, left: null, here: false });
         if (e.k === "msg") p.msgs++;
+        if (e.k === "mic" && e.on && e.dur) p.voice += e.dur; // v2.5.0: how long they spoke
         if (e.k === "join") {
           if (p.joined == null) p.joined = e.t;
           p.here = true;
@@ -276,9 +282,9 @@ function awSets() {
 }
 
 /* ---------- find a partner ---------- */
-const AW_LISTINGS = [[3, "CS360", "together", "Evenings", "Prepping for the parser project, likes whiteboarding.", 30], [12, "CS361", "learn", "Weekends", "Stuck on subnetting, wants someone to explain.", 50], [6, "CS378", "teach", "Afternoons", "Tutor: happy to help with Flexbox and Grid.", 100], [7, "CS379", "together", "Any time", "Looking for a group for the usability project.", 3], [10, "CS311", "together", "Mornings", "Group revision before the database quiz.", 70], [16, "MATH206", "learn", "Evenings", "Need help with chapter 3.", 20]];
+const AW_LISTINGS = [[3, "CS360", "learn", "Evenings", "Prepping for the parser project, wants someone to explain the tricky parts.", 30], [12, "CS361", "learn", "Weekends", "Stuck on subnetting, wants someone to explain.", 50], [6, "CS378", "teach", "Afternoons", "Tutor: happy to help with Flexbox and Grid.", 100], [7, "CS379", "learn", "Any time", "Wants someone to explain how to run the usability test.", 3], [10, "CS311", "teach", "Mornings", "Revised the database chapters, happy to explain joins before the quiz.", 70], [16, "MATH206", "learn", "Evenings", "Need help with chapter 3.", 20]];
 const AW_REQUESTS = [[12, 8, "CS361", "accepted", 48], [16, 6, "CS378", "accepted", 60], [3, 0, "CS360", "pending", 5], [14, 9, "CS360", "accepted", 172], ...[0, 2, 4, 8, 10, 12, 14, 16, 6].map((to, k) => [7, to, "CS379", k % 3 === 0 ? "declined" : "pending", 3 - k * 0.2])];
-const awGoal = { together: "Study together", learn: "Wants to be taught", teach: "Offers to teach" };
+const awGoal = { learn: "Wants to be taught", teach: "Offers to teach" };
 function awPartners() {
   const now = Date.now(),
     listings = AW_LISTINGS.map(([i, course, goal, avail, note, h]) => ({ who: awP(i), course, goal, avail, note, at: now - h * AD_H })).sort((a, b) => b.at - a.at),
@@ -380,6 +386,7 @@ function awStop() {
   clearInterval(awT2);
   awT = awT2 = 0;
   awPlay.on = false;
+  if (typeof awVoiceStop === "function") awVoiceStop(); // v2.5.0
 }
 // redraw the view without moving the page (and keep the focus where it was)
 function awRedraw() {
@@ -537,6 +544,8 @@ const AW_EV = {
   clear: ["eraser", () => "cleared the whiteboard"],
   timer: ["clock", (e) => e.text || "used the timer"],
   hp: ["star", (e) => (e.given === false ? "took back the help point from " : "gave a help point to ") + ((e.to && e.to.name) || "someone")],
+  mic: ["mic", (e) => (e.on ? "turned the mic on" : "turned the mic off")], // v2.5.0: the voice is kept with the recording
+  closed: ["lock", (e) => "closed the room" + ({ time: " (it reached its time limit)", empty: " (nobody was in it for 5 minutes)", admin: " (the CCP team)" }[e.why] || "")], // v2.5.0 update 3
 };
 function awRoomHTML(rooms, P) {
   const room = rooms.find((r) => r.id === P.a);
@@ -551,6 +560,7 @@ function awRoomHTML(rooms, P) {
   const tutor = room.kind === "tutor",
     mine = !!(admLoad().keep || {})[s.id]; // an admin chose to keep it
   const acts = [
+    s.live ? `<button type="button" class="ad-btn ad-btn-ghost ad-btn-sm aw-end" onclick="awEndRoom()">${adI("lock", 16)}End room</button>` : "", // v2.5.0 update 3
     room.sessions.length > 1 ? `<label class="aw-sess"><span>Recording</span><select id="aw-sess" onchange="admGo('watch','rooms/${room.id}/'+this.value,{},{focus:'#aw-vh-h'})">${room.sessions.map((x) => `<option value="${adEsc(x.id)}"${x.id === s.id ? " selected" : ""}>${adWhen(x.start)} · ${x.live ? "live now" : awDur(x.end - x.start)}</option>`).join("")}</select></label>` : "",
     s.live ? "" : `<button type="button" class="ad-btn ad-btn-${mine ? "soft" : "ghost"} ad-btn-sm" id="aw-keep" aria-pressed="${mine}" onclick="awKeep('${s.id}',${!mine})">${adI("shield", 16)}${mine ? "Kept: stop keeping it" : "Keep this recording"}</button>`,
     `<button type="button" class="ad-btn ad-btn-ghost ad-btn-sm" onclick="awExport()">${adI("download", 16)}Save the chat (.txt)</button>`,
@@ -562,7 +572,7 @@ function awRoomHTML(rooms, P) {
   return `${awCrumbs("rooms", adEsc(room.name))}
     <section class="ad-card aw-vh" aria-labelledby="aw-vh-h">
       <div class="aw-vh-main">
-        <p class="ad-det-tags">${s.live ? `<span class="ad-live">${adI("dot", 10)}Live</span>` : awChip("", "rec", "Recording")}${room.course ? awChip("", "", adEsc(room.course)) : ""}${tutor ? awChip("star", "star", "1-to-1 tutoring") : awChip("", "rooms", "Study room")}${room.local ? awChip("", "", "Recorded in this browser") : ""}${s.reportOpen ? awChip("bad", "flag", "Open report") : ""}</p>
+        <p class="ad-det-tags">${s.live ? `<span class="ad-live">${adI("dot", 10)}Live</span>` : awChip("", "rec", "Recording")}${room.course ? awChip("", "", adEsc(room.course)) : ""}${tutor ? awChip("star", "star", "1-to-1 tutoring") : room.private ? awChip("", "lock", "Private 1-to-1") : awChip("", "rooms", "Study room")}${room.local ? awChip("", "", "Recorded in this browser") : ""}${s.reportOpen ? awChip("bad", "flag", "Open report") : ""}</p>
         <h2 id="aw-vh-h" tabindex="-1">${adEsc(room.name)}</h2>
         <p class="ad-where">${adI("calendar", 15)}<span><time datetime="${new Date(s.start).toISOString()}">${adLongDate(s.start)}, ${adClock(s.start)}</time> · ${s.live ? `live for ${awDur(Date.now() - s.start)}` : awDur(dur)} · ${adPlural(s.people.length, "person", "people")} · <span id="aw-msgs">${adPlural(s.msgs, "message")}</span></span></p>
       </div>
@@ -595,18 +605,27 @@ function awEvHTML(s, e, i, isNew) {
   const name = awWho(who, "aw-ev-n", adEsc(who.name)) + (who.id && who.id === tutorId ? ` ${awChip("star", "", "Tutor")}` : "");
   const mark = m ? `<a class="ad-chip ${m.open ? "ad-chip-bad" : ""} aw-mark" href="${admHref("reports", m.id)}" data-ad-go="reports" data-ad-sub="${adEsc(m.id)}">${adI("flag", 12)}${m.kind === "report" ? "Reported by a student" : "Flagged by an admin"}${m.open ? "" : " · handled"}</a>` : "";
   let flag = "";
-  if ((e.k === "msg" || e.k === "board") && !m) {
-    const k = awKey({ kind: e.k === "msg" ? "message" : "whiteboard picture", reason: e.k === "msg" ? "harass" : "answers",
-      flag: { type: e.k === "msg" ? "msg" : "board", item: `${e.k === "msg" ? "A message" : "A whiteboard picture"} in “${s.room.name}”`, where: [s.room.kind === "tutor" ? "Top tutors" : "Study Rooms", s.room.name], againstId: who.id || "", againstName: who.name,
-        excerpt: e.k === "msg" ? `“${e.text}”` : `The whiteboard at ${adClock(e.t)} on ${adDate(e.t)}, drawn by ${who.name}`, rid: s.room.id, sid: s.id, ei: i } });
-    flag = `<button type="button" class="aw-flag-b" onclick="awFlagOpen(this,'${k}')" aria-expanded="false" aria-label="Flag this ${e.k === "msg" ? "message" : "picture"} from ${adEsc(who.name)}">${adI("flag", 15)}<span>Flag</span></button>`;
+  const isVoice = e.k === "mic" && e.on && !!e.clip && !!s.room.local && e.dur != null; // v2.5.0: what someone said can be flagged too
+  if ((e.k === "msg" || e.k === "board" || isVoice) && !m) {
+    const what = e.k === "msg" ? "message" : e.k === "board" ? "whiteboard picture" : "voice clip";
+    const k = awKey({ kind: what, reason: e.k === "board" ? "answers" : "harass",
+      flag: { type: isVoice ? "voice" : e.k === "msg" ? "msg" : "board", item: `${isVoice ? `What ${who.name} said` : e.k === "msg" ? "A message" : "A whiteboard picture"} in “${s.room.name}”`, where: [s.room.kind === "tutor" ? "Top tutors" : "Study Rooms", s.room.name], againstId: who.id || "", againstName: who.name,
+        excerpt: e.k === "msg" ? `“${e.text}”` : isVoice ? `${who.name}’s voice at ${adClock(e.t)} on ${adDate(e.t)} (${awClock(e.dur)})` : `The whiteboard at ${adClock(e.t)} on ${adDate(e.t)}, drawn by ${who.name}`, rid: s.room.id, sid: s.id, ei: i } });
+    flag = `<button type="button" class="aw-flag-b" onclick="awFlagOpen(this,'${k}')" aria-expanded="false" aria-label="Flag this ${e.k === "msg" ? "message" : e.k === "board" ? "picture" : "voice clip"} from ${adEsc(who.name)}">${adI("flag", 15)}<span>Flag</span></button>`;
   }
   const cls = `aw-ev aw-ev-${e.k}${e.k === "msg" ? "" : " aw-ev-sys"}${m && m.open ? " is-marked" : ""}${i === (awView && awView.hl) ? " is-hl" : ""}${isNew ? " is-new" : ""}`;
   if (e.k === "msg")
     return `<li class="${cls}" id="aw-ev-${i}" data-i="${i}" data-fh>${adAv(who.name, who.color)}<div class="aw-ev-b"><p class="aw-ev-h">${name}${time}</p><p class="aw-ev-x">${adEsc(e.text)}</p>${mark}</div>${flag}</li>`;
   const [ic, txt] = AW_EV[e.k] || ["info", () => e.k];
   const pic = e.k === "board" ? (e.img ? `<button type="button" class="aw-ev-img" onclick="awSeek(${i})" aria-label="Show this picture of the whiteboard (${adClock(e.t)})"><img src="${adEsc(e.img)}" alt="" width="480" height="250"></button>` : e.gone ? `<span class="ad-muted-s">The picture was removed to make space.</span>` : "") : "";
-  return `<li class="${cls}" id="aw-ev-${i}" data-i="${i}" data-fh><span class="aw-ev-ic">${adI(ic, 16)}</span><div class="aw-ev-b"><p class="aw-ev-s">${name} ${adEsc(txt(e))} · ${time}</p>${pic}${mark}</div>${flag}</li>`;
+  const voice = e.k === "mic" && e.on && e.clip && s.room.local ? awVoiceHTML(s, e) : "";
+  return `<li class="${cls}" id="aw-ev-${i}" data-i="${i}" data-fh><span class="aw-ev-ic">${adI(ic, 16)}</span><div class="aw-ev-b"><p class="aw-ev-s">${name} ${adEsc(txt(e))} · ${time}</p>${pic}${voice}${mark}</div>${flag}</li>`;
+}
+// v2.5.0: what was said while a mic was on (recorded in this browser: js/voice.js) — a play button and how long
+function awVoiceHTML(s, e) {
+  if (e.dur == null && s.live) return `<p class="aw-vc is-now">${adI("mic", 14)}<span>Speaking now: the voice can be played when the mic goes off</span></p>`;
+  const who = adEsc((e.by && e.by.name) || "someone");
+  return `<div class="aw-vc" data-clip="${adEsc(e.clip)}"><button type="button" class="aw-vc-b" onclick="awVoiceClip('${adEsc(e.clip)}')" aria-pressed="false" aria-label="Play what ${who} said at ${adClock(e.t)}">${adI("play", 14)}</button><span class="aw-vc-bar" aria-hidden="true"><i></i></span><span class="aw-vc-t">${e.dur != null ? awClock(e.dur) : "…"}</span></div>`;
 }
 function awBoardAt(s, tAbs) {
   let pic = null,
@@ -647,7 +666,7 @@ function awPeopleCardHTML(s) {
   </section>`;
 }
 function awPersonHTML(s, p, tutorId) {
-  const inner = `${adAv(p.name, p.color)}<span class="ad-person-t"><b>${adEsc(p.name)}${p.id && p.id === tutorId ? ` ${awChip("star", "", "Tutor")}` : ""}</b><small>${adPlural(p.msgs, "message")}${p.joined ? ` · joined ${adClock(p.joined)}` : ""}${p.left && !p.here ? ` · left ${adClock(p.left)}` : ""}</small><small class="aw-here" aria-live="off"></small></span>${s.live && p.here ? awChip("good", "", "Here") : ""}`;
+  const inner = `${adAv(p.name, p.color)}<span class="ad-person-t"><b>${adEsc(p.name)}${p.id && p.id === tutorId ? ` ${awChip("star", "", "Tutor")}` : ""}</b><small>${adPlural(p.msgs, "message")}${p.voice ? ` · spoke ${awClock(p.voice)}` : ""}${p.joined ? ` · joined ${adClock(p.joined)}` : ""}${p.left && !p.here ? ` · left ${adClock(p.left)}` : ""}</small><small class="aw-here" aria-live="off"></small></span>${s.live && p.here ? awChip("good", "", "Here") : ""}`;
   return `<li data-id="${adEsc(p.id || p.name)}">${awWho(p, "ad-person", inner)}</li>`;
 }
 function awRatingHTML(s) {
@@ -656,25 +675,28 @@ function awRatingHTML(s) {
     <header class="ad-card-hd"><h2 id="aw-r-h">${adI("star", 18)}${adEsc(adFirst(r.by.name))}’s rating</h2></header>
     <p class="aw-stars"><span aria-hidden="true">${"★".repeat(r.stars)}<i>${"★".repeat(5 - r.stars)}</i></span><b>${r.stars} out of 5</b></p>
     <blockquote class="aw-rq">${adEsc(r.text)}</blockquote>
-    ${s.room.tutor ? `<a class="ad-link" ${awGo("tutors/" + s.room.tutor.id)}>${adEsc(adFirst(s.room.tutor.name))}’s tutor scorecard${adI("right", 15)}</a>` : ""}
+    ${s.room.tutor && s.room.tutor.id && (!s.room.local || (admUser(s.room.tutor.id) || {}).tutor) ? `<a class="ad-link" ${awGo("tutors/" + s.room.tutor.id)}>${adEsc(adFirst(s.room.tutor.name))}’s tutor scorecard${adI("right", 15)}</a>` : ""}
   </section>`;
 }
 // the replay bar: play / pause, step, the timeline with what was reported and every whiteboard picture
 function awPlayerHTML(s, dur) {
   const marks = s.events.map((e, i) => ({ e, i, m: s.marks[i] })).filter((x) => x.m || x.e.k === "board");
-  return `<section class="ad-card aw-player" aria-label="Replay the recording">
+  // v2.5.0: when someone's mic was on (a bar from on to off)
+  const voices = s.room.local ? s.events.map((e, i) => ({ e, i })).filter((x) => x.e.k === "mic" && x.e.on && x.e.dur) : [],
+    pct = (ms) => ((ms / dur) * 100).toFixed(2);
+  return `<section class="ad-card aw-player${voices.length ? " has-voice" : ""}" aria-label="Replay the recording">
     <div class="aw-pbtns">
       <button type="button" class="ad-btn ad-btn-primary ad-btn-sm aw-play" id="aw-play" onclick="awToggle()">${adI("play", 16)}<span>Play</span></button>
       <button type="button" class="ad-ib" onclick="awStep(-1)" aria-label="Go to the previous event" title="Previous">${adI("prev", 17)}</button>
       <button type="button" class="ad-ib" onclick="awStep(1)" aria-label="Go to the next event" title="Next">${adI("next", 17)}</button>
     </div>
     <div class="aw-track">
-      <div class="aw-marks" aria-hidden="true">${marks.map(({ e, i, m }) => `<span class="aw-mk ${m ? "is-rep" : "is-board"}" style="left:${(((e.t - s.start) / dur) * 100).toFixed(2)}%" data-tip-v="${m ? (m.kind === "report" ? "Reported" : "Flagged") : "Whiteboard picture"}" data-tip-l="${adClock(e.t)}${e.k === "msg" ? " · " + adEsc(adFirst(e.by.name)) : ""}" onclick="awSeek(${i})"></span>`).join("")}</div>
+      <div class="aw-marks" aria-hidden="true">${voices.map(({ e, i }) => `<span class="aw-vseg" style="left:${pct(e.t - s.start)}%;width:${Math.max(0.8, +pct(e.dur))}%" data-tip-v="Voice · ${awClock(e.dur)}" data-tip-l="${adClock(e.t)} · ${adEsc(adFirst(e.by.name))}" onclick="awSeek(${i})"></span>`).join("")}${marks.map(({ e, i, m }) => `<span class="aw-mk ${m ? "is-rep" : "is-board"}" style="left:${(((e.t - s.start) / dur) * 100).toFixed(2)}%" data-tip-v="${m ? (m.kind === "report" ? "Reported" : "Flagged") : "Whiteboard picture"}" data-tip-l="${adClock(e.t)}${e.k === "msg" ? " · " + adEsc(adFirst(e.by.name)) : ""}" onclick="awSeek(${i})"></span>`).join("")}</div>
       <input type="range" class="aw-range" id="aw-range" min="0" max="${Math.round(dur / 1000)}" step="1" value="${Math.round(awPlay.t / 1000)}" aria-label="Replay position" oninput="awScrub(this.value)" onkeydown="awRangeKey(event)">
     </div>
     <p class="aw-pos" id="aw-pos"><b id="aw-pos-t">${awClock(awPlay.t)}</b> / ${awClock(dur)}<small id="aw-pos-c">${adClock(s.start + awPlay.t)}</small></p>
     <label class="ad-select aw-speed"><span class="ad-sr">Replay speed</span><select id="aw-speed" onchange="awPlay.speed=+this.value">${[1, 5, 20, 60].map((v) => `<option value="${v}"${awPlay.speed === v ? " selected" : ""}>${v}× speed</option>`).join("")}</select></label>
-    <p class="aw-legend"><span><i class="aw-mk is-rep" aria-hidden="true"></i>Reported or flagged</span><span><i class="aw-mk is-board" aria-hidden="true"></i>Whiteboard picture</span><span class="aw-legend-k">Space plays or pauses · ← → 10 seconds</span></p>
+    <p class="aw-legend"><span><i class="aw-mk is-rep" aria-hidden="true"></i>Reported or flagged</span><span><i class="aw-mk is-board" aria-hidden="true"></i>Whiteboard picture</span>${voices.length ? `<span><i class="aw-vseg-k" aria-hidden="true"></i>Voice (heard at 1× speed)</span>` : ""}<span class="aw-legend-k">Space plays or pauses · ← → 10 seconds</span></p>
   </section>`;
 }
 // draw the moment the replay is at
@@ -730,6 +752,7 @@ function awPaintAt(follow) {
   const sub = document.getElementById("aw-p-sub");
   if (sub) sub.textContent = awPlay.t >= v.dur - 500 && !awPlay.touched ? adPlural(s.people.length, "person", "people") + " came" : `${n} of ${s.people.length} in the room at ${adClock(tAbs)}`;
   if (follow && now >= 0) awScrollTo(now);
+  awVoiceSync(); // v2.5.0: the voice follows the replay at 1×
 }
 // scroll the chat (not the page) so one event shows
 function awScrollTo(i, center) {
@@ -810,6 +833,7 @@ function awPause() {
   clearInterval(awT2);
   awT2 = 0;
   awPlay.on = false;
+  if (awVc.mode === "replay") awVoiceStop();
   awPaintPlay();
 }
 function awPaintPlay() {
@@ -829,6 +853,172 @@ function awToBottom() {
   const p = document.getElementById("aw-newpill");
   if (p) p.hidden = true;
 }
+/* ---------- v2.5.0 update 3: end a live room (everyone in it is moved out and told why) ----------
+   A room in this browser: "ccp.roomsClosed" (the student's page closes it: js/room-life.js). A sample room: kept here.
+   TODO(backend): POST /api/admin/rooms/:id/close { message } */
+function awEndRoom() {
+  const v = awView;
+  if (!v || !v.s.live) return;
+  const room = v.s.room,
+    m = document.getElementById("auth-modal"),
+    back = document.activeElement;
+  m.innerHTML = `<div class="auth-box confirm-card ad-confirm aw-endbox" role="alertdialog" aria-modal="true" aria-labelledby="aw-end-t" aria-describedby="aw-end-p">
+      <h3 id="aw-end-t">End “${adEsc(room.name)}”?</h3><p id="aw-end-p">It closes for everyone: the people in it are moved out and told that the CCP team ended it. The recording stays.</p>
+      <label class="ad-field is-wide" for="aw-end-msg"><span>Message for the people in it <small>(optional)</small></span><textarea id="aw-end-msg" rows="3" maxlength="300" placeholder="e.g. This room was used to share exam answers."></textarea></label>
+      <div class="confirm-row"><button type="button" class="lp-btn ghost" data-cf="0">Cancel</button><button type="button" class="lp-btn ad-cf-danger" data-cf="1">End room</button></div></div>`;
+  m.classList.add("open");
+  const finish = (yes) => {
+    const msg = (document.getElementById("aw-end-msg") || {}).value || "";
+    m.removeEventListener("click", onClick);
+    document.removeEventListener("keydown", onKey, true);
+    m.classList.remove("open");
+    m.innerHTML = "";
+    if (back && back.isConnected) back.focus({ preventScroll: true });
+    if (yes) awEndRoomNow(v.s, msg.trim().slice(0, 300));
+  };
+  const onClick = (e) => {
+    const b = e.target.closest("[data-cf]");
+    if (b) finish(b.dataset.cf === "1");
+    else if (e.target === m) finish(false);
+  };
+  const onKey = (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      finish(false);
+    }
+  };
+  m.addEventListener("click", onClick);
+  document.addEventListener("keydown", onKey, true);
+  document.getElementById("aw-end-msg").focus();
+}
+function awEndRoomNow(s, msg) {
+  const room = s.room,
+    by = { id: authUser.academicId, name: authUser.name },
+    at = Date.now();
+  if (room.local) {
+    const id = String(room.id).replace(/^loc-/, ""),
+      key = /^\d+$/.test(id) ? +id : id;
+    let all = {};
+    try {
+      all = JSON.parse(localStorage.getItem("ccp.roomsClosed") || "{}") || {};
+    } catch (_) {}
+    all[key] = { at, by, msg };
+    try {
+      localStorage.setItem("ccp.roomsClosed", JSON.stringify(all));
+    } catch (_) {}
+    if (window.ccpRec) ccpRec.closed({ id: key, name: room.name, course: room.course }, "admin", by);
+  } else admPatch("ended", room.id, { at, by, msg });
+  awForget();
+  admToast(`Ended “${room.name}”: everyone in it was moved out`, "success");
+  awRedraw();
+}
+
+/* ---------- v2.5.0: voice in a recording ----------
+   The clips come from js/voice.js (recorded in this browser). A clip's own play button plays just that clip (the replay
+   pauses); while the replay plays at 1× speed, the voice plays along with it; faster, it stays quiet.
+   TODO(backend): GET /api/admin/recordings/:sid/voice (clips uploaded by each member's browser). */
+const awVc = { sid: "", map: {}, ready: false, audio: null, clip: "", mode: "" }; // mode: "clip" (one clip) or "replay" (follows the replay)
+function awVoiceFree() {
+  awVoiceStop();
+  Object.values(awVc.map).forEach((c) => URL.revokeObjectURL(c.url));
+  Object.assign(awVc, { sid: "", map: {}, ready: false });
+}
+async function awVoiceLoad(s) {
+  if (!s || !s.room.local || s.live || !window.ccpVoice) return awVoiceFree();
+  if (awVc.sid === s.id) return awVoicePaint();
+  awVoiceFree();
+  awVc.sid = s.id;
+  const map = await ccpVoice.clips(s.id);
+  if (awVc.sid !== s.id) return Object.values(map).forEach((c) => URL.revokeObjectURL(c.url)); // another recording is open now
+  Object.assign(awVc, { map, ready: true });
+  awVoicePaint();
+}
+const awClipLen = (e) => (e.dur != null ? e.dur : awVc.map[e.clip] ? awVc.map[e.clip].secs * 1000 : 0);
+function awVoicePaint() {
+  if (!awVc.ready) return; // (until the clips are loaded, the play buttons stay as drawn)
+  document.querySelectorAll(".aw-vc[data-clip]").forEach((el) => {
+    const c = awVc.map[el.dataset.clip],
+      b = el.querySelector(".aw-vc-b"),
+      t = el.querySelector(".aw-vc-t"),
+      e = awView && awView.s.events.find((x) => x.k === "mic" && x.on && x.clip === el.dataset.clip);
+    el.classList.toggle("is-missing", !c);
+    b.disabled = !c;
+    if (!c) {
+      t.textContent = "Not kept in this browser";
+      return;
+    }
+    t.textContent = awClock(e ? awClipLen(e) : c.secs * 1000);
+    const on = awVc.clip === el.dataset.clip && !!awVc.audio && !awVc.audio.paused;
+    el.classList.toggle("is-playing", on);
+    b.innerHTML = adI(on ? "pause" : "play", 14);
+    b.setAttribute("aria-pressed", String(on));
+  });
+  awVoiceBar();
+}
+function awVoiceBar() {
+  document.querySelectorAll(".aw-vc[data-clip]").forEach((el) => {
+    const mine = el.dataset.clip === awVc.clip && awVc.audio,
+      e = mine && awView && awView.s.events.find((x) => x.k === "mic" && x.on && x.clip === awVc.clip),
+      len = e ? awClipLen(e) / 1000 : 0;
+    el.style.setProperty("--p", mine && len ? Math.min(100, (awVc.audio.currentTime / len) * 100).toFixed(1) + "%" : "0%");
+  });
+}
+function awVoiceStop() {
+  if (awVc.audio) {
+    awVc.audio.pause();
+    awVc.audio.ontimeupdate = awVc.audio.onended = null;
+  }
+  Object.assign(awVc, { audio: null, clip: "", mode: "" });
+  awVoicePaint();
+}
+function awVoicePlay(clip, at, mode) {
+  const c = awVc.map[clip];
+  if (!c) return;
+  if (awVc.clip !== clip || !awVc.audio) {
+    awVoiceStop();
+    const a = new Audio(c.url);
+    a.ontimeupdate = awVoiceBar;
+    a.onended = () => awVc.audio === a && awVoiceStop();
+    Object.assign(awVc, { audio: a, clip });
+  }
+  awVc.mode = mode;
+  if (at != null) {
+    try {
+      awVc.audio.currentTime = at;
+    } catch (_) {}
+  }
+  awVc.audio.play().then(awVoicePaint, awVoicePaint);
+  awVoicePaint();
+}
+// a clip's play button: that clip only (the replay pauses); pressed again, it pauses
+function awVoiceClip(clip) {
+  if (awVc.clip === clip && awVc.audio && !awVc.audio.paused) {
+    awVc.audio.pause();
+    return awVoicePaint();
+  }
+  if (awPlay.on) awPause();
+  awVoicePlay(clip, awVc.clip === clip && awVc.audio ? null : 0, "clip");
+}
+// the replay at 1×: play the voice of that moment
+function awVoiceSync() {
+  const v = awView;
+  if (!v || v.s.live || !v.s.room.local || awVc.sid !== v.s.id) return;
+  const tAbs = v.s.start + awPlay.t,
+    seg = awPlay.on && awPlay.speed === 1 ? v.s.events.find((e) => e.k === "mic" && e.on && awVc.map[e.clip] && tAbs >= e.t && tAbs < e.t + awClipLen(e)) : null;
+  if (!seg) {
+    if (awVc.mode === "replay") awVoiceStop();
+    return;
+  }
+  const off = (tAbs - seg.t) / 1000;
+  if (awVc.clip !== seg.clip || !awVc.audio || awVc.audio.paused) awVoicePlay(seg.clip, off, "replay");
+  else if (Math.abs(awVc.audio.currentTime - off) > 0.8) {
+    try {
+      awVc.audio.currentTime = off;
+    } catch (_) {}
+  }
+}
+
 // a live room: the next messages arrive while you watch
 function awLiveTick() {
   const v = awView;
@@ -876,7 +1066,7 @@ const awEvText = (e) => {
   const n = (e.by && e.by.name) || "Someone";
   if (e.k === "msg") return `${n}: ${e.text}`;
   const [, txt] = AW_EV[e.k] || ["", () => e.k];
-  return `— ${n} ${txt(e)}`;
+  return `— ${n} ${txt(e)}${e.k === "mic" && e.on && e.dur ? ` (voice, ${awClock(e.dur)})` : ""}`;
 };
 // the chat as a text file (for a meeting, or to keep with a report)
 function awExport() {
@@ -1344,7 +1534,8 @@ function awAfter() {
       awPaintPlay();
       if (v.hl >= 0) awScrollTo(v.hl, true);
     }
-  }
+    awVoiceLoad(v.s); // v2.5.0: the voice clips of this recording
+  } else if (awVc.sid) awVoiceFree();
   if (P.area === "quizzes" && P.a) awQuizTick();
 }
 // a student in another tab of this browser is in a room: show what they do

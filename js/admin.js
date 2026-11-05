@@ -3,11 +3,12 @@
    A page of its own, not the student app: its own top bar with the six sections (the bar stays in place while you
    scroll; on phones the sections sit at the bottom), a welcome with the admin's name, and an address for every view,
    so Back / Forward, reloading and copied links all work:
-     #admin                 Overview
+     #admin                 Overview (v2.5.0 update 3: #admin/overview/visitors = Visitors, js/admin-insights.js)
      #admin/users[/ID]      Users (one student's page: #admin/users/123456; the view-as history: #admin/users/view-as)
      #admin/watch[/…]       Watch: rooms (live + recordings), live quizzes, study sets, partners, tutors (js/admin-watch.js)
      #admin/reports[/ID]    Reports
-     #admin/content[/part]  Site content (prices, tutors, faq, rooms, sanad)
+     #admin/content[/part]  Site content (prices, tutors, faq, rooms, sanad; v2.5.0 update 3, js/admin-content.js:
+                            coupons, pages, home, homeRooms, roomsNow, files)
      #admin/inbox[/ID]      Inbox ("Ask us" messages, the questions Sanad couldn't answer)
    Who sees it: accounts whose role is "admin" (the role column in Feras's database). "Student view" shows CCP exactly
    as students see it. Everything runs on sample data in this browser until the backend is live: each TODO(backend)
@@ -171,6 +172,7 @@ const AD_IC = {
   link: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>',
   lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/>', // v2.5.0: voice in study rooms
 };
 const adI = (k, w = 18) =>
   `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${AD_IC[k] || ""}</svg>`;
@@ -275,7 +277,7 @@ const ADM_REASONS = {
   spam: { label: "Spamming people", sev: "medium" },
   other: { label: "Something else", sev: "low" },
 };
-const ADM_TYPES = { set: ["Study set", "sets"], msg: ["Room message", "msg"], res: ["Resource", "file"], profile: ["Profile name", "user"], quiz: ["Live quiz", "quiz"], board: ["Whiteboard picture", "pen"], partner: ["Partner requests", "users"], tutor: ["Tutoring", "star"] };
+const ADM_TYPES = { set: ["Study set", "sets"], msg: ["Room message", "msg"], res: ["Resource", "file"], profile: ["Profile name", "user"], quiz: ["Live quiz", "quiz"], board: ["Whiteboard picture", "pen"], partner: ["Partner requests", "users"], tutor: ["Tutoring", "star"], voice: ["Voice", "mic"] };
 const ADM_SEV = { high: "High", medium: "Medium", low: "Low" };
 const ADM_REPORTS = [
   { id: "r1", type: "set", item: "CS361 final — all answers", where: ["Study Sets", "CS361 Computer Networks"], against: 13, reason: "answers",
@@ -441,9 +443,10 @@ function admParse() {
   const p = decodeURIComponent(location.hash.replace(/^#\/?/, "")).split("/");
   if (p[0] !== "admin") return { tab: "overview", sub: "" };
   const tab = ADM_TABS.some((t) => t.id === p[1]) ? p[1] : "overview";
-  return { tab, sub: tab === "overview" ? "" : p.slice(2).join("/") };
+  // v2.5.0 update 3: Overview has one page of its own, Visitors (#admin/overview/visitors)
+  return { tab, sub: tab === "overview" ? (p[2] === "visitors" ? "visitors" : "") : p.slice(2).join("/") };
 }
-const admHref = (tab, sub) => "#admin" + (tab && tab !== "overview" ? "/" + tab : "") + (sub ? "/" + String(sub).split("/").map(encodeURIComponent).join("/") : "");
+const admHref = (tab, sub) => "#admin" + (tab && (tab !== "overview" || sub) ? "/" + tab : "") + (sub ? "/" + String(sub).split("/").map(encodeURIComponent).join("/") : "");
 const admRoute = () => admHref(admState.tab, admState.sub);
 
 function renderAdmin() {
@@ -519,10 +522,11 @@ function admHeroHTML() {
       c.tutors && [admHref("watch", "tutors"), "star", `<b>${c.tutors}</b> ${c.tutors === 1 ? "tutor" : "tutors"} to check`, "", "", "tutors"],
     ].filter(Boolean);
     const total = c.reports + c.asks + c.sanad + c.tutors;
+    // v2.5.0 update 3: counted like the tiles below (active since midnight; joined in the last 7 days), so the numbers agree
     const us = admUsers().filter((u) => u.role !== "admin"),
-      now = Date.now(),
-      active = us.filter((u) => u.last && now - u.last < AD_D).length,
-      fresh = us.filter((u) => now - u.joined < 7 * AD_D).length,
+      week = admDays(7),
+      active = us.filter((u) => admWasActive(u, week[6])).length,
+      fresh = us.filter((u) => u.joined >= week[0]).length,
       live = CCP_LIVE_ROOMS.reduce((a, r) => a + (+r.count || 0), 0);
     return `<section class="ad-hero" id="ad-hero" aria-labelledby="ad-h1"><div class="ad-hero-in">
       <div class="ad-hero-copy">
@@ -550,7 +554,7 @@ function admHeroHTML() {
       },
       reports: () => (c.reports ? `${adPlural(c.reports, "open report")}${c.high ? `, ${c.high} high` : ""}. Start with the high ones.` : "No open reports. Nice and quiet. 🎉"),
       watch: () => (typeof awHeroSub === "function" ? awHeroSub() : ""),
-      content: () => "What the homepage shows: prices, top tutors, the FAQ, live rooms and Sanad’s extra answers.",
+      content: () => "What CCP shows: the homepage, coupons, and the app (page names, Home, study rooms running now, files).",
       inbox: () => (c.asks + c.sanad ? `${adPlural(c.asks, "message")} to answer · ${adPlural(c.sanad, "question")} Sanad couldn’t answer` : "Inbox zero. Everyone has an answer. 🎉"),
     }[tab];
   return `<section class="ad-hero is-compact" id="ad-hero" aria-labelledby="ad-h1"><div class="ad-hero-in">
@@ -602,6 +606,7 @@ function admPaint(o = {}) {
   if (o.focus) (document.querySelector(o.focus) || document.getElementById("ad-h1"))?.focus({ preventScroll: true });
 }
 function admTitleExtra() {
+  if (admState.tab === "overview" && admState.sub === "visitors") return "Visitors";
   if (admState.tab === "users" && admState.sub === "view-as") return "View-as history";
   if (admState.tab === "users" && admState.sub) return admUser(admState.sub)?.name || "";
   if (admState.tab === "watch" && typeof awTitle === "function") return awTitle();
@@ -905,25 +910,32 @@ function admDays(n) {
   return [...Array(n)].map((_, i) => today.getTime() - (n - 1 - i) * AD_D);
 }
 // how active each student was on a day (sample: from their last visit and a steady pattern)
-const admWasActive = (u, dayStart) => !!u.last && (u.last >= dayStart || (dayStart < u.last && admRnd(Number(String(u.academicId).slice(-5)) + dayStart / AD_D) < 0.42));
+// v2.5.0 update 3: fixed: everyone whose last visit came later counted as active on every day before it (the pattern
+// never applied), and students counted as active before they joined
+const admWasActive = (u, dayStart) => !!u.last && u.joined < dayStart + AD_D && ((u.last >= dayStart && u.last < dayStart + AD_D) || (dayStart < u.last && admRnd(Number(String(u.academicId).slice(-5)) + dayStart / AD_D) < 0.42));
 function admSpark(vals, label) {
   const w = 112, h = 34, max = Math.max(...vals, 1), min = Math.min(...vals, 0), sx = (i) => 4 + (i * (w - 8)) / (vals.length - 1), sy = (v) => h - 5 - ((v - min) / (max - min || 1)) * (h - 10);
   const pts = vals.map((v, i) => `${sx(i).toFixed(1)},${sy(v).toFixed(1)}`).join(" ");
   const L = vals.length - 1;
   return `<svg class="ad-spark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${adEsc(label)}"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/><circle class="ad-spark-now" cx="${sx(L).toFixed(1)}" cy="${sy(vals[L]).toFixed(1)}" r="3.5"/></svg>`;
 }
-function admKpi({ label, value, delta, vs, spark, sparkLabel, note, go }) {
-  const d = delta == null ? "" : `<span class="ad-delta ${delta > 0 ? "is-up" : delta < 0 ? "is-down" : "is-flat"}">${adI(delta > 0 ? "up" : delta < 0 ? "down" : "dot", 14)}<b>${delta > 0 ? "+" : delta < 0 ? "−" : ""}${Math.abs(delta)}</b> ${vs}</span>`;
+// v2.5.0 update 3: each tile says what it counts (def), what its line shows (the last 14 days, the dot = today),
+// and the change in words ("4 fewer than yesterday") instead of a bare "−4"
+function admKpi({ label, def, value, delta, more, less, same, spark, sparkLabel, sparkTip, note, go }) {
+  const words = delta == null ? "" : (delta > 0 ? more : delta < 0 ? less : same).replace("#", `<b>${Math.abs(delta)}</b>`);
+  const d = delta == null ? "" : `<span class="ad-delta ${delta > 0 ? "is-up" : delta < 0 ? "is-down" : "is-flat"}">${adI(delta > 0 ? "up" : delta < 0 ? "down" : "dot", 14)}<span>${words}</span></span>`;
   const tag = go ? "a" : "div";
+  const line = spark ? `<span class="ad-kpi-sp" tabindex="0" data-tip-v="${adEsc(sparkTip || "")}" data-tip-l="Last 14 days">${admSpark(spark, sparkLabel)}<small>last 14 days</small></span>` : "";
   return `<${tag} class="ad-kpi"${go ? ` href="${admHref(go)}" data-ad-go="${go}"` : ""}>
     <span class="ad-kpi-l">${label}</span>
-    <span class="ad-kpi-m"><span class="ad-kpi-v">${value}</span>${spark ? admSpark(spark, sparkLabel) : ""}</span>
+    ${def ? `<span class="ad-kpi-def">${def}</span>` : ""}
+    <span class="ad-kpi-m"><span class="ad-kpi-v">${value}</span>${line}</span>
     <span class="ad-kpi-f">${d || `<span class="ad-delta is-note">${note || ""}</span>`}</span>
   </${tag}>`;
 }
 function admOverviewHTML() {
+  if (typeof aiOvNav === "function" && admState.sub === "visitors") return aiVisitorsHTML(); // v2.5.0 update 3: js/admin-insights.js
   const us = admUsers(),
-    now = Date.now(),
     students = us.filter((u) => u.role !== "admin"),
     days = admDays(14),
     c = admCounts(),
@@ -931,8 +943,7 @@ function admOverviewHTML() {
   const joinedOn = (t) => students.filter((u) => u.joined >= t && u.joined < t + AD_D).length;
   const signups = days.map(joinedOn),
     total = days.map((t) => students.filter((u) => u.joined < t + AD_D).length),
-    activeD = days.map((t) => students.filter((u) => admWasActive(u, t)).length);
-  activeD[13] = students.filter((u) => u.last && now - u.last < AD_D).length; // today = the tile
+    activeD = days.map((t) => students.filter((u) => admWasActive(u, t)).length); // v2.5.0 update 3: today = since midnight (was: the last 24 hours), the same as the Activity chart
   const week = signups.slice(7).reduce((a, b) => a + b, 0),
     weekBefore = signups.slice(0, 7).reduce((a, b) => a + b, 0),
     sets = students.reduce((a, u) => a + u.stats.sets, 0),
@@ -940,12 +951,12 @@ function admOverviewHTML() {
     hosted = students.reduce((a, u) => a + u.stats.hosted, 0),
     live = CCP_LIVE_ROOMS.reduce((a, r) => a + (+r.count || 0), 0);
   const kpis = [
-    admKpi({ label: "Students", value: students.length, delta: week, vs: "this week", spark: total, sparkLabel: `Students, last 14 days: from ${total[0]} to ${total[13]}`, go: "users" }),
-    admKpi({ label: "Active today", value: activeD[13], delta: activeD[13] - activeD[12], vs: "vs yesterday", spark: activeD, sparkLabel: `Active students per day, last 14 days: ${activeD.join(", ")}` }),
-    admKpi({ label: "New this week", value: week, delta: week - weekBefore, vs: "vs last week", spark: signups, sparkLabel: `Sign-ups per day, last 14 days: ${signups.join(", ")}` }),
-    admKpi({ label: "Study sets", value: sets, delta: setsWeek, vs: "this week" }),
-    admKpi({ label: "Live quizzes hosted", value: hosted, note: "since the term started" }),
-    admKpi({ label: "Rooms live now", value: CCP_LIVE_ROOMS.length, note: `${live} studying in them` }),
+    admKpi({ label: "Students", def: "Everyone with a student account", value: students.length, delta: week, more: "# joined this week", less: "# joined this week", same: "Nobody joined this week", spark: total, sparkLabel: `Students, last 14 days: from ${total[0]} to ${total[13]}`, sparkTip: `${total[0]} → ${total[13]} students`, go: "users" }),
+    admKpi({ label: "Active today", def: "Students who used CCP today", value: activeD[13], delta: activeD[13] - activeD[12], more: "# more than yesterday", less: "# fewer than yesterday", same: "Same as yesterday", spark: activeD, sparkLabel: `Active students per day, last 14 days: ${activeD.join(", ")}`, sparkTip: `Most in a day: ${Math.max(...activeD)} · today: ${activeD[13]}` }),
+    admKpi({ label: "New students", def: "Joined in the last 7 days", value: week, delta: week - weekBefore, more: "# more than the week before", less: "# fewer than the week before", same: "Same as the week before", spark: signups, sparkLabel: `Sign-ups per day, last 14 days: ${signups.join(", ")}`, sparkTip: `${signups.reduce((a, b) => a + b, 0)} sign-ups in 14 days` }),
+    admKpi({ label: "Study sets", def: "Made by students, all time", value: sets, delta: setsWeek, more: "# made this week", less: "# made this week", same: "None made this week" }),
+    admKpi({ label: "Live quizzes", def: "Hosted by students this term", value: hosted, note: "Since the term started" }),
+    admKpi({ label: "Rooms open now", def: "Study rooms happening right now", value: CCP_LIVE_ROOMS.length, note: `${adPlural(live, "student")} in them` }),
   ];
   // needs attention
   const todo = [
@@ -963,25 +974,7 @@ function admOverviewHTML() {
         .map(([ic, tone, t, s, tab, f, btn, sub]) => `<li><a class="ad-todo-a" href="${admHref(tab, sub)}" data-ad-go="${tab}"${sub ? ` data-ad-sub="${adEsc(sub)}"` : ""}${f ? ` data-ad-f="${f}"` : ""}><span class="ad-todo-ic ad-tone-${tone}">${adI(ic, 18)}</span><span class="ad-todo-t"><b>${t}</b><small>${adEsc(s)}</small></span><span class="ad-todo-go"><span>${btn}</span>${adI("right", 15)}</span></a></li>`)
         .join("")}</ul>`
     : adEmpty("check", "All clear", "Nothing needs you right now.");
-  // sign-ups chart (one series: no legend; the busiest day is labelled; every bar has a tooltip; a table view)
-  const max = Math.max(...signups, 1),
-    top = Math.max(2, Math.ceil(max / 2) * 2),
-    best = signups.indexOf(max);
-  const dname = (t) => {
-    const d = new Date(t);
-    return `${AD_DAY[d.getDay()].slice(0, 3)} ${d.getDate()} ${AD_MON[d.getMonth()]}`;
-  };
-  const chart = `<div class="ad-chart" role="group" aria-label="Sign-ups per day, last 14 days. Busiest: ${dname(days[best])}, ${max}.">
-      <div class="ad-chart-y" aria-hidden="true">${[top, top / 2, 0].map((v) => `<span>${v}</span>`).join("")}</div>
-      <div class="ad-chart-plot">
-        <div class="ad-chart-grid" aria-hidden="true"><i></i><i></i><i></i></div>
-        <div class="ad-chart-bars">${signups
-          .map((n, i) => `<span class="ad-col${i === 13 ? " is-today" : ""}" tabindex="${i === 13 ? 0 : -1}" role="img" aria-label="${dname(days[i])}: ${adPlural(n, "sign-up")}" data-tip-v="${adPlural(n, "sign-up")}" data-tip-l="${dname(days[i])}${i === 13 ? " (today)" : ""}"><i style="height:${(n / top) * 100}%"></i>${i === best && n ? `<b class="ad-col-v" style="bottom:${(n / top) * 100}%">${n}</b>` : ""}</span>`)
-          .join("")}</div>
-        <div class="ad-chart-x" aria-hidden="true">${days.map((t, i) => `<span>${i % 2 === 1 || i === 13 ? (i === 13 ? "Today" : new Date(t).getDate() + " " + AD_MON[new Date(t).getMonth()]) : ""}</span>`).join("")}</div>
-      </div>
-    </div>
-    <table class="ad-table ad-chart-table" id="ad-signups-table" hidden><caption class="ad-sr">Sign-ups per day</caption><thead><tr><th scope="col">Day</th><th scope="col">Sign-ups</th></tr></thead><tbody>${days.map((t, i) => `<tr><td>${dname(t)}</td><td>${signups[i]}</td></tr>`).join("")}</tbody></table>`;
+  // v2.5.0 update 3: the sign-ups chart became "Activity" (8 kinds of numbers, 7 days to 1 year): js/admin-insights.js
   // courses (one hue, most active first, the number at the end of each bar)
   const codes = COURSES.map((x) => x.split(" ")[0]),
     byCourse = codes.map((code) => ({ code, name: COURSES.find((x) => x.startsWith(code)).slice(code.length + 1), n: students.filter((u) => u.courses.includes(code) && u.status === "active").length })).sort((a, b) => b.n - a.n),
@@ -999,11 +992,10 @@ function admOverviewHTML() {
   const sanadOpen = ib.sanad.filter((q) => !q.done),
     off = ib.away.filter((q) => q.kind === "off-topic").reduce((a, q) => a + q.count, 0),
     bad = ib.away.filter((q) => q.kind === "blocked").reduce((a, q) => a + q.count, 0);
-  return `<div class="ad-kpis">${kpis.join("")}</div>
+  return `${typeof aiOvNav === "function" ? aiOvNav() : ""}<div class="ad-kpis">${kpis.join("")}</div>
     <div class="ad-grid ad-grid-ov1">
       <section class="ad-card" aria-labelledby="ad-ov-todo"><header class="ad-card-hd"><h2 id="ad-ov-todo">${adI("alert", 18)}Needs your attention</h2></header>${todoHTML}</section>
-      <section class="ad-card ad-card-chart" aria-labelledby="ad-ov-chart"><header class="ad-card-hd"><div><h2 id="ad-ov-chart">${adI("chart", 18)}Sign-ups, last 14 days</h2><p>${adPlural(week, "new student")} this week · ${adPlural(weekBefore, "student")} the week before</p></div>
-        <button type="button" class="ad-btn ad-btn-ghost ad-btn-sm" aria-pressed="false" aria-controls="ad-signups-table" onclick="admTableView(this)">${adI("table", 16)}<span>Table</span></button></header>${chart}</section>
+      <section class="ad-card ad-card-chart" id="ai-card" aria-labelledby="ad-ov-chart">${aiCardHTML()}</section>
     </div>
     <div class="ad-grid ad-grid-ov2">
       <section class="ad-card" aria-labelledby="ad-ov-courses"><header class="ad-card-hd"><div><h2 id="ad-ov-courses">${adI("sets", 18)}Students per course</h2><p>Active accounts taking each course</p></div></header>${courses}</section>
@@ -1513,28 +1505,38 @@ const admIsOpen = (id, i) => !!(admOpen[id] && admOpen[id].has(i));
 const admSec = (id) => ADM_SECS.find((s) => s.id === id) || ADM_SECS[0];
 const admClone = (v) => JSON.parse(JSON.stringify(v));
 function admSaved(id) {
+  const s = admSec(id);
+  if (s.saved) return admClone(s.saved()); // v2.5.0 update 3: a part that saves a whole object (Privacy, Terms)
   if (id === "prices") {
     const p = ccpSite("plans", CCP_PLANS);
     return { proFull: +p.proFull, proOffer: +p.proOffer };
   }
-  return admClone(admSec(id).data() || []);
+  return admClone(s.data() || []);
 }
 const admWork = (id) => admDraft[id] || (admDraft[id] = admSaved(id));
 const admDirty = (id) => !!admDraft[id] && JSON.stringify(admDraft[id]) !== JSON.stringify(admSaved(id));
 const admAnyDirty = () => ADM_SECS.some((s) => admDirty(s.id));
 const admEdited = (id) => ccpSiteHas(id === "prices" ? "plans" : admSec(id).key);
+// v2.5.0 update 3: the parts come in groups (Homepage; Selling; The app: js/admin-content.js), and a part can count itself
+const admCount = (s) => (s.count ? s.count() : s.id === "prices" ? `${CCP_PLANS.currency} ${admWork("prices").proOffer}` : adPlural(admWork(s.id).length, s.one));
 function admContentHTML() {
-  const cur = admSec(admState.sub).id;
-  const count = (s) => (s.id === "prices" ? `${CCP_PLANS.currency} ${admWork("prices").proOffer}` : adPlural(admWork(s.id).length, s.one));
+  const cur = admSec(admState.sub).id,
+    groups = [...new Set(ADM_SECS.map((s) => s.group || "Homepage"))];
   return `<div class="ad-content">
-    <nav class="ad-cnav" aria-label="Parts of the homepage">
-      <p class="ad-cnav-t">Homepage parts</p>
-      <ul>${ADM_SECS.map(
-        (s) => `<li><a href="${admHref("content", s.id)}" data-ad-go="content" data-ad-sub="${s.id}" data-ad-focus="#ad-csec-h"${s.id === cur ? ' aria-current="page"' : ""}>
-          <span class="ad-cnav-ic">${adI(s.ic, 18)}</span><span class="ad-cnav-l"><b>${s.label}</b><small>${count(s)}</small></span>
+    <nav class="ad-cnav" aria-label="Parts of CCP you can change">
+      ${groups
+        .map(
+          (g) => `<p class="ad-cnav-t">${adEsc(g)}</p>
+      <ul>${ADM_SECS.filter((s) => (s.group || "Homepage") === g)
+        .map(
+          (s) => `<li><a href="${admHref("content", s.id)}" data-ad-go="content" data-ad-sub="${s.id}" data-ad-focus="#ad-csec-h"${s.id === cur ? ' aria-current="page"' : ""}>
+          <span class="ad-cnav-ic">${adI(s.ic, 18)}</span><span class="ad-cnav-l"><b>${s.label}</b><small>${admCount(s)}</small></span>
           ${admDirty(s.id) ? `<span class="ad-dot-unsaved" title="Unsaved changes">Unsaved</span>` : admEdited(s.id) ? `<span class="ad-dot-edited" title="Changed from the original">Edited</span>` : ""}</a></li>`,
-      ).join("")}</ul>
-      <p class="ad-cnav-note">${adI("info", 15)}Changes show on the homepage as soon as you save them.</p><!-- TODO(backend): saved on the server, for everyone (now: this browser) -->
+        )
+        .join("")}</ul>`,
+        )
+        .join("")}
+      <p class="ad-cnav-note">${adI("info", 15)}Saved changes show on CCP straight away; prices and page names after CCP is reloaded.</p><!-- TODO(backend): saved on the server, for everyone (now: this browser) -->
     </nav>
     <section class="ad-csec" id="ad-csec" aria-labelledby="ad-csec-h">${admSecHTML(cur)}</section>
   </div>`;
@@ -1542,10 +1544,11 @@ function admContentHTML() {
 function admSecHTML(id) {
   const s = admSec(id),
     edited = admEdited(id);
+  if (s.render) return s.render(); // v2.5.0 update 3: a part with its own page (Coupons, Study rooms now, Files)
   const head = `<header class="ad-csec-hd">
       <div><h2 id="ad-csec-h" tabindex="-1">${adI(s.ic, 22)}${s.label}</h2><p>${s.desc}</p></div>
       <div class="ad-csec-acts">${edited ? `<span class="ad-chip ad-chip-brand">${adI("layout", 13)}Edited</span>` : `<span class="ad-chip">Original</span>`}
-        <button type="button" class="ad-btn ad-btn-ghost ad-btn-sm" onclick="admRestore('${id}')"${edited || admDirty(id) ? "" : " disabled"}>${adI("undo", 16)}Restore the original</button></div>
+        <button type="button" class="ad-btn ad-btn-ghost ad-btn-sm ad-restore" onclick="admRestore('${id}')"${edited || admDirty(id) ? "" : " disabled"}>${adI("undo", 16)}Restore the original</button></div>
     </header>`;
   const allOpen = id !== "prices" && admWork(id).length && admWork(id).every((_, i) => admIsOpen(id, i));
   if (id === "prices") return head + admPricesHTML();
@@ -1556,9 +1559,9 @@ function admSecHTML(id) {
         ${id === "sanad" ? admSanadTester() : ""}
         ${rows.length ? `<p class="ad-editor-bar"><span>${adPlural(rows.length, s.one)} · click one to edit it</span><button type="button" class="ad-linkbtn" onclick="admOpenAll('${id}',${!allOpen})">${allOpen ? "Fold them all" : "Unfold them all"}</button></p>` : ""}
         ${rows.length ? rows.map((x, i) => admItemHTML(s, x, i, rows.length)).join("") : adEmpty(s.ic, `No ${s.one}s yet`, id === "sanad" ? "Add one, or teach Sanad from Inbox → Sanad couldn’t answer." : "")}
-        <button type="button" class="ad-add" onclick="admAddItem('${id}')">${adI("plus", 18)}Add a ${s.one}</button>
+        ${s.fixed ? "" : `<button type="button" class="ad-add" onclick="admAddItem('${id}')">${adI("plus", 18)}Add a ${s.one}</button>`}
       </div>
-      <aside class="ad-preview" aria-label="Preview"><p class="ad-preview-t">${adI("eye", 16)}Preview <span>how it looks on the homepage</span></p><div class="ad-preview-body" id="ad-preview">${admPreviewHTML(id)}</div></aside>
+      <aside class="ad-preview" aria-label="Preview"><p class="ad-preview-t">${adI("eye", 16)}Preview <span>${s.where || "how it looks on the homepage"}</span></p><div class="ad-preview-body" id="ad-preview">${admPreviewHTML(id)}</div></aside>
     </div>`;
 }
 function admItemHTML(s, x, i, n) {
@@ -1569,10 +1572,11 @@ function admItemHTML(s, x, i, n) {
     let input;
     if (type === "area") input = `<textarea ${base} rows="3" placeholder="${adEsc(ph || "")}">${adEsc(v)}</textarea>`;
     else if (type === "course") input = `<select ${base}>${COURSES.map((c) => c.split(" ")[0]).map((c) => `<option${c === v ? " selected" : ""}>${c}</option>`).join("")}</select>`;
+    else if (type === "yesno") input = `<select ${base}><option value="yes"${v ? " selected" : ""}>Yes</option><option value="no"${v ? "" : " selected"}>No</option></select>`; // v2.5.0 update 3
     else if (type === "color")
       return `<fieldset class="ad-field ad-field-color is-wide"><legend>${label}</legend><div class="ad-swatches">${ADM_COLORS.map((c) => `<label class="ad-sw" style="--sw:${c}"><input type="radio" name="${fid}" ${base} value="${c}"${c === v ? " checked" : ""}><span class="ad-sr">${c}</span></label>`).join("")}</div></fieldset>`;
     else input = `<input ${base} ${type === "int" ? 'type="number" min="0" step="1" inputmode="numeric"' : type === "rating" ? 'type="number" min="0" max="5" step="0.1" inputmode="decimal"' : 'type="text"'} value="${adEsc(type === "list" ? (v || []).join(", ") : v)}" placeholder="${adEsc(ph || "")}">`;
-    return `<label class="ad-field${type === "area" || type === "list" || (s.id === "faq" && k === "q") || (s.id === "sanad" && k === "k") ? " is-wide" : ""}" for="${fid}"><span>${label}</span>${input}<em class="ad-err" id="${fid}-err" hidden></em></label>`;
+    return `<label class="ad-field${type === "area" || type === "list" || (s.id === "faq" && k === "q") || (s.id === "sanad" && k === "k") || (s.wide || []).includes(k) ? " is-wide" : ""}" for="${fid}"><span>${label}</span>${input}<em class="ad-err" id="${fid}-err" hidden></em></label>`;
   });
   const open = admIsOpen(s.id, i);
   return `<article class="ad-item${open ? " is-open" : ""}" data-sec="${s.id}" data-i="${i}" aria-labelledby="ad-it-${s.id}-${i}">
@@ -1580,11 +1584,11 @@ function admItemHTML(s, x, i, n) {
       <button type="button" class="ad-item-tg" aria-expanded="${open}" aria-controls="ad-itf-${s.id}-${i}" onclick="admToggleItem('${s.id}',${i})">
         <span class="ad-item-n">${i + 1}</span><span class="ad-item-tt"><b id="ad-it-${s.id}-${i}">${adEsc(s.title(x))}</b><small>${adEsc(s.sum(x))}</small></span><span class="ad-item-chev">${adI("down", 18)}</span>
       </button>
-      <span class="ad-item-tools">
+      ${s.fixed ? "" : `<span class="ad-item-tools">
         <button type="button" class="ad-ib" onclick="admMoveItem('${s.id}',${i},-1)" aria-label="Move ${adEsc(s.title(x))} up"${i ? "" : " disabled"}>${adI("up", 17)}</button>
         <button type="button" class="ad-ib" onclick="admMoveItem('${s.id}',${i},1)" aria-label="Move ${adEsc(s.title(x))} down"${i < n - 1 ? "" : " disabled"}>${adI("down", 17)}</button>
         <button type="button" class="ad-ib ad-ib-bad" onclick="admRemoveItem('${s.id}',${i})" aria-label="Remove ${adEsc(s.title(x))}">${adI("trash", 17)}</button>
-      </span></header>
+      </span>`}</header>
     <div class="ad-fields" id="ad-itf-${s.id}-${i}"${open ? "" : " hidden"}>${f.join("")}</div>
   </article>`;
 }
@@ -1605,6 +1609,7 @@ function admPricesHTML() {
 }
 function admPreviewHTML(id) {
   const rows = admWork(id);
+  if (admSec(id).preview) return admSec(id).preview(rows); // v2.5.0 update 3: js/admin-content.js
   if (id === "prices") {
     const p = rows,
       ok = p.proFull > 0 && p.proOffer >= 0 && p.proOffer <= p.proFull,
@@ -1665,7 +1670,7 @@ document.addEventListener("input", (e) => {
   const sec = el.dataset.sec,
     k = el.dataset.k,
     type = el.dataset.type,
-    v = type === "int" || type === "rating" || type === "money" ? (el.value === "" ? "" : +el.value) : type === "list" ? el.value.split(",").map((x) => x.trim()).filter(Boolean) : el.value;
+    v = type === "int" || type === "rating" || type === "money" ? (el.value === "" ? "" : +el.value) : type === "list" ? el.value.split(",").map((x) => x.trim()).filter(Boolean) : type === "yesno" ? el.value === "yes" : el.value;
   if (sec === "prices") admWork("prices")[k] = v;
   else {
     admWork(sec)[+el.dataset.i][k] = v;
@@ -1705,9 +1710,9 @@ function admPaintCnav() {
     if (d) a.insertAdjacentHTML("beforeend", d);
     const s = admSec(id),
       small = a.querySelector(".ad-cnav-l small");
-    if (small) small.textContent = id === "prices" ? `${CCP_PLANS.currency} ${admWork("prices").proOffer}` : adPlural(admWork(id).length, s.one);
+    if (small) small.textContent = admCount(s);
   });
-  const r = document.querySelector(".ad-csec-acts .ad-btn");
+  const r = document.querySelector(".ad-csec-acts .ad-restore"); // v2.5.0 update 3: only "Restore the original" (other parts have other buttons there)
   if (r) r.disabled = !(admEdited(admSec(admState.sub).id) || admDirty(admSec(admState.sub).id));
 }
 function admSaveBar() {
@@ -1772,16 +1777,17 @@ function admValidate(id) {
   return !bad.length;
 }
 function admSave(id) {
-  if (!admValidate(id)) return;
-  const s = admSec(id),
-    v = admClone(admWork(id));
+  const s = admSec(id);
+  if (s.validate ? !s.validate(id) : !admValidate(id)) return; // v2.5.0 update 3: a part can check itself (Privacy, Terms)
+  const v = admClone(admWork(id));
   if (id === "prices") {
     ccpSiteSet("plans", { currency: CCP_PLANS.currency, proFull: +v.proFull, proOffer: +v.proOffer });
     admToast("Prices saved: the homepage shows them the next time CCP loads", "success");
   } else {
     ccpSiteSet(s.key, v);
-    if (id !== "sanad") s.data().splice(0, s.data().length, ...admClone(v)); // the homepage and Home use it right away
-    admToast(`${s.label} saved: ${id === "sanad" ? "Sanad uses them now" : "the homepage shows it now"}`, "success");
+    if (s.apply) s.apply(admClone(v)); // v2.5.0 update 3: a part that puts its changes in place itself
+    else if (id !== "sanad") s.data().splice(0, s.data().length, ...admClone(v)); // the homepage and Home use it right away
+    admToast(`${s.label} saved: ${s.savedText || (id === "sanad" ? "Sanad uses them now" : "the homepage shows it now")}`, "success");
   }
   delete admDraft[id];
   admRefresh("#ad-csec-h");
@@ -1796,8 +1802,9 @@ async function admRestore(id) {
   if (!(await admConfirm({ title: `Restore the original ${s.label.toLowerCase()}?`, text: "Your changes to this part are replaced with what CCP had at the start.", ok: "Restore" }))) return;
   const key = id === "prices" ? "plans" : s.key;
   ccpSiteSet(key, undefined);
-  const orig = typeof CCP_SITE_DEFAULTS === "object" ? CCP_SITE_DEFAULTS[key] : undefined;
-  if (orig && id !== "prices" && id !== "sanad") s.data().splice(0, s.data().length, ...admClone(orig));
+  const orig = s.orig ? s.orig() : typeof CCP_SITE_DEFAULTS === "object" ? CCP_SITE_DEFAULTS[key] : undefined;
+  if (orig && s.apply) s.apply(admClone(orig));
+  else if (orig && id !== "prices" && id !== "sanad") s.data().splice(0, s.data().length, ...admClone(orig));
   delete admDraft[id];
   admToast(id === "prices" ? "Original prices restored (they show the next time CCP loads)" : `Original ${s.label.toLowerCase()} restored`, "success");
   admRefresh("#ad-csec-h");
@@ -2073,19 +2080,20 @@ function admCopy(text) {
 }
 
 /* ---------- after each draw ---------- */
+// the chart's columns: ← → move between days (one Tab stop). v2.5.0 update 3: a function, so a redrawn chart gets it too
+function admChartKeys(bars) {
+  bars.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    const cols = [...bars.querySelectorAll(".ad-col")],
+      i = cols.indexOf(document.activeElement),
+      n = cols[Math.max(0, Math.min(cols.length - 1, i + (e.key === "ArrowRight" ? 1 : -1)))];
+    e.preventDefault();
+    cols.forEach((c) => (c.tabIndex = c === n ? 0 : -1));
+    n.focus();
+  });
+}
 function admAfterView() {
-  // the chart's columns: ← → move between days (one Tab stop)
-  document.querySelectorAll("#ad-view .ad-chart-bars").forEach((bars) =>
-    bars.addEventListener("keydown", (e) => {
-      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-      const cols = [...bars.querySelectorAll(".ad-col")],
-        i = cols.indexOf(document.activeElement),
-        n = cols[Math.max(0, Math.min(cols.length - 1, i + (e.key === "ArrowRight" ? 1 : -1)))];
-      e.preventDefault();
-      cols.forEach((c) => (c.tabIndex = c === n ? 0 : -1));
-      n.focus();
-    }),
-  );
+  document.querySelectorAll("#ad-view .ad-chart-bars").forEach(admChartKeys);
   if (typeof paintThemeBtns === "function") paintThemeBtns();
   if (typeof ccpPaintQuick === "function") ccpPaintQuick();
   if (typeof awAfter === "function") awAfter(); // Watch: the live feed, the replay, the live quiz

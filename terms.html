@@ -13,6 +13,9 @@
 <link rel="stylesheet" href="css/legal.css">
 <link rel="stylesheet" href="css/settings.css">
 <script src="js/settings.js"></script>
+<script src="js/analytics.js"></script>
+<!-- v2.5.0 update 3: the text is data now (js/legal-content.js), so the CCP team can edit it in Admin → Site content -->
+<script src="js/legal-content.js"></script>
 </head>
 <body>
 <header class="lg-top"><div class="lg-top-in">
@@ -22,104 +25,7 @@
 </div></header>
 
 <main class="lg-main" id="main">
-  <h1>Terms of Use</h1>
-  <p class="lg-date">Last updated: <time datetime="2026-10-31">31 October 2026</time></p>
-  <p class="lg-lead">These are the rules for using CCP, the Colleague Collaboration Platform: a study platform for Yanbu Industrial College students, made by YIC students. By logging in or creating an account, you agree to these terms and to our <a href="privacy.html">Privacy Policy</a>.</p>
-
-  <aside class="lg-sum" aria-labelledby="sum-h">
-    <h2 id="sum-h">In short</h2>
-    <ul>
-      <li>CCP is for YIC students. Use your own account and keep your password to yourself.</li>
-      <li>Be kind, share your own work, and never cheat.</li>
-      <li>Study rooms are recorded, and the CCP team can check what happens on CCP to keep it safe.</li>
-      <li>Breaking the rules can get your posts removed, or your account suspended for a time or blocked.</li>
-    </ul>
-  </aside>
-
-  <nav class="lg-toc" aria-labelledby="toc-h">
-    <h2 id="toc-h">On this page</h2>
-    <ol>
-      <li><a href="#who">Who can use CCP</a></li>
-      <li><a href="#rules">Community rules</a></li>
-      <li><a href="#recorded">Study rooms are recorded</a></li>
-      <li><a href="#tutors">Tutors</a></li>
-      <li><a href="#broken">If the rules are broken</a></li>
-      <li><a href="#yours">What you share</a></li>
-      <li><a href="#prices">Prices</a></li>
-      <li><a href="#changes">Changes to these terms</a></li>
-      <li><a href="#questions">Questions</a></li>
-    </ol>
-  </nav>
-
-  <section id="who" aria-labelledby="who-h">
-    <h2 id="who-h">1. Who can use CCP</h2>
-    <ul>
-      <li>CCP is for students of Yanbu Industrial College. You join with your academic ID, and we confirm it with a 6-digit code sent to your college email.</li>
-      <li>Use only your own account and don’t share your password. You are responsible for what happens on your account.</li>
-      <li>Your real name comes from your college record. Your display name (username) is what classmates see.</li>
-    </ul>
-  </section>
-
-  <section id="rules" aria-labelledby="rules-h">
-    <h2 id="rules-h">2. Community rules</h2>
-    <ul>
-      <li>Share your own notes and study sets, or ones you have permission to share.</li>
-      <li>Help each other and be kind: no insults, harassment or threats, and don’t push people out of study rooms.</li>
-      <li>No cheating: don’t share exam answers, real exam questions or assignment solutions to copy. Tutors explain; they don’t hand out answers.</li>
-      <li>No spam or advertising, and no harmful or misleading links.</li>
-      <li>Use a display name that isn’t offensive or misleading.</li>
-      <li>If you see something that breaks these rules, tell the CCP team with the Ask us form on the homepage.</li>
-    </ul>
-  </section>
-
-  <section id="recorded" aria-labelledby="recorded-h">
-    <h2 id="recorded-h">3. Study rooms are recorded</h2>
-    <ul>
-      <li>Study rooms are recorded (the chat, pictures of the whiteboard and who joined), and the CCP team may review them, for example after a report.</li>
-      <li>To keep CCP safe, the CCP team can also look at live quizzes, study sets (private ones too) and partner requests.</li>
-      <li>The <a href="privacy.html#recordings">Privacy Policy</a> says what is kept, who can see it and for how long.</li>
-    </ul>
-  </section>
-
-  <section id="tutors" aria-labelledby="tutors-h">
-    <h2 id="tutors-h">4. Tutors</h2>
-    <ul>
-      <li>Tutors are students with the tutor badge who help other students 1-to-1. They should start on time, explain instead of giving answers, and treat students with respect.</li>
-      <li>Students can rate a session. The CCP team checks ratings and sessions, and can remove the tutor badge.</li>
-    </ul>
-  </section>
-
-  <section id="broken" aria-labelledby="broken-h">
-    <h2 id="broken-h">5. If the rules are broken</h2>
-    <ul>
-      <li>The CCP team can hide or delete what breaks the rules, send a warning, remove a tutor badge, suspend an account for a time (1 day to 1 month), or block it. A suspended or blocked account can’t log in; a suspension ends by itself.</li>
-      <li>The team may send you a message saying why. You see it when you try to log in, and it goes to your college email.</li>
-      <li>Serious cases, like cheating in an exam, may be passed to the college.</li>
-    </ul>
-  </section>
-
-  <section id="yours" aria-labelledby="yours-h">
-    <h2 id="yours-h">6. What you share</h2>
-    <ul>
-      <li>What you make on CCP stays yours. When you share it (in a study room, or as a public study set or resource), you let other CCP students see and use it on CCP.</li>
-      <li>Don’t share anything you don’t have the right to share.</li>
-    </ul>
-  </section>
-
-  <section id="prices" aria-labelledby="prices-h">
-    <h2 id="prices-h">7. Prices</h2>
-    <p>CCP’s Free plan stays free. CCP Pro’s price is shown in the Pricing section of the homepage.</p>
-  </section>
-
-  <section id="changes" aria-labelledby="changes-h">
-    <h2 id="changes-h">8. Changes to these terms</h2>
-    <p>We may update these terms. The date at the top shows when they last changed. Using CCP after a change means you accept it.</p>
-  </section>
-
-  <section id="questions" aria-labelledby="questions-h">
-    <h2 id="questions-h">9. Questions</h2>
-    <p>Use the Ask us form at the bottom of the <a href="index.html">homepage</a>. The CCP team replies by email.</p>
-  </section>
+  <div id="lg-body" data-legal="terms"></div>
 </main>
 
 <footer class="lg-foot"><div class="lg-foot-in">

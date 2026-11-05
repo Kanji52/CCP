@@ -50,8 +50,8 @@ const COURSES=['CS360 Programming Languages','CS361 Computer Networks','CS378 We
 function initials(n){ return n.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase(); }
 function pcolor(n){ const c=['#4f46e5','#0f9d94','#e0982a','#7c3aed','#e0448a','#fb6a4a','#2563eb']; let h=0; for(const ch of n)h=ch.charCodeAt(0)+((h<<5)-h); return c[Math.abs(h)%c.length]; }
 function courseColor(code){ const map={CS360:'#4f46e5',CS361:'#0f9d94',CS379:'#fb6a4a',CS311:'#7c3aed',CS378:'#2563eb'}; return map[code]||'#4f46e5'; }
-function goalText(g){ return {together:'Wants a study buddy',learn:'Wants to be taught',teach:'Offers to teach'}[g]; }
-function goalShort(g){ return {together:'Study together',learn:'Learning',teach:'Teaching'}[g]; }
+function goalText(g){ return {learn:'Wants to be taught',teach:'Offers to teach'}[g]; }
+function goalShort(g){ return {learn:'Learning',teach:'Teaching'}[g]; }
 function shuffle(a){ a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
 function buildOptions(set,card){
   const others=set.cards.filter(c=>c.a!==card.a).map(c=>c.a);

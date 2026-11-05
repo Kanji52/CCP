@@ -187,8 +187,10 @@ const AV_WHAT = {
   openCreate: "make study sets", saveSet: "make study sets", answerSelf: "answer quizzes", hostFromSet: "host quizzes", joinGame: "join quizzes", playAgain: "play quizzes", startPlay: "start quizzes", pickLive: "answer quizzes",
   toggleHelpPoint: "give help points", sendMsg: "send messages", undoWb: "draw on the whiteboard", clearBoard: "clear the whiteboard", openCreateRoom: "make rooms", saveRoom: "make rooms",
   togglePomo: "use the room’s timer", skipPhase: "use the room’s timer", resetPomo: "use the room’s timer", setPomoPreset: "use the room’s timer", applyCustom: "use the room’s timer",
-  addResource: "share resources", resToggleShare: "share resources", openProfile: "change the profile", saveProfile: "change the profile",
+  addResource: "share resources", resToggleShare: "share resources", resSetVis: "change who can see resources", openProfile: "change the profile", saveProfile: "change the profile",
   deleteStudySet: "delete study sets", deleteResource: "delete resources", homeJoinQuiz: "join quizzes",
+  micToggle: "use the microphone", micMenu: "use the microphone", micPick: "use the microphone", // v2.5.0
+  connectPartner: "send partner requests", sendPartnerRequest: "send partner requests", endOneToOne: "end sessions", sendRating: "rate sessions",
   connect: "send partner requests", save: "save study sets", draw: "draw on the whiteboard",
 };
 let avNopeAt = 0,
@@ -235,7 +237,7 @@ document.addEventListener(
   },
   true,
 );
-const AV_LOCK = /\b(openCreate|saveSet|hostFromSet|joinGame|playAgain|startPlay|pickLive|answerSelf|toggleHelpPoint|sendMsg|undoWb|clearBoard|openCreateRoom|saveRoom|togglePomo|skipPhase|resetPomo|setPomoPreset|applyCustom|addResource|resToggleShare|openProfile|askLogout|deleteStudySet|deleteResource|homeJoinQuiz)\(|to your sets/;
+const AV_LOCK = /\b(openCreate|saveSet|hostFromSet|joinGame|playAgain|startPlay|pickLive|answerSelf|toggleHelpPoint|sendMsg|undoWb|clearBoard|openCreateRoom|saveRoom|togglePomo|skipPhase|resetPomo|setPomoPreset|applyCustom|addResource|resToggleShare|openProfile|askLogout|deleteStudySet|deleteResource|resSetVis|homeJoinQuiz|micToggle|micMenu|micPick|connectPartner|endOneToOne|sendRating)\(|to your sets/;
 // after a student page is drawn: the buttons that would change something look switched off, and the chat box says why
 function avMarkLocked(v) {
   if (!avOn) return;

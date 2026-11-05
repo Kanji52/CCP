@@ -3,7 +3,9 @@
    a problem (Admin → Watch). Students are told in the community rules and the FAQ.
    What is kept, per room visit ("session"): who joined and left, every chat message, whiteboard pictures (a small
    picture a moment after drawing stops), the focus timer and help points. A new session starts after 30 minutes
-   of silence.
+   of silence (not while a mic is on).
+   v2.5.0: mic on / off (the voice itself is in js/voice.js, linked by its clip id), and the learner's rating of a
+   1-to-1 session (Find a Partner → Connect).
    Kept in this browser for now (localStorage "ccp.rec"). Recordings older than the admin's setting (90 days at the
    start) delete themselves, unless an admin chose to keep them or a report about them is still open.
    TODO(backend): the room server ([WS] /ws/rooms/:id) records every member's events instead, and this file goes. */
@@ -51,11 +53,17 @@
     const days = keepDays(),
       keep = kept();
     if (days === null) return d;
-    const old = Date.now() - days * DAY;
-    Object.values(d).forEach((r) => (r.sessions = (r.sessions || []).filter((s) => keep[s.id] || (s.last || s.start) >= old)));
+    const old = Date.now() - days * DAY,
+      gone = [];
+    Object.values(d).forEach((r) => (r.sessions = (r.sessions || []).filter((s) => {
+      const stay = keep[s.id] || (s.last || s.start) >= old;
+      if (!stay) gone.push(s.id);
+      return stay;
+    })));
     Object.keys(d).forEach((k) => {
       if (!d[k].sessions.length) delete d[k];
     });
+    if (gone.length && window.ccpVoice) window.ccpVoice.drop(gone); // v2.5.0: their voice goes too
     return d;
   }
   // the browser's storage is full: drop the oldest whiteboard pictures first (the chat and who was there stay)
@@ -89,19 +97,31 @@
       r = d[room.id] || (d[room.id] = { id: room.id, name: room.name, course: room.course, sessions: [] });
     if (room.name) r.name = room.name;
     if (room.course) r.course = room.course;
+    // v2.5.0: a private 1-to-1 room (Find a Partner): who teaches and who learns ("You" = the student recording)
+    if (room.private) r.private = true;
+    if (room.kind) r.kind = room.kind;
+    if (room.tutor) r.tutor = room.tutor === "You" ? me() : { id: "", name: room.tutor };
+    if (room.learner) r.learner = room.learner === "You" ? me() : { id: "", name: room.learner };
     let s = r.sessions[r.sessions.length - 1];
-    if (!s || now - (s.last || s.start) > GAP || (ev.k === "join" && s.closed)) {
+    const quiet = !!s && now - (s.last || s.start) > GAP,
+      micOpen = !!s && s.events.some((e) => e.k === "mic" && e.on && e.dur == null); // a mic is still on: the visit goes on
+    if (!s || (quiet && (!micOpen || ev.k === "join")) || (ev.k === "join" && s.closed)) {
       s = { id: "loc-" + room.id + "-" + now.toString(36), start: now, last: now, events: [] };
       r.sessions.push(s);
     }
     s.events.push({ t: now, by: me(), ...ev });
     s.last = now;
-    s.closed = ev.k === "leave"; // the next visit is a new session
+    s.closed = ev.k === "leave" || ev.k === "closed"; // the next visit is a new session (v2.5.0 update 3: also once the room closed)
     if (ev.k === "board") {
       const pics = s.events.filter((e) => e.k === "board" && e.img);
       if (pics.length > BOARD_MAX) delete pics[0].img;
     }
+    if (ev.k === "mic" && !ev.on) {
+      const on = s.events.find((e) => e.k === "mic" && e.on && e.clip === ev.clip);
+      if (on) on.dur = ev.dur; // the "mic on" line learns how long the mic was on
+    }
     save(d);
+    return s.id;
   }
   // a small picture of the whiteboard (white paper, 480px wide)
   function snap(canvas) {
@@ -138,6 +158,7 @@
     // the student leaves the room (another page, another room, the tab closes)
     leave() {
       if (cur == null) return;
+      if (window.ccpVoice) window.ccpVoice.off("leave"); // v2.5.0: the mic turns off first ("mic off" before "left")
       clearTimeout(boardT);
       const room = roomOf(cur);
       cur = null;
@@ -162,6 +183,25 @@
     },
     hp(room, to, given) {
       add(room, { k: "hp", to, given: !!given });
+    },
+    // v2.5.0: the mic went on (a new voice clip) or off (how long it was on). Returns the recording's id.
+    mic(room, on, clip, dur) {
+      return on ? add(room, { k: "mic", on: true, clip }) : add(room, { k: "mic", on: false, clip, dur: Math.max(0, Math.round(dur || 0)) });
+    },
+    // v2.5.0 update 3: the room closed (why: time / empty / creator / admin; by: who, or CCP itself)
+    closed(room, why, by) {
+      return add(room, { k: "closed", why, by: by || (why === "time" || why === "empty" ? { id: "", name: "CCP" } : me()) });
+    },
+    // v2.5.0: the learner rates the 1-to-1 session that is ending (1 to 5 stars, and what they write)
+    rate(room, stars, text) {
+      if (!room || room.id == null || viewingAs()) return false;
+      const d = load(),
+        r = d[room.id],
+        s = r && r.sessions && r.sessions[r.sessions.length - 1];
+      if (!s) return false;
+      s.rating = { stars: Math.max(1, Math.min(5, Math.round(stars) || 1)), text: String(text || "").slice(0, 500), by: me(), at: Date.now() };
+      save(d);
+      return true;
     },
     current: () => cur,
   };

@@ -1,6 +1,7 @@
 "use strict";
 /* ---- STUDY ROOMS ---- */
 function renderRooms(v){
+  if(window.roomsEnsure) roomsEnsure(); // v2.5.0 update 3: the rooms you made are kept until they close (js/room-life.js)
   if(state.params.room){ return renderRoomView(v, ROOMS.find(r=>r.id===state.params.room)); }
   if(window.ccpRec) ccpRec.leave(); // v2.4.0: back to the list = left the room (js/recorder.js)
   if(!ROOMS.length){ return renderRoomsStart(v); }   // no rooms yet: explain Study Rooms + how to create one
@@ -11,7 +12,7 @@ function renderRooms(v){
     </div>
     <div class="rooms-grid">
       ${ROOMS.map(r=>`<div class="card room-card" onclick="go('rooms',{room:${r.id}})">
-        <div class="between">${r.live?'<span class="chip live"><span class="live-dot"></span>Live now</span>':'<span class="chip">Quiet</span>'}<span class="chip course">${r.course}</span></div>
+        <div class="between">${r.live?'<span class="chip live"><span class="live-dot"></span>Live now</span>':'<span class="chip">Quiet</span>'}<span class="row room-chips">${r.private?`<span class="chip chip-1to1">${srIcon('lock',13)}Private · 1-to-1</span>`:''}<span class="chip course">${r.course}</span></span></div>
         <h3 style="font-size:calc(16.5px * var(--ts, 1))">${r.name}</h3>
         <div class="room-ava">${r.members.slice(0,4).map(m=>`<span class="pm-av" style="background:${m==='You'?'var(--accent)':pcolor(m)}">${initials(m)}</span>`).join('')}</div>
         <div class="muted" style="font-size:calc(13px * var(--ts, 1))">${r.members.length} member${r.members.length!==1?'s':''} · ${r.live?'studying now':'tap to open'}</div>
@@ -29,7 +30,8 @@ const SR_ICON={
   reset:'<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v4.5h4.5"/>',
   expand:'<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>',
   chat:'<path d="M4.5 5h15a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 1-1.5 1.5H9l-4.5 4V6.5A1.5 1.5 0 0 1 6 5"/>',
-  send:'<path d="m4.5 12 15-6.5L14 20l-2.4-6.4z"/>'
+  send:'<path d="m4.5 12 15-6.5L14 20l-2.4-6.4z"/>',
+  lock:'<rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/>'
 };
 const srIcon=(n,w=20)=>`<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SR_ICON[n]}</svg>`;
 
@@ -112,9 +114,13 @@ System.out.println(nums[3]); // 9</pre>
 }
 function renderRoomView(v,r){
   if(!r){ go('rooms'); return; }
+  if(window.ccpVoice) ccpVoice.room(r);
+  if(window.roomEnter) roomEnter(r);
+  // v2.5.0: the mic (js/voice.js); a private 1-to-1 room from Find a Partner gets its badge and "End session"
   v.innerHTML=`
     <button class="back-link" onclick="go('rooms')">${svg('back',16)} All rooms</button>
-    <div class="between" style="margin-bottom:14px"><div class="row"><h2 style="font-size:calc(22px * var(--ts, 1))">${r.name}</h2>${r.live?'<span class="chip live"><span class="live-dot"></span>Live</span>':''}</div><span class="chip course">${r.course}</span></div>
+    <div class="between room-head"><div class="row room-title"><h2 style="font-size:calc(22px * var(--ts, 1))">${roomEsc(r.name)}</h2>${r.live?'<span class="chip live"><span class="live-dot"></span>Live</span>':''}${r.private?`<span class="chip chip-1to1">${srIcon('lock',13)}Private · 1-to-1</span>`:''}</div>
+      <div class="row room-head-r">${window.ccpVoice?ccpVoice.html(r):''}<span class="chip course">${r.course}</span>${window.roomHeadExtras?roomHeadExtras(r):''}${r.private?`<button class="btn btn-ghost btn-sm" onclick="endOneToOne(${r.id})">End session</button>`:''}</div></div>
     <div class="room-view">
       <div class="card room-main">
         <div class="room-tabs">
@@ -171,10 +177,13 @@ function renderRoomView(v,r){
 }
 const curRoom=()=>ROOMS.find(x=>x.id===state.params.room);
 function presenceHTML(r){
+  // v2.5.0: who teaches / learns in a 1-to-1 room, and the mic sign (your picture lights up while you speak)
+  const role=m=>r.tutor&&m===r.tutor?' <span class="goal-tag goal-teach">Teaching</span>':r.learner&&m===r.learner?' <span class="goal-tag goal-learn">Learning</span>':'';
   return r.members.map(m=>`<div class="pres-row">
     <span class="pres-dot"></span>
-    <span class="pm-av" style="width:28px;height:28px;font-size:calc(11px * var(--ts, 1));background:${m==='You'?'var(--accent)':pcolor(m)}">${initials(m)}</span>
-    <span style="flex:1;font-weight:600">${m}${m==='You'?' (you)':''}</span>
+    <span class="pm-av${m==='You'?' vc-av':''}"${m==='You'?' id="vc-av"':''} style="width:28px;height:28px;font-size:calc(11px * var(--ts, 1));background:${m==='You'?'var(--accent)':pcolor(m)}">${initials(m)}</span>
+    <span style="flex:1;font-weight:600">${m}${m==='You'?' (you)':''}${role(m)}</span>
+    ${window.ccpVoice?ccpVoice.pres(r,m):''}
     ${helpPoints[m]?`<span class="hp-badge">★ ${helpPoints[m]}</span>`:''}
     ${m!=='You'?`<button class="hp-btn${hpGiven.has(m)?' given':''}" title="${hpGiven.has(m)?'Take back your help point':'Give one help point'}" onclick="toggleHelpPoint('${m}')">${hpGiven.has(m)?'✓ Given':'★ +1'}</button>`:''}
   </div>`).join('');
@@ -204,6 +213,7 @@ function sendMsg(id){
   const log=$('#chatlog'); const empty=log.querySelector('.chat-empty'); if(empty)empty.remove();
   log.insertAdjacentHTML('beforeend',msgHTML(msg)); log.scrollTop=log.scrollHeight;
   if(window.ccpRec) ccpRec.msg(r,t);
+  if(r.createdBy==='You'&&window.roomsSave) roomsSave(); // v2.5.0 update 3: your room keeps its chat until it closes
   // TODO: real replies from other members arrive from the backend (WebSockets).
 }
 /* --- whiteboard: pen / eraser / line / rect / circle, colours, pen size, undo, resize + fullscreen.
@@ -305,7 +315,9 @@ function openCreateRoom(){
     <div class="modal-head"><h3>New study room</h3><button class="icon-btn" onclick="closeModal()" aria-label="Close">✕</button></div>
     <div class="modal-body">
       <div class="field" style="margin-bottom:14px"><label>Room name</label><input id="nr-name" placeholder="e.g. CS360 — Parser project"></div>
-      <div class="field"><label>Course</label><select id="nr-course">${COURSES.map(c=>`<option value="${c.split(' ')[0]}">${c}</option>`).join('')}</select></div>
+      <div class="field" style="margin-bottom:14px"><label>Course</label><select id="nr-course">${COURSES.map(c=>`<option value="${c.split(' ')[0]}">${c}</option>`).join('')}</select></div>
+      ${window.roomHoursHTML?roomHoursHTML('nr-hours'):''}
+      <p class="rl-note">It also closes when nobody has been in it for 5 minutes.</p>
     </div>
     <div class="modal-head" style="border-top:1px solid var(--border);border-bottom:none;justify-content:flex-end">
       <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
@@ -315,9 +327,55 @@ function openCreateRoom(){
 }
 function saveRoom(){
   const name=$('#nr-name').value.trim()||'Study room';
-  ROOMS.unshift({id:nextRoomId++,name,course:$('#nr-course').value,live:true,members:['You'],log:[]});
+  const fields={name,course:$('#nr-course').value};
+  ROOMS.unshift(window.roomNew?roomNew(fields,($('#nr-hours')||{}).value):{id:nextRoomId++,live:true,members:['You'],log:[],...fields});
+  if(window.roomsSave) roomsSave();
   closeModal(); go('rooms'); toast('Study room created');
 }
+/* --- v2.5.0: a private 1-to-1 room (Find a Partner → Connect). "End session"; the learner rates it (1-to-1 stars:
+   the one place stars rate a person — help points stay the community score). TODO(backend): POST /api/sessions/:id/rating --- */
+const RT_WORDS=['','Not helpful','Could be better','OK','Good','Excellent'];
+function endOneToOne(id){
+  const r=ROOMS.find(x=>x.id===id); if(!r)return;
+  if(window.ccpVoice) ccpVoice.off('end');
+  if(r.learner==='You'&&r.tutor) return openRateSession(r);
+  finishOneToOne(r,'Session ended');
+}
+function openRateSession(r){
+  const first=roomEsc(r.tutor.split(' ')[0]);
+  $('#modal').innerHTML=`
+    <div class="modal-head"><h3>How was your session with ${first}?</h3><button class="icon-btn" onclick="closeModal()" aria-label="Close">✕</button></div>
+    <div class="modal-body">
+      <fieldset class="rt-stars" id="rt-stars" onmouseover="rtHover(event)" onmouseleave="rtPaint()"><legend>Your rating</legend>
+        <div class="rt-row">${[1,2,3,4,5].map(n=>`<input class="vh" type="radio" name="rt-star" id="rt-s${n}" value="${n}" onchange="rtPaint()"><label for="rt-s${n}" data-n="${n}"><span aria-hidden="true">★</span><span class="vh">${n} star${n>1?'s':''}: ${RT_WORDS[n]}</span></label>`).join('')}<span class="rt-word" id="rt-word" aria-hidden="true"></span></div>
+      </fieldset>
+      <div class="field" style="margin-top:14px"><label for="rt-text">What went well, or what could be better? <span class="muted">(optional)</span></label><textarea id="rt-text" rows="3" maxlength="500" placeholder="e.g. Explained the grammar step by step"></textarea></div>
+      <p class="rt-note">Your stars count toward ${first}’s tutor rating. The CCP team can read what you write.</p>
+      <p class="rt-err" id="rt-err" role="alert"></p>
+    </div>
+    <div class="modal-head" style="border-top:1px solid var(--border);border-bottom:none;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="sendRating(${r.id},true)">Skip</button>
+      <button class="btn btn-primary" onclick="sendRating(${r.id},false)">Send rating</button>
+    </div>`;
+  $('#modal-root').classList.add('open');
+  $('#rt-s1').focus({preventScroll:true});
+}
+function rtPaint(n){
+  const v=n||+((document.querySelector('input[name="rt-star"]:checked')||{}).value||0);
+  document.querySelectorAll('#rt-stars label').forEach(l=>l.classList.toggle('on',+l.dataset.n<=v));
+  const w=$('#rt-word'); if(w)w.textContent=RT_WORDS[v]||'';
+  const e=$('#rt-err'); if(e&&v)e.textContent='';
+}
+function rtHover(e){ const l=e.target.closest('#rt-stars label'); if(l) rtPaint(+l.dataset.n); }
+function sendRating(id,skip){
+  const r=ROOMS.find(x=>x.id===id); if(!r)return closeModal();
+  if(skip) return finishOneToOne(r,'Session ended');
+  const v=+((document.querySelector('input[name="rt-star"]:checked')||{}).value||0);
+  if(!v){ const e=$('#rt-err'); if(e)e.textContent='Choose 1 to 5 stars, or Skip.'; $('#rt-s1').focus({preventScroll:true}); return; } // (keyboard: straight back to the stars)
+  if(window.ccpRec) ccpRec.rate(r,v,(($('#rt-text')||{}).value||'').trim());
+  finishOneToOne(r,`Thanks — you gave ${roomEsc(r.tutor.split(' ')[0])} ${v} star${v>1?'s':''}`);
+}
+function finishOneToOne(r,msg){ closeModal(); if(window.roomClose) roomClose(r,'creator',{quiet:true}); else { r.live=false; go('rooms'); } toast(msg); } // v2.5.0 update 3: ending the session closes the room
 /* ---- shared focus timer (Pomodoro: focus -> break -> repeat, with presets + custom durations) ---- */
 let pomo={mode:'focus',focusMin:25,breakMin:5,sec:1500,run:false,round:1};
 function pomoPresetsHTML(){

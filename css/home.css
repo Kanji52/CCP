@@ -162,3 +162,96 @@
 .hm-h{flex-wrap:wrap}
 .hm-h h3{white-space:normal;overflow-wrap:anywhere}
 .hm-h > div{min-width:0;flex:1 1 200px}
+
+/* ===== v2.5.0: shared pieces for the restyled Live Quiz & Find a Partner, + the ratings badge ===== */
+.hm-hero-accent{background:linear-gradient(100deg,#ff8a5b,var(--accent) 58%,var(--accent-600))}
+.hm-hero-ill{position:relative;z-index:1;flex-shrink:0;width:160px;display:flex;justify-content:flex-end;align-items:center;pointer-events:none}
+.hm-hero-ill .hm-art{position:static;width:100%;max-width:none;right:auto;bottom:auto}
+.lq-home .hm-hero-txt,.fp-home .hm-hero-txt{flex:1 1 auto;min-width:0}
+@media (min-width:620px){.lq-home .hm-hero-txt,.fp-home .hm-hero-txt{max-width:58%}}
+.hm-hero-ill svg{width:100%;height:auto}
+.hm-note{margin:12px 0 0;color:var(--muted);font-size:calc(12px * var(--ts, 1));line-height:1.5}
+.hm-tutor{display:inline-flex;align-items:center;gap:3px;margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent-600);font-size:calc(11.5px * var(--ts, 1));font-weight:700;white-space:nowrap}
+@media (max-width:620px){.hm-hero-ill{display:none}}
+
+/* ===== v2.5.0: motion — smooth section enter, staggered lists, button press.
+   Reduce motion (device setting or the one in Settings) shortens every duration to ~0, so these become instant.
+   "backwards" (not "both"): the start state covers the delay, and nothing is held after the end, so hover lifts still work. ===== */
+@keyframes ccpIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#view.view-in{animation:ccpIn .32s cubic-bezier(.2,.7,.3,1) backwards}
+.stagger>*{animation:ccpIn .34s cubic-bezier(.2,.7,.3,1) backwards}
+.stagger>*:nth-child(1){animation-delay:.03s}
+.stagger>*:nth-child(2){animation-delay:.07s}
+.stagger>*:nth-child(3){animation-delay:.11s}
+.stagger>*:nth-child(4){animation-delay:.15s}
+.stagger>*:nth-child(5){animation-delay:.19s}
+.stagger>*:nth-child(6){animation-delay:.23s}
+.stagger>*:nth-child(n+7){animation-delay:.26s}
+html[data-motion="reduce"] .stagger>*{animation-delay:0s !important} /* "0s", not "0": a time needs its unit */
+@media (prefers-reduced-motion: reduce){.stagger>*{animation-delay:0s !important}}
+/* button press (the .btn transition already lives in base.css) */
+.btn:active{transform:translateY(1px)}
+.hm-chip:active,.seg-opt:active{transform:translateY(1px)} /* .lq-set:active lives in livequiz.css, after its :hover */
+
+/* ===== v2.5.0 update 3: Sanad in the dashboard (js/sanad-app.js) ===== */
+.sda{position:fixed;right:20px;bottom:24px;z-index:50;display:flex;flex-direction:column;align-items:flex-end;gap:12px;pointer-events:none}
+.sda>*{pointer-events:auto}
+.sda-launch{display:inline-flex;align-items:center;gap:9px;height:52px;padding:0 18px 0 9px;border:none;border-radius:999px;background:var(--grad);color:#fff;font-family:var(--f-body);font-weight:800;font-size:calc(14.5px * var(--ts,1));cursor:pointer;box-shadow:0 10px 26px rgba(124,58,214,.4);transition:transform .15s,box-shadow .15s;order:2}
+.sda-launch:hover{transform:translateY(-2px);box-shadow:0 16px 34px rgba(124,58,214,.5)}
+.sda-launch:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+.sda-face,.sda-hface{display:block;width:38px;height:38px;flex:none}
+.sda-face svg,.sda-hface svg{width:100%;height:100%;overflow:visible}
+.sda-launch .sda-face{filter:drop-shadow(0 2px 3px rgba(0,0,0,.2))}
+.sda-pill{white-space:nowrap}
+.sda.is-open .sda-launch{display:none}
+.sda-panel{order:1;display:none;flex-direction:column;width:min(370px,calc(100vw - 32px));height:min(460px,70vh);border:1px solid var(--border);border-radius:20px;background:var(--surface);box-shadow:var(--shadow-lg);overflow:hidden}
+.sda.is-open .sda-panel{display:flex;animation:sdaIn .22s ease}
+@keyframes sdaIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+.sda-head{display:flex;align-items:center;gap:10px;padding:12px 12px 12px 14px;border-bottom:1px solid var(--border);background:linear-gradient(120deg,color-mix(in srgb,var(--primary) 12%,var(--surface)),var(--surface))}
+.sda-hface{width:34px;height:34px}
+.sda-t b{display:block;font-weight:800;font-size:calc(15px * var(--ts,1))}
+.sda-t small{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:calc(12px * var(--ts,1))}
+.sda-t small i{width:7px;height:7px;border-radius:50%;background:var(--good)}
+.sda-x{margin-left:auto;width:32px;height:32px;border:none;border-radius:9px;background:var(--surface-2);color:var(--muted);cursor:pointer;font-size:calc(15px * var(--ts,1))}
+.sda-x:hover{color:var(--text)}
+.sda-msgs{flex:1;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:9px;padding:14px}
+.sda-m{max-width:86%;padding:10px 13px;border-radius:15px;font-size:calc(14px * var(--ts,1));line-height:1.5;white-space:pre-wrap;word-wrap:break-word}
+.sda-m.me{align-self:flex-end;background:var(--grad);color:#fff;border-bottom-right-radius:5px}
+.sda-m.bot{align-self:flex-start;background:var(--surface-2);color:var(--text);border-bottom-left-radius:5px}
+.sda-acts,.sda-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.sda-act{padding:7px 12px;border:none;border-radius:999px;background:var(--primary);color:var(--on-primary,#fff);font-family:inherit;font-weight:700;font-size:calc(12.5px * var(--ts,1));cursor:pointer}
+.sda-act:hover{filter:brightness(1.07)}
+.sda-chip{padding:6px 12px;border:1.5px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text);font-family:inherit;font-weight:600;font-size:calc(12.5px * var(--ts,1));cursor:pointer}
+.sda-chip:hover{border-color:var(--primary);color:var(--primary-600)}
+.sda-typing{display:inline-flex;gap:4px;align-items:center}
+.sda-typing span{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:sdaDot 1s infinite ease-in-out}
+.sda-typing span:nth-child(2){animation-delay:.15s}
+.sda-typing span:nth-child(3){animation-delay:.3s}
+@keyframes sdaDot{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-4px)}}
+.sda-form{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--border)}
+.sda-form input{flex:1;min-width:0;padding:10px 13px;border:1.5px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--text);font-family:inherit;font-size:calc(14px * var(--ts,1))}
+.sda-form input:focus{outline:none;border-color:var(--primary);background:var(--surface);box-shadow:var(--ring)}
+.sda-send{flex:none;width:42px;height:42px;display:grid;place-items:center;border:none;border-radius:12px;background:var(--grad);color:#fff;cursor:pointer}
+.sda-send:hover{filter:brightness(1.07)}
+.sda-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sda-hface.is-think{animation:sdaTilt 1s infinite ease-in-out}
+.sda-hface.is-happy{animation:sdaBob .5s ease}
+@keyframes sdaTilt{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+@keyframes sdaBob{0%,100%{transform:translateY(0)}40%{transform:translateY(-4px)}}
+@media (max-width:760px){.sda{right:14px;bottom:calc(72px + env(safe-area-inset-bottom))}.sda-panel{height:min(60vh,440px)}}
+@media (prefers-reduced-motion:reduce){.sda.is-open .sda-panel,.sda-hface,.sda-typing span{animation:none}}
+html[data-motion="reduce"] .sda.is-open .sda-panel,html[data-motion="reduce"] .sda-hface,html[data-motion="reduce"] .sda-typing span{animation:none}
+
+/* ===== v2.5.0 update 3: the dashboard footer (help & legal pages) ===== */
+.app-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;margin:8px 0 0;padding:18px 32px 24px;border-top:1px solid var(--border);color:var(--muted);font-size:calc(12.5px * var(--ts,1))}
+.app-foot-nav{display:flex;flex-wrap:wrap;gap:6px 18px}
+.app-foot-nav a{color:var(--muted);font-weight:600;text-decoration:none}
+.app-foot-nav a:hover{color:var(--primary-600,var(--primary));text-decoration:underline;text-underline-offset:2px}
+.app-foot-c{color:var(--faint)}
+@media (max-width:760px){.app-foot{padding:16px 16px calc(84px + env(safe-area-inset-bottom));justify-content:center;text-align:center}.app-foot-nav{justify-content:center}}
+
+/* ===== v2.5.0 update 3: "Go Pro" in the dashboard top bar (opens Join CCP Pro) ===== */
+.tb-pro{display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border:none;border-radius:999px;background:var(--grad);color:#fff;font-family:var(--f-body);font-weight:800;font-size:calc(13px * var(--ts,1));cursor:pointer;white-space:nowrap;box-shadow:0 6px 16px rgba(124,58,214,.32);transition:transform .15s,box-shadow .15s}
+.tb-pro:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(124,58,214,.42)}
+.tb-pro:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.tb-pro svg{width:17px;height:17px;flex:none}

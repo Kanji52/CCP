@@ -14,7 +14,12 @@ const RES_IC={
   other:'<path d="M3 8a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   search:'<circle cx="11" cy="11" r="7.5"/><path d="m17 17 4 4"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
-  x:'<path d="M6 6l12 12M18 6 6 18"/>'
+  x:'<path d="M6 6l12 12M18 6 6 18"/>',
+  lock:'<rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/>',
+  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z"/>',
+  file:'<path d="M6 3.5h9l4 4V20a.5.5 0 0 1-.5.5h-12A.5.5 0 0 1 6 20z"/><path d="M14.5 3.5V8h4.5"/>',
+  down:'<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
+  open:'<path d="M14 4h6v6M20 4l-8.5 8.5"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'
 };
 const resIcon=(k,w=18)=>`<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${RES_IC[k]}</svg>`;
 // the filter row, in order. kind = the value saved on each item (the share form's "Kind" list)
@@ -23,7 +28,7 @@ const RES_KINDS=[
   {id:'sets',label:'Study sets',one:'Study set',ic:'sets'},
   {id:'Notes',label:'Notes',one:'Notes',ic:'notes'},
   {id:'Summary',label:'Summaries',one:'Summary',ic:'summary'},
-  {id:'Past paper',label:'Past papers',one:'Past paper',ic:'paper'},
+  {id:'Past paper',label:'Past papers',one:'Past paper',ic:'paper',hidden:true}, // v2.5.0 update 3: hidden for now (kept so older items still show their label/icon)
   {id:'Slides',label:'Slides',one:'Slides',ic:'slides'},
   {id:'Link',label:'Links',one:'Link',ic:'link'},
   {id:'Other',label:'Other',one:'Other',ic:'other'}
@@ -34,9 +39,30 @@ let resKindNext=''; // set by app.js when an old #library link opens this page
 const resEsc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const resLinkOk=l=>/^https?:\/\/\S+$/i.test(String(l||'')); // only web links open (never javascript: and the like)
 
+/* v2.5.0 (update 3): what you share is kept (per account, in this browser: "ccp.res"), public or private, with a link
+   and/or a file (js/files.js). Everyone sees public ones; a private one only its owner (and the CCP team).
+   The CCP team can edit, hide or delete anything (Admin → Site content → Files): "ccp.resAdmin" for the shared samples.
+   TODO(backend): GET/POST /api/resources (visibility: public | private), PATCH, DELETE. */
+const RES_KEY='ccp.res', RES_ADMIN_KEY='ccp.resAdmin';
+const resRead=k=>{ try{ return JSON.parse(localStorage.getItem(k)||'{}')||{}; }catch(_){ return {}; } };
+const resViewingAs=()=>!!(window.ccpViewAs&&ccpViewAs.on());
+const resMe=()=>(typeof authUser==='object'&&authUser&&(authUser.academicId||authUser.email))||'';
+const resMine=()=>{ const me=resMe(); return me&&!resViewingAs()?(resRead(RES_KEY)[me]||[]):[]; };
+const resAll=()=>Object.values(resRead(RES_KEY)).flat(); // everything shared in this browser, every account
+function resSaveMine(list){
+  const me=resMe(); if(!me||resViewingAs()) return false;
+  const all=resRead(RES_KEY); if(list.length) all[me]=list; else delete all[me];
+  try{ localStorage.setItem(RES_KEY,JSON.stringify(all)); return true; }catch(_){ toast('This browser’s storage is full','error'); return false; }
+}
+
 // one list: the shared study sets (LIBRARY) and the shared materials (RESOURCES)
 function resItems(){
-  return [...RESOURCES.map((r,i)=>({...r,_i:i})),...LIBRARY.map(l=>({...l,kind:'sets'}))];
+  const me=resMe(), adm=resRead(RES_ADMIN_KEY);
+  // yours (public or private) and other people's public ones, newest first; then the shared ones already here
+  const shared=resViewingAs()?[]:resAll().filter(r=>(r.by&&r.by.id===me)||(r.vis!=='private'&&!r.hidden)).sort((a,b)=>(b.at||0)-(a.at||0))
+    .map(r=>({...r,author:r.by&&r.by.id===me?'You':(r.by&&r.by.name)||'A student',_mine:!!(r.by&&r.by.id===me)}));
+  const base=RESOURCES.map((r,i)=>({...r,...(adm['base:'+i]||{}),_i:i})).filter(r=>!r.hidden&&!r.deleted);
+  return [...shared,...base,...LIBRARY.map(l=>({...l,kind:'sets'}))];
 }
 function resMatch(it,o={}){
   const st={...resState,...o}, t=st.term.trim().toLowerCase();
@@ -48,19 +74,23 @@ function resMatch(it,o={}){
 function resCard(it){
   const k=resKind(it.kind), set=it.kind==='sets';
   const meta=set?`<div class="res-meta"><span>${it.cards} cards</span><span>${it.saves} saves</span><span class="stars" aria-label="${it.rating} out of 5 stars">${'★'.repeat(it.rating)}${'☆'.repeat(5-it.rating)}</span></div>`:'';
+  // v2.5.0 update 3: a file (Open / Download), a link, or both
+  const fileBtns=it.file?`${ccpFiles.opens(it.file)?`<button type="button" class="btn btn-ghost btn-sm" onclick="resOpenFile('${resEsc(it.id)}')">${resIcon('open',16)}Open</button>`:''}<button type="button" class="btn btn-ghost btn-sm" onclick="resDownload('${resEsc(it.id)}')">${resIcon('down',16)}Download</button>`:'';
+  const linkBtn=resLinkOk(it.link)?`<a class="btn btn-ghost btn-sm" href="${resEsc(it.link)}" target="_blank" rel="noopener">${resIcon('link',16)}Open link</a>`:'';
   const act=set?`<button class="btn btn-ghost btn-sm" data-t="${resEsc(it.title)}" onclick="toast('Saved “'+resEsc(this.dataset.t)+'” to your sets')">${resIcon('plus',16)}Save to my sets</button>`
-    :(resLinkOk(it.link)?`<a class="btn btn-ghost btn-sm" href="${resEsc(it.link)}" target="_blank" rel="noopener">${resIcon('link',16)}Open link</a>`
-    :`<button type="button" class="btn btn-ghost btn-sm" disabled>No file attached</button>`); // v2.3.0 (Saad)
-  const del=!set&&it.author==='You'?`<button type="button" class="btn btn-ghost btn-sm res-del" onclick="deleteResource(${it._i})">Delete</button>`:'';
-  return `<article class="card res-item">
+    :(fileBtns+linkBtn||`<button type="button" class="btn btn-ghost btn-sm" disabled>No file attached</button>`); // v2.3.0 (Saad)
+  const own=!set&&it._mine?`<button type="button" class="btn btn-ghost btn-sm res-vis-btn" onclick="resSetVis('${resEsc(it.id)}','${it.vis==='private'?'public':'private'}')">${resIcon(it.vis==='private'?'globe':'lock',16)}${it.vis==='private'?'Make public':'Make private'}</button><button type="button" class="btn btn-ghost btn-sm res-del" onclick="deleteResource('${resEsc(it.id)}')">Delete</button>`:'';
+  const file=it.file?`<p class="res-file">${resIcon('file',16)}<span class="res-file-n">${resEsc(it.file.name)}</span><small>${resEsc(ccpFiles.what(it.file))} · ${ccpFiles.size(it.file.size)}</small></p>`:'';
+  const tags=(it.vis==='private'?`<span class="res-tag res-tag-priv" title="Only you can see it">${resIcon('lock',13)}Private</span>`:'')+(it.hidden?`<span class="res-tag res-tag-hid" title="The CCP team hid it from other students">Hidden by the CCP team</span>`:'');
+  return `<article class="card res-item${it.vis==='private'?' is-private':''}">
     <div class="res-item-top"><span class="res-kind rk-${k.ic}">${resIcon(k.ic,15)}${k.one}</span><span class="chip course">${resEsc(it.course)}</span></div>
     <h3>${resEsc(it.title)}</h3>
-    <p class="res-by">by ${resEsc(it.author)}</p>${meta}
-    <div class="res-act">${act}${del}</div>
+    <p class="res-by">by ${resEsc(it.author)}${tags}</p>${meta}${file}
+    <div class="res-act">${act}${own}</div>
   </article>`;
 }
 function resKindsHTML(){
-  return RES_KINDS.map(k=>{ const n=resItems().filter(it=>resMatch(it,{kind:k.id})).length;
+  return RES_KINDS.filter(k=>!k.hidden).map(k=>{ const n=resItems().filter(it=>resMatch(it,{kind:k.id})).length;
     return `<button type="button" class="res-k" data-k="${resEsc(k.id)}" aria-pressed="${resState.kind===k.id}" onclick="resSetKind(this.dataset.k)">${k.ic?resIcon(k.ic,16):''}<span>${k.label}</span><b>${n}</b></button>`; }).join('');
 }
 function resResultsHTML(){
@@ -86,10 +116,15 @@ function renderResources(v){
       <h3 style="margin-bottom:14px">Share a resource</h3>
       <div class="form-grid">
         <div class="field"><label for="res-course">Course</label><select id="res-course">${COURSES.map(c=>`<option value="${c.split(' ')[0]}">${c}</option>`).join('')}</select></div>
-        <div class="field"><label for="res-kind">Kind</label><select id="res-kind"><option>Notes</option><option>Summary</option><option>Past paper</option><option>Slides</option><option>Link</option><option>Other</option></select></div>
+        <div class="field"><label for="res-kind">Kind</label><select id="res-kind"><option>Notes</option><option>Summary</option><option>Slides</option><option>Link</option><option>Other</option></select></div>
       </div>
       <div class="field" style="margin-top:14px"><label for="res-title">Title</label><input id="res-title" placeholder="e.g. Chapter 3 summary"></div>
       <div class="field" style="margin-top:14px"><label for="res-link">Link (optional)</label><input id="res-link" placeholder="https://…"></div>
+      <div class="field" style="margin-top:14px"><label for="res-file">File (optional, 25 MB at most)</label><input type="file" id="res-file" class="res-file-in" accept="${ccpFiles.ACCEPT}" onchange="resFilePicked(this)" aria-describedby="res-file-hint"><p class="res-file-hint" id="res-file-hint">Documents, PDFs, images and audio. Videos come later.</p></div>
+      <fieldset class="res-vis-f"><legend>Who can see it</legend>
+        <label class="res-vis-o"><input type="radio" name="res-vis" value="private" checked><span>${resIcon('lock',18)}<span><b>Private</b><small>Only you</small></span></span></label>
+        <label class="res-vis-o"><input type="radio" name="res-vis" value="public"><span>${resIcon('globe',18)}<span><b>Public</b><small>Everyone at your college, in Resources</small></span></span></label>
+      </fieldset>
       <div class="res-share-foot"><button class="btn btn-primary" onclick="addResource()">${resIcon('plus',17)}Share resource</button><button class="btn btn-ghost" onclick="resToggleShare(false)">Cancel</button></div>
     </div>
     <div class="res-tools">
@@ -125,16 +160,62 @@ function addResource(){
   let link=$('#res-link').value.trim();
   if(link&&!/^https?:\/\//i.test(link)&&/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(link)) link='https://'+link; // "example.com/x" → https://example.com/x
   if(link&&!resLinkOk(link)){ toast('That link doesn’t look right — paste the full address (https://…)','error'); return; }
-  RESOURCES.unshift({course:$('#res-course').value,kind:$('#res-kind').value,title,link,author:'You'});
-  resState.share=false; resState.kind='all'; resState.course=''; resState.term=''; // show everything, so the new one is first
-  render(); toast('Resource added for this session'); // v2.3.0 (Saad)
+  // v2.5.0 update 3: a file (kept in this browser), and who can see it
+  const f=(($('#res-file')||{}).files||[])[0], why=f?ccpFiles.check(f):'';
+  if(why){ toast(why,'error'); $('#res-file').focus(); return; }
+  const vis=(document.querySelector('input[name="res-vis"]:checked')||{}).value==='private'?'private':'public';
+  const item={id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),course:$('#res-course').value,kind:$('#res-kind').value,title,link,vis,file:null,at:Date.now(),by:{id:resMe(),name:(authUser&&authUser.name)||'You'}};
+  const done=()=>{ if(!resSaveMine([item,...resMine()])) return;
+    resState.share=false; resState.kind='all'; resState.course=''; resState.term=''; // show everything, so the new one is first
+    render(); toast(vis==='private'?'Saved privately: only you can see it':'Resource shared'); };
+  if(!f) return done();
+  const btn=document.querySelector('#res-share .btn-primary'); if(btn){ btn.disabled=true; btn.dataset.t=btn.innerHTML; btn.textContent='Uploading…'; }
+  ccpFiles.put(f).then(meta=>{ item.file=meta; done(); }).catch(e=>{ toast(resEsc(e.message||'The file couldn’t be saved'),'error'); if(btn){ btn.disabled=false; btn.innerHTML=btn.dataset.t; } });
 }
-// v2.3.0 (Saad): delete a resource you shared
-function deleteResource(index){
-  const resource=Number.isInteger(index)?RESOURCES[index]:null;
-  if(!resource){ toast('Resource not found','error'); return; }
-  if(resource.author!=='You'){ toast('You can only delete your own resources','error'); return; }
-  if(!window.confirm('Delete this resource? This cannot be undone.')) return;
-  RESOURCES.splice(index,1);
-  render(); toast('Resource deleted');
+// v2.5.0 update 3: the file you picked (checked at once: 25 MB at most, no videos)
+function resFilePicked(input){
+  const f=input.files&&input.files[0], hint=$('#res-file-hint'), why=f?ccpFiles.check(f):'';
+  if(!hint) return;
+  hint.classList.toggle('is-err',!!why);
+  if(why){ input.value=''; hint.textContent=why; return; }
+  hint.innerHTML=f?`${resIcon('file',15)}<b>${resEsc(f.name)}</b> · ${ccpFiles.what({ext:ccpFiles.ext(f.name)})} · ${ccpFiles.size(f.size)} <button type="button" class="res-file-x" onclick="resFileClear()">Remove</button>`:'Documents, PDFs, images and audio. Videos come later.';
+}
+function resFileClear(){ const i=$('#res-file'); if(i){ i.value=''; resFilePicked(i); i.focus(); } }
+const resFind=id=>resAll().find(r=>r.id===id);
+// public ↔ private (your own)
+function resSetVis(id,vis){
+  const list=resMine(), r=list.find(x=>x.id===id); if(!r) return;
+  r.vis=vis==='private'?'private':'public';
+  if(resSaveMine(list)){ resRefresh(); toast(r.vis==='private'?'Private now: only you can see it':'Public now: everyone at your college can see it'); }
+}
+// open a file here (a picture or audio in a window, a PDF in a new tab), or save it
+async function resOpenFile(id){
+  const r=resFind(id); if(!r||!r.file) return;
+  const blob=await ccpFiles.get(r.file.id); if(!blob){ toast('This file isn’t in this browser','error'); return; }
+  const url=URL.createObjectURL(blob), kind=ccpFiles.opens(r.file);
+  if(kind==='pdf'){ window.open(url,'_blank','noopener'); setTimeout(()=>URL.revokeObjectURL(url),60e3); return; }
+  $('#modal').innerHTML=`<div class="modal-head"><h3>${resEsc(r.file.name)}</h3><button class="icon-btn" onclick="closeModal()" aria-label="Close">✕</button></div>
+    <div class="modal-body res-view">${kind==='image'?`<img src="${url}" alt="${resEsc(r.title)}">`:`<audio controls src="${url}"></audio>`}</div>
+    <div class="modal-head" style="border-top:1px solid var(--border);border-bottom:none;justify-content:flex-end"><button class="btn btn-ghost" onclick="resDownload('${resEsc(id)}')">${resIcon('down',16)}Download</button><button class="btn btn-primary" onclick="closeModal()">Close</button></div>`;
+  $('#modal-root').classList.add('open');
+}
+async function resDownload(id){
+  const r=resFind(id); if(!r||!r.file) return;
+  const blob=await ccpFiles.get(r.file.id); if(!blob){ toast('This file isn’t in this browser','error'); return; }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=r.file.name; document.body.append(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500);
+}
+// v2.3.0 (Saad): delete a resource you shared (v2.5.0 update 3: by its id; its file goes too; asked in a window)
+function deleteResource(id){
+  const r=resMine().find(x=>x.id===id);
+  if(!r){ toast('You can only delete your own resources','error'); return; }
+  $('#modal').innerHTML=`<div class="modal-head"><h3>Delete “${resEsc(r.title)}”?</h3><button class="icon-btn" onclick="closeModal()" aria-label="Close">✕</button></div>
+    <div class="modal-body"><p>It goes from Resources${r.file?', with its file':''}. This can’t be undone.</p></div>
+    <div class="modal-head" style="border-top:1px solid var(--border);border-bottom:none;justify-content:flex-end"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-primary" id="res-del-yes" onclick="deleteResourceNow('${resEsc(id)}')">Delete</button></div>`;
+  $('#modal-root').classList.add('open'); $('#res-del-yes').focus({preventScroll:true});
+}
+function deleteResourceNow(id){
+  const list=resMine(), r=list.find(x=>x.id===id); closeModal(); if(!r) return;
+  if(r.file) ccpFiles.del(r.file.id);
+  if(resSaveMine(list.filter(x=>x.id!==id))){ resRefresh(); toast('Resource deleted'); }
 }

@@ -36,7 +36,8 @@ function render(){
   const ad=state.section==='admin'&&typeof renderAdmin==='function';
   if(typeof admShell==='function') admShell(ad);
   if(window.ccpRec&&!(state.section==='rooms'&&state.params.room)) ccpRec.leave(); // v2.4.0: left a study room (js/recorder.js)
-  if(ad){ renderAdmin(); return; }
+  if(window.roomPresence) roomPresence(); // v2.5.0 update 3: a room you made counts as empty once you leave it (js/room-life.js)
+  if(ad){ $('#view').dataset.sect=''; renderAdmin(); return; } // v2.5.0: so coming back from the admin page plays the enter animation
   const meta=NAV.find(n=>n.id===state.section)||NAV[0];
   $('#pg-title').textContent=meta.label;
   $('#pg-sub').textContent=meta.sub;
@@ -44,6 +45,7 @@ function render(){
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.s===state.section));
   const v=$('#view');
   ({home:renderHome,sets:renderSets,quiz:renderQuiz,partner:renderPartner,rooms:renderRooms,library:renderLibrary,resources:renderResources}[state.section]||renderHome)(v);
+  if(v.dataset.sect!==state.section){ v.dataset.sect=state.section; v.classList.remove('view-in'); void v.offsetWidth; v.classList.add('view-in'); } // v2.5.0: smooth enter when the section changes
   if(typeof adminAfterRender==='function') adminAfterRender(v); // v2.4.0: the student-view banner for admins
 }
 
