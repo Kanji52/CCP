@@ -292,7 +292,6 @@ const ccpApi = {
         headers,
         body: opts.body !== undefined ? (typeof opts.body === "string" ? opts.body : JSON.stringify(opts.body)) : undefined,
       });
-      this.online = true;
       let data = null;
       const text = await res.text();
       if (text) {
@@ -302,6 +301,12 @@ const ccpApi = {
           data = text;
         }
       }
+      // v2.6.0: an answer is not proof the server is there. On the published site every /api call reaches the
+      // site's own Cloudflare Worker, which answers 503 "no_backend" when no BACKEND_URL is set and 502
+      // "backend_unreachable" when the tunnel is down. Both mean there is no server, so treating them as
+      // "online" would leave the app waiting on a server that cannot answer instead of working on its own.
+      const says = data && typeof data === "object" ? data.status : null;
+      this.online = !(says === "no_backend" || says === "backend_unreachable");
       return { ok: res.ok, status: res.status, data };
     } catch (_) {
       return { ok: false, status: 0, offline: true, data: null };
@@ -313,21 +318,18 @@ const ccpApi = {
       this.online = false;
       return false;
     }
-    // v2.6.0: on the published site, Feras's server is first looked for at the site's own address
+    // v2.6.0: on the published site, Feras's server is looked for at the site's own address
     // (https://<site>/api, passed on by the site's Cloudflare Worker), so phones reach it with nothing to set.
     // A local copy (file://, localhost, 127.0.0.1) and a saved ccp.apiBase keep using that address as before.
-    let r = null;
+    //
+    // On the published site the search STOPS there: it must never fall back to http://localhost:8080, because
+    // from a public https page that is a request to the visitor's own computer. The browser then asks every
+    // student for the "Apps on device" (local network access) permission, which looks alarming and can never
+    // succeed — a phone has no server on port 8080. If the site's own address does not answer, that simply
+    // means offline mode, handled below.
     const own = this.ownApiBase();
-    if (own && own !== this.base) {
-      const keep = this.base;
-      this.base = own;
-      r = await this.req("/courses");
-      if (!(r.ok && Array.isArray(r.data))) {
-        this.base = keep;
-        r = null;
-      }
-    }
-    if (!r) r = await this.req("/courses");
+    if (own && own !== this.base) this.base = own;
+    const r = await this.req("/courses");
     if (r.ok && Array.isArray(r.data)) {
       this.online = true;
       this.applyCourses(r.data);
