@@ -1,0 +1,6 @@
+# v2.6.0: files that belong to the server side, not the website (Cloudflare must not publish these)
+worker/
+wrangler.jsonc
+.assetsignore
+.wrangler/
+node_modules/

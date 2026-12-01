@@ -853,3 +853,22 @@ html[data-motion="reduce"] #landing .lp-ph-btn .b {
     padding: 12px 18px 16px;
   }
 }
+
+/* v2.6.0: on a phone the seven top-bar buttons squeezed the page name into a narrow column ("Resour ces"
+   broke mid-word; the subtitle wrapped over four lines). The Live Quiz button is already in the bottom
+   tab bar there, and the subtitle has no room, so both step aside and the page name stays on one line. */
+@media (max-width: 520px) {
+  .top-actions > [aria-label="Live Quiz"] {
+    display: none;
+  }
+  .topbar .sub {
+    display: none;
+  }
+  .topbar h1 {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    overflow-wrap: normal;
+    hyphens: manual;
+  }
+}

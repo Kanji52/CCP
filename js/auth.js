@@ -297,6 +297,10 @@ function gate() {
     if (typeof paintAdminNav === "function") paintAdminNav();
     if (typeof setPageUrl === "function") setPageUrl(state.section, true);
     if (typeof render === "function") render(); // refresh home now that CCP_* data exists
+    if (window.ccpApi && ccpApi.isLive() && !ccpApi._syncedForUser) {
+      ccpApi._syncedForUser = authUser.academicId;
+      ccpApi.syncAll();
+    }
   } else {
     if (app) app.style.display = "none";
     if (typeof admShell === "function") admShell(false); // v2.4.0: the admin page closes too
@@ -407,6 +411,7 @@ function renderLanding() {
     </div>
     <div class="lp-menu">${LP_MENU.map((m) => lpMenuLink(m)).join("")}</div>
     <div class="lp-nav-actions">
+      <button class="lp-btn ghost" onclick="if(typeof openGuestJoinPrompt==='function')openGuestJoinPrompt();else openAuth('login')" title="Join a live quiz with a code">⚡ Join Quiz</button>
       <button class="lp-btn ghost" onclick="openAuth('login')">Log in</button>
       <button class="lp-btn grad" onclick="openAuth('register')">Register</button>
       ${ccpQuickHTML("lp")}
@@ -1312,6 +1317,9 @@ function initAskUs(on) {
       list.push(item);
       localStorage.setItem("ccp.askUs", JSON.stringify(list.slice(-50)));
     } catch (_) {}
+    if (window.ccpApi && ccpApi.isLive()) {
+      ccpApi.req("/ask-us", { method: "POST", body: { email: item.email, question: item.question } });
+    }
     done.querySelector(".em").textContent = item.email;
     fields.hidden = true;
     done.hidden = false;
@@ -1512,6 +1520,9 @@ function sanadLog(q, kind) {
     l.push({ q: q.slice(0, 200), kind, at: Date.now() });
     localStorage.setItem("ccp.sanadMissed", JSON.stringify(l.slice(-100)));
   } catch (_) {}
+  if (window.ccpApi && ccpApi.isLive()) {
+    ccpApi.req("/sanad/missed", { method: "POST", body: { question: q.slice(0, 200), kind } });
+  }
 }
 // the question, ready for matching: lower case, no punctuation, a space at both ends
 const sanadNorm = (q) => " " + String(q || "").toLowerCase().replace(/[’`]/g, "'").replace(/[^\p{L}\p{N}' -]+/gu, " ").replace(/\s+/g, " ").trim() + " ";
@@ -2051,6 +2062,69 @@ function doLogin(e) {
     pass = $("#li-pass").value,
     remember = $("#li-remember").checked;
   if (!id) return false;
+  if (window.ccpApi && ccpApi.isLive()) {
+    ccpApi.login(id, pass).then((r) => {
+      if (r.offline) return;
+      if (r.status === 404 || (r.data && r.data.status === "not_found")) {
+        toast("No record found for that ID — please register", "info");
+        switchAuthTab("register");
+        return;
+      }
+      if (r.data && r.data.status === "activation_required") {
+        const u = ccpApi.normalizeUser(r.data.user || { academicId: id });
+        pending = {
+          mode: "firstlogin",
+          id: u.id,
+          name: u.name,
+          academicId: u.academicId || id,
+          gender: u.gender,
+          email: u.email,
+          color: u.color,
+          role: u.role || "student",
+          remember,
+        };
+        showSetPassword();
+        return;
+      }
+      if (r.status === 401 || (r.data && r.data.status === "invalid_credentials")) {
+        toast("Wrong password — try again", "error");
+        return;
+      }
+      if (r.status === 403 && r.data && (r.data.status === "blocked" || r.data.status === "suspended")) {
+        showBan(
+          {
+            kind: r.data.status,
+            until: r.data.until ? new Date(r.data.until).getTime() : null,
+            msg: r.data.message || "",
+          },
+          true,
+        );
+        return;
+      }
+      if (r.ok && r.data && r.data.status === "ok") {
+        const u = ccpApi.normalizeUser(r.data.user);
+        ccpApi.setToken(r.data.token, remember);
+        saveAccount({
+          ...(loadAccounts()[u.academicId] || {}),
+          dbId: u.id,
+          name: u.name,
+          academicId: u.academicId,
+          gender: u.gender,
+          email: u.email,
+          password: pass,
+          color: u.color,
+          role: u.role,
+          blocked: false,
+          suspendedUntil: null,
+        });
+        ccpApi._syncedForUser = "";
+        finishAuth(u, remember, "Welcome back, " + u.name.split(" ")[0] + "!");
+      } else {
+        toast((r.data && r.data.error) || "Could not log in — try again", "error");
+      }
+    });
+    return false;
+  }
   const acct = loadAccounts()[id];
   // 1) not in the DB at all -> they need to register
   if (!acct) {
@@ -2122,6 +2196,54 @@ function doRegister(e) {
   const email = ($("#su-email").value || "").trim();
   if (!email || !/^\S+@\S+\.\S+$/.test(email)) {
     toast("Please enter a valid college email", "error");
+    return false;
+  }
+  if (window.ccpApi && ccpApi.isLive()) {
+    ccpApi
+      .register({
+        name,
+        academicId: id,
+        gender: regGender,
+        email,
+        password: pass,
+        avatarColor: pfpColor,
+        role: "student",
+      })
+      .then(async (r) => {
+        if (r.status === 409 || (r.data && r.data.status === "already_exists")) {
+          toast("You already have an account — please log in", "info");
+          switchAuthTab("login");
+          return;
+        }
+        if (r.ok && r.data) {
+          let tok = r.data.token || "";
+          let rawUser = r.data.user || r.data;
+          if (!tok) {
+            const lr = await ccpApi.login(id, pass);
+            if (lr.ok && lr.data) {
+              tok = lr.data.token || "";
+              if (lr.data.user) rawUser = lr.data.user;
+            }
+          }
+          const u = ccpApi.normalizeUser(rawUser || { name, academicId: id, gender: regGender, email, color: pfpColor, role: "student" });
+          if (tok) ccpApi.setToken(tok, remember);
+          if (window.ccpVisits) ccpVisits.mark("signup");
+          saveAccount({
+            dbId: u.id,
+            name: u.name,
+            academicId: u.academicId,
+            gender: u.gender,
+            email: u.email,
+            password: pass,
+            color: u.color,
+            role: u.role || "student",
+          });
+          ccpApi._syncedForUser = "";
+          finishAuth(u, remember, "You’re verified — welcome to CCP, " + u.name.split(" ")[0] + "!");
+        } else {
+          toast((r.data && r.data.error) || "Could not create account", "error");
+        }
+      });
     return false;
   }
   const code = String(Math.floor(100000 + Math.random() * 900000));
@@ -2349,6 +2471,32 @@ function doSetPassword(e) {
     return false;
   }
   const u = pending;
+  if (window.ccpApi && ccpApi.isLive() && u.mode === "firstlogin") {
+    ccpApi.activate(u.academicId, p1).then((r) => {
+      if (r.ok && r.data) {
+        const normU = ccpApi.normalizeUser(r.data.user || u);
+        ccpApi.setToken(r.data.token, u.remember);
+        saveAccount({
+          ...(loadAccounts()[normU.academicId] || {}),
+          dbId: normU.id,
+          name: normU.name,
+          academicId: normU.academicId,
+          gender: normU.gender,
+          email: normU.email,
+          password: p1,
+          color: normU.color,
+          role: normU.role || "student",
+        });
+        if (window.ccpVisits) ccpVisits.mark("signup");
+        ccpApi._syncedForUser = "";
+        finishAuth(normU, u.remember, "You’re all set — welcome to CCP, " + normU.name.split(" ")[0] + "!");
+        pending = null;
+      } else {
+        toast((r.data && r.data.error) || "Could not activate account", "error");
+      }
+    });
+    return false;
+  }
   saveAccount({
     ...(loadAccounts()[u.academicId] || {}), // v2.4.0: keeps what an admin set (blocked, suspended, activated)
     name: u.name,
@@ -2485,6 +2633,10 @@ function askLogout() {
   m.classList.add("open");
 }
 function doLogout() {
+  if (window.ccpApi) {
+    ccpApi._syncedForUser = "";
+    ccpApi.logout();
+  }
   clearUserStore();
   authUser = null;
   closeAuth();

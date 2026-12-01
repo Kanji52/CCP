@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 620" width="800" height="620" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+  <title>A sign-up form: an error banner at the top says invalid value in field 5; fields Nickname (optional), Middle name (optional), Full name, Domicile, Mobile (abc123); a Submit button</title>
+  <rect width="800" height="620" rx="26" fill="#f1f5f9"/>
+  <rect x="24" y="22" width="752" height="576" rx="20" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+  <text x="56" y="76" font-size="32" font-weight="800" fill="#0f172a">Create your account</text>
+  <!-- error banner far from its field -->
+  <rect x="56" y="96" width="688" height="54" rx="12" fill="#fee2e2" stroke="#ef4444" stroke-width="2"/>
+  <circle cx="86" cy="123" r="14" fill="#ef4444"/><text x="86" y="131" font-size="22" font-weight="900" fill="#fff" text-anchor="middle">!</text>
+  <text x="112" y="131" font-size="24" font-weight="700" fill="#991b1b">Error: invalid value in field 5</text>
+  <g font-size="25" font-weight="600" fill="#334155">
+    <text x="56" y="205">Nickname <tspan fill="#64748b" font-weight="500">(optional)</tspan></text>
+    <rect x="370" y="174" width="374" height="46" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+    <text x="56" y="271">Middle name <tspan fill="#64748b" font-weight="500">(optional)</tspan></text>
+    <rect x="370" y="240" width="374" height="46" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+    <text x="56" y="337">Full name <tspan fill="#dc2626">*</tspan></text>
+    <rect x="370" y="306" width="374" height="46" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+    <text x="56" y="403">Domicile <tspan fill="#dc2626">*</tspan></text>
+    <rect x="370" y="372" width="374" height="46" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+    <text x="56" y="469">Mobile <tspan fill="#dc2626">*</tspan></text>
+    <rect x="370" y="438" width="374" height="46" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+    <text x="388" y="470" font-family="Consolas, Menlo, 'Courier New', monospace" font-size="24" fill="#0f172a">abc123</text>
+  </g>
+  <rect x="56" y="516" width="688" height="62" rx="14" fill="#2563eb"/>
+  <text x="400" y="557" font-size="28" font-weight="800" fill="#ffffff" text-anchor="middle">Submit</text>
+</svg>

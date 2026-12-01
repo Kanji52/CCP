@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400" font-family="Consolas, Menlo, 'Courier New', monospace">
+  <title>Code: style p.center with text-align center; then an h1 with class center and a p with class center (text: Hi all)</title>
+  <rect width="800" height="400" rx="24" fill="#1e1e2e"/>
+  <path d="M24 0h752a24 24 0 0 1 24 24v32H0V24A24 24 0 0 1 24 0z" fill="#2a2a3d"/>
+  <circle cx="36" cy="28" r="8" fill="#f87171"/><circle cx="62" cy="28" r="8" fill="#fbbf24"/><circle cx="88" cy="28" r="8" fill="#34d399"/>
+  <text x="118" y="36" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="20" fill="#a6adc8">index.html</text>
+  <g font-size="20" fill="#6c7086" text-anchor="end">
+    <text x="52" y="114">1</text><text x="52" y="172">2</text><text x="52" y="230">3</text><text x="52" y="288">4</text><text x="52" y="346">5</text>
+  </g>
+  <g font-size="33">
+    <text x="72" y="116"><tspan fill="#89b4fa">&lt;style&gt;</tspan></text>
+    <text x="112" y="174"><tspan fill="#f9e2af">p.center</tspan><tspan fill="#cdd6f4"> { </tspan><tspan fill="#94e2d5">text-align</tspan><tspan fill="#cdd6f4">: </tspan><tspan fill="#fab387">center</tspan><tspan fill="#cdd6f4">; }</tspan></text>
+    <text x="72" y="232"><tspan fill="#89b4fa">&lt;/style&gt;</tspan></text>
+    <text x="72" y="290"><tspan fill="#89b4fa">&lt;h1 </tspan><tspan fill="#f5c2e7">class</tspan><tspan fill="#cdd6f4">=</tspan><tspan fill="#a6e3a1">"center"</tspan><tspan fill="#89b4fa">&gt;</tspan><tspan fill="#cdd6f4">Welcome</tspan><tspan fill="#89b4fa">&lt;/h1&gt;</tspan></text>
+    <text x="72" y="348"><tspan fill="#89b4fa">&lt;p </tspan><tspan fill="#f5c2e7">class</tspan><tspan fill="#cdd6f4">=</tspan><tspan fill="#a6e3a1">"center"</tspan><tspan fill="#89b4fa">&gt;</tspan><tspan fill="#cdd6f4">Hi all</tspan><tspan fill="#89b4fa">&lt;/p&gt;</tspan></text>
+  </g>
+</svg>

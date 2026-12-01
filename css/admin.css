@@ -6614,3 +6614,28 @@ html.av-on #chatbox[readonly] {
 .ac-legal-pv b{font-weight:700}
 .ac-legal-pv a{color:var(--primary);font-weight:600;text-decoration:underline;text-underline-offset:2px}
 .ac-legal-pv section{margin-bottom:12px}
+
+/* v2.5.0 FIX: help & legal footer on the admin page. The dashboard footer (.app-foot) lives
+   inside .app, which is display:none while the admin page is open, so admins could not reach
+   Support / Contact us / Terms / Privacy from the page they land on after logging in. */
+.ad-foot{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px 18px;
+  margin:18px 0 0;
+  padding:18px 28px 26px;
+  border-top:1px solid var(--border);
+  color:var(--muted);
+  font-size:calc(12.5px * var(--ts,1));
+}
+.ad-foot-nav{display:flex;flex-wrap:wrap;gap:6px 18px}
+.ad-foot-nav a{color:var(--muted);font-weight:600;text-decoration:none}
+.ad-foot-nav a:hover{color:var(--primary-600,var(--primary));text-decoration:underline;text-underline-offset:2px}
+.ad-foot-nav a:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:4px}
+.ad-foot-c{color:var(--faint)}
+@media (max-width:760px){
+  .ad-foot{padding:16px 16px 24px;justify-content:center;text-align:center}
+  .ad-foot-nav{justify-content:center}
+}

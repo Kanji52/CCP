@@ -27,13 +27,15 @@ const ICON={
 const svg=(n,w=20)=>`<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICON[n]}</svg>`;
 const svgFill=n=>`<svg viewBox="0 0 24 24" fill="currentColor">${ICON[n]}</svg>`;
 
+// v2.5.0: `short` is the phone tab-bar label. Before this, the tab bar used label.split(' ')[0],
+// which showed "Study" for BOTH Study Sets and Study Rooms — two tabs with the same word.
 const NAV=[
-  {id:'home',label:'Home',icon:'home',sub:'Study together, learn better.'},
-  {id:'sets',label:'Study Sets',icon:'sets',sub:'Your flashcard & quiz sets.'},
-  {id:'quiz',label:'Live Quiz',icon:'quiz',sub:'Host or join a live group quiz.'},
-  {id:'partner',label:'Find a Partner',icon:'partner',sub:'Match with a classmate to study.'},
-  {id:'rooms',label:'Study Rooms',icon:'rooms',sub:'Study together in real time.'},
-  {id:'resources',label:'Resources',icon:'folder',sub:'Study sets and materials shared at your college.'}
+  {id:'home',label:'Home',icon:'home',short:'Home',sub:'Study together, learn better.'},
+  {id:'sets',label:'Study Sets',icon:'sets',short:'Sets',sub:'Your flashcard & quiz sets.'},
+  {id:'quiz',label:'Live Quiz',icon:'quiz',short:'Quiz',sub:'Host or join a live group quiz.'},
+  {id:'partner',label:'Find a Partner',icon:'partner',short:'Partner',sub:'Match with a classmate to study.'},
+  {id:'rooms',label:'Study Rooms',icon:'rooms',short:'Rooms',sub:'Study together in real time.'},
+  {id:'resources',label:'Resources',icon:'folder',short:'Resources',sub:'Study sets and materials shared at your college.'}
   // v2.4.0: 'library' (Shared sets from your college) is now the "Study sets" filter in Resources
 ];
 const SETCOLORS=['#4f46e5','#fb6a4a','#0f9d94','#7c3aed','#e0982a','#e0448a'];

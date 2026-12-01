@@ -174,19 +174,170 @@ function renderRoomView(v,r){
   const log=$('#chatlog'); if(log)log.scrollTop=log.scrollHeight;
   pomo.run=false; const pb=$('#pbtn'); if(pb)pb.textContent='Start'; paintPomo();
   if(window.ccpRec) ccpRec.enter(r); // v2.4.0: rooms are recorded (the community rules and the FAQ say so)
+  startRoomSync(r);
+}
+let roomSyncHandle=null;
+let roomWsUnsubs=[];
+function stopRoomWs(){
+  while(roomWsUnsubs.length){ try{ roomWsUnsubs.pop()(); }catch(_){} }
+}
+function startRoomSync(r){
+  if(roomSyncHandle){ clearInterval(roomSyncHandle); roomSyncHandle=null; }
+  stopRoomWs();
+  if(!r||!window.ccpApi||!ccpApi.isLive()) return;
+  const uid=(typeof authUser==='object'&&authUser&&authUser.id)||null;
+  const myName=(typeof authUser==='object'&&authUser&&authUser.name)||'You';
+
+  // Announce presence immediately upon entering room
+  const micOn=!!(window.ccpVoice&&ccpVoice.state().on&&ccpVoice.state().room===r.id);
+  ccpApi.updateRoomPresence(r.id,micOn,false);
+
+  // 1. Live STOMP subscription for instant room chat messages
+  roomWsUnsubs.push(ccpApi.subscribe('/topic/room/'+r.id, m=>{
+    if(!m||typeof m!=='object') return;
+    if(uid&&m.userId===uid) return; // already appended optimistically on sendMsg
+    const text=m.message||m.body||'';
+    if(!text) return;
+    if(m.id&&r.log.some(x=>x.id===m.id)) return;
+    const sent=m.sentAt?String(m.sentAt):'';
+    const ts=sent.includes('T')?sent.split('T')[1].slice(0,5):(sent.slice(11,16)||nowHM());
+    const sender=ccpApi.userById[m.userId]||('Student #'+m.userId);
+    const msg={id:m.id,n:sender,t:text,me:false,ts};
+    r.log.push(msg);
+    if(!r.members.includes(sender)){
+      r.members.push(sender);
+      const pr=$('#presence'); if(pr) pr.innerHTML=presenceHTML(r);
+    }
+    const log=$('#chatlog');
+    if(log){
+      const empty=log.querySelector('.chat-empty'); if(empty) empty.remove();
+      log.insertAdjacentHTML('beforeend',msgHTML(msg));
+      log.scrollTop=log.scrollHeight;
+    }
+  }));
+
+  // 2. Live STOMP subscription for instant whiteboard strokes & clear
+  roomWsUnsubs.push(ccpApi.subscribe('/topic/room/'+r.id+'/whiteboard', w=>{
+    if(!w||typeof w!=='object') return;
+    if(uid&&w.userId===uid) return; // ignore our own stroke echo
+    applyRemoteWbEvent(w);
+  }));
+
+  // 3. Live STOMP subscription for presence, kick & WebRTC/PCM voice signaling
+  roomWsUnsubs.push(ccpApi.subscribe('/topic/room/'+r.id+'/signal', sig=>{
+    if(!sig||typeof sig!=='object') return;
+    if(sig.type==='kick'&&sig.payload){
+      const kp=sig.payload;
+      if(kp.targetName===myName){
+        handleKickedFromRoom(r, kp.roomName||r.name);
+        return;
+      }
+      if(kp.targetName){
+        r.members=r.members.filter(x=>x!==kp.targetName);
+        const map=ccpApi.roomLiveState[String(r.id)];
+        if(map) Object.keys(map).forEach(k=>{ if(map[k]&&map[k].name===kp.targetName) delete map[k]; });
+        const pr=$('#presence'); if(pr) pr.innerHTML=presenceHTML(r);
+      }
+      return;
+    }
+    if(sig.type==='presence'&&sig.payload){
+      const p=sig.payload;
+      const map=ccpApi.roomLiveState[String(r.id)]||(ccpApi.roomLiveState[String(r.id)]={});
+      if(p.leaving){
+        delete map[p.peerKey||('u'+(p.uid||p.name))];
+        if(p.name) r.members=r.members.filter(x=>x=== 'You' || x!==p.name);
+      } else {
+        map[p.peerKey||('u'+(p.uid||p.name))]={uid:p.uid,name:p.name,mic:!!p.mic,ts:Date.now()};
+        if(p.name&&p.name!==myName&&!r.members.includes(p.name)) r.members.push(p.name);
+      }
+      const pr=$('#presence'); if(pr) pr.innerHTML=presenceHTML(r);
+    }
+    if(window.ccpVoice&&typeof ccpVoice.onSignal==='function'){
+      ccpVoice.onSignal(r,sig);
+    }
+  }));
+
+  // 4. Periodic sync (every 2s) for presence heartbeat + kick check + message catch-up
+  const enteredAt=Date.now();
+  roomSyncHandle=setInterval(async()=>{
+    if(state.section!=='rooms'||state.params.room!==r.id){
+      clearInterval(roomSyncHandle); roomSyncHandle=null;
+      stopRoomWs();
+      ccpApi.updateRoomPresence(r.id,false,true);
+      return;
+    }
+    const curMic=!!(window.ccpVoice&&ccpVoice.state().on&&ccpVoice.state().room===r.id);
+    ccpApi.updateRoomPresence(r.id,curMic,false);
+
+    const [mr,sr,kr]=await Promise.all([
+      ccpApi.req('/rooms/'+encodeURIComponent(r.id)+'/messages'),
+      ccpApi.req('/site/roomPresence_'+encodeURIComponent(r.id)),
+      ccpApi.req('/site/roomKick_'+encodeURIComponent(r.id))
+    ]);
+    if(kr&&kr.ok&&kr.data&&kr.data.targetName===myName&&(kr.data.ts||0)>=enteredAt-2000){
+      handleKickedFromRoom(r, kr.data.roomName||r.name);
+      return;
+    }
+    if(sr.ok&&sr.data&&typeof sr.data==='object'){
+      ccpApi.roomLiveState[String(r.id)]=sr.data;
+      const now=Date.now();
+      const nextMembers=['You'];
+      Object.values(sr.data).forEach(p=>{
+        if(p&&p.name&&p.name!==myName&&p.uid!==uid&&(now-(p.ts||0)<25000)&&!nextMembers.includes(p.name)){
+          nextMembers.push(p.name);
+        }
+      });
+      r.members=nextMembers;
+      const pr=$('#presence'); if(pr) pr.innerHTML=presenceHTML(r);
+    }
+    if(!mr.ok||!Array.isArray(mr.data)) return;
+    if(mr.data.length<=r.log.length) return;
+    r.log=mr.data.map(m=>{
+      const mine=!!(uid&&m.userId===uid);
+      const sent=m.sentAt?String(m.sentAt):'';
+      const ts=sent.includes('T')?sent.split('T')[1].slice(0,5):sent.slice(11,16);
+      const nm=mine?'You':(ccpApi.userById[m.userId]||('Student #'+m.userId));
+      return {id:m.id,n:nm,t:m.message||m.body||'',me:mine,ts:ts||''};
+    });
+    const log=$('#chatlog');
+    if(log){ log.innerHTML=r.log.map(m=>msgHTML(m)).join(''); log.scrollTop=log.scrollHeight; }
+    const pr=$('#presence'); if(pr) pr.innerHTML=presenceHTML(r);
+  },2000);
 }
 const curRoom=()=>ROOMS.find(x=>x.id===state.params.room);
 function presenceHTML(r){
-  // v2.5.0: who teaches / learns in a 1-to-1 room, and the mic sign (your picture lights up while you speak)
+  const isHost=typeof roomIsHost==='function'?roomIsHost(r):(typeof roomMine==='function'?roomMine(r):(r&&r.createdBy==='You'));
+  const hostTag=m=>((m==='You'&&isHost)||(m!=='You'&&r&&r.createdBy===m))?' <span class="chip" style="font-size:10.5px;padding:2px 7px;margin-left:4px">Host</span>':'';
   const role=m=>r.tutor&&m===r.tutor?' <span class="goal-tag goal-teach">Teaching</span>':r.learner&&m===r.learner?' <span class="goal-tag goal-learn">Learning</span>':'';
   return r.members.map(m=>`<div class="pres-row">
     <span class="pres-dot"></span>
     <span class="pm-av${m==='You'?' vc-av':''}"${m==='You'?' id="vc-av"':''} style="width:28px;height:28px;font-size:calc(11px * var(--ts, 1));background:${m==='You'?'var(--accent)':pcolor(m)}">${initials(m)}</span>
-    <span style="flex:1;font-weight:600">${m}${m==='You'?' (you)':''}${role(m)}</span>
+    <span style="flex:1;font-weight:600">${m}${m==='You'?' (you)':''}${hostTag(m)}${role(m)}</span>
     ${window.ccpVoice?ccpVoice.pres(r,m):''}
     ${helpPoints[m]?`<span class="hp-badge">★ ${helpPoints[m]}</span>`:''}
-    ${m!=='You'?`<button class="hp-btn${hpGiven.has(m)?' given':''}" title="${hpGiven.has(m)?'Take back your help point':'Give one help point'}" onclick="toggleHelpPoint('${m}')">${hpGiven.has(m)?'✓ Given':'★ +1'}</button>`:''}
+    ${m!=='You'?`<button class="hp-btn${hpGiven.has(m)?' given':''}" title="${hpGiven.has(m)?'Take back your help point':'Give one help point'}" onclick="toggleHelpPoint('${roomEsc(m)}')">${hpGiven.has(m)?'✓ Given':'★ +1'}</button>`:''}
+    ${isHost&&m!=='You'&&!r.private?`<button type="button" class="hp-btn kick-btn" style="color:var(--bad);border-color:rgba(220,74,79,.35)" title="Kick ${roomEsc(m)} from this room" onclick="kickRoomMember(${r.id},'${roomEsc(m)}')">Kick</button>`:''}
   </div>`).join('');
+}
+function kickRoomMember(roomId, memberName){
+  const r=ROOMS.find(x=>x.id===roomId);
+  if(!r||!memberName||memberName==='You') return;
+  const isHost=typeof roomIsHost==='function'?roomIsHost(r):(typeof roomMine==='function'?roomMine(r):(r.createdBy==='You'));
+  if(!isHost) return;
+  r.members=r.members.filter(x=>x!==memberName);
+  if(window.ccpApi&&ccpApi.isLive()){
+    ccpApi.kickFromRoom(r.id, memberName, r.name);
+  }
+  const pr=$('#presence'); if(pr) pr.innerHTML=presenceHTML(r);
+  toast('Kicked '+memberName+' from the room');
+}
+function handleKickedFromRoom(r, roomName){
+  if(window.ccpVoice) window.ccpVoice.off('left');
+  stopRoomWs();
+  if(roomSyncHandle){ clearInterval(roomSyncHandle); roomSyncHandle=null; }
+  if(typeof roomIn!=='undefined'&&r&&roomIn===r.id) roomIn=null;
+  go('rooms');
+  toast('You were removed from “'+(roomName||'the study room')+'” by the host','error');
 }
 /* help points: you can give each other member one point, and take it back (revoke). hpGiven = who YOU'VE given to.
    Persistence + a full reputation/ranking system come with the backend (see roadmap). */
@@ -195,8 +346,10 @@ function toggleHelpPoint(name){
   if(name==='You')return;
   if(hpGiven.has(name)){ hpGiven.delete(name); helpPoints[name]=Math.max(0,(helpPoints[name]||0)-1); toast('Took back your help point for '+name); }
   else { hpGiven.add(name); helpPoints[name]=(helpPoints[name]||0)+1; toast('You gave '+name+' a help point ★'); }
-  if(window.ccpRec) ccpRec.hp(curRoom(),name,hpGiven.has(name));
-  const r=ROOMS.find(x=>x.id===state.params.room); if(r&&$('#presence')) $('#presence').innerHTML=presenceHTML(r);
+  const r=ROOMS.find(x=>x.id===state.params.room);
+  if(window.ccpRec) ccpRec.hp(r,name,hpGiven.has(name));
+  if(window.ccpApi&&ccpApi.isLive()&&r) ccpApi.toggleHelpPoint(name,r.id,hpGiven.has(name));
+  if(r&&$('#presence')) $('#presence').innerHTML=presenceHTML(r);
 }
 function roomTab(t){
   document.querySelectorAll('.room-tab').forEach(b=>b.classList.toggle('active',b.dataset.rt===t));
@@ -214,13 +367,14 @@ function sendMsg(id){
   log.insertAdjacentHTML('beforeend',msgHTML(msg)); log.scrollTop=log.scrollHeight;
   if(window.ccpRec) ccpRec.msg(r,t);
   if(r.createdBy==='You'&&window.roomsSave) roomsSave(); // v2.5.0 update 3: your room keeps its chat until it closes
+  if(window.ccpApi&&ccpApi.isLive()) ccpApi.sendRoomMessage(id,t);
   // TODO: real replies from other members arrive from the backend (WebSockets).
 }
 /* --- whiteboard: pen / eraser / line / rect / circle, colours, pen size, undo, resize + fullscreen.
    Drawing is local for now; tool settings are saved per-device (localStorage). Real-time sync comes with the backend (CS361). --- */
 const WB_COLORS=['#1f2430','#4f46e5','#0f9d94','#159a5b','#e0982a','#dc4a4f','#e0448a'];
 let wb={tool:'pen',color:'#4f46e5',size:4};
-let wbCanvas,wbCtx,wbDrawing=false,wbStart=null,wbBase=null,wbUndo=[];
+let wbCanvas,wbCtx,wbDrawing=false,wbStart=null,wbLast=null,wbBase=null,wbUndo=[];
 loadWbPrefs();
 function loadWbPrefs(){ try{ const s=JSON.parse(localStorage.getItem('ccp.wb')||'{}'); if(s.tool)wb.tool=s.tool; if(s.color)wb.color=s.color; if(s.size)wb.size=Math.min(24,Math.max(1,+s.size||4)); }catch(_){} }
 function saveWbPrefs(){ try{ localStorage.setItem('ccp.wb',JSON.stringify(wb)); }catch(_){} }
@@ -271,23 +425,73 @@ function fitWb(){
   if(data){ const img=new Image(); img.onload=()=>{ try{ wbCtx.drawImage(img,0,0,w,h); }catch(_){} }; img.src=data; }
 }
 function wbPos(e){ const b=wbCanvas.getBoundingClientRect(); return {x:(e.clientX-b.left)*(wbCanvas.width/b.width),y:(e.clientY-b.top)*(wbCanvas.height/b.height)}; }
+function sendWbEvent(type,a,b){
+  const r=curRoom();
+  if(!r||!window.ccpApi||!ccpApi.isLive()) return;
+  const uid=(typeof authUser==='object'&&authUser&&authUser.id)||1;
+  ccpApi.sendWs('/app/room/'+r.id+'/draw',{
+    type,
+    startX:a?a.x:0,
+    startY:a?a.y:0,
+    endX:b?b.x:0,
+    endY:b?b.y:0,
+    color:wb.tool==='eraser'?'__ERASE__':wb.color,
+    strokeWidth:wb.size,
+    userId:uid
+  });
+}
+function applyRemoteWbEvent(w){
+  if(!wbCtx||!wbCanvas) initWhiteboard();
+  if(!wbCtx||!wbCanvas) return;
+  const t=String(w.type||'DRAW').toUpperCase();
+  if(t==='CLEAR'){
+    wbCtx.clearRect(0,0,wbCanvas.width,wbCanvas.height);
+    return;
+  }
+  wbCtx.save();
+  wbCtx.lineCap='round'; wbCtx.lineJoin='round';
+  wbCtx.lineWidth=w.strokeWidth||4;
+  if(w.color==='__ERASE__'||t==='ERASE'){
+    wbCtx.globalCompositeOperation='destination-out';
+    wbCtx.strokeStyle='#000';
+  } else {
+    wbCtx.globalCompositeOperation='source-over';
+    wbCtx.strokeStyle=w.color||'#4f46e5';
+  }
+  wbCtx.beginPath();
+  if(t==='RECT'){
+    wbCtx.strokeRect(Math.min(w.startX,w.endX),Math.min(w.startY,w.endY),Math.abs(w.endX-w.startX),Math.abs(w.endY-w.startY));
+  } else if(t==='CIRCLE'){
+    wbCtx.arc(w.startX,w.startY,Math.hypot(w.endX-w.startX,w.endY-w.startY),0,Math.PI*2);
+    wbCtx.stroke();
+  } else {
+    wbCtx.moveTo(w.startX,w.startY);
+    wbCtx.lineTo(w.endX,w.endY);
+    wbCtx.stroke();
+  }
+  wbCtx.restore();
+}
 function wbDown(e){
-  if(!wbCtx)return; wbDrawing=true; wbStart=wbPos(e); pushUndo(); applyWbCtx();
+  if(!wbCtx)return; wbDrawing=true; wbStart=wbPos(e); wbLast=wbStart; pushUndo(); applyWbCtx();
   wbCtx.globalCompositeOperation = wb.tool==='eraser'?'destination-out':'source-over';
-  if(wb.tool==='pen'||wb.tool==='eraser'){ wbBase=null; wbCtx.beginPath(); wbCtx.moveTo(wbStart.x,wbStart.y); wbCtx.lineTo(wbStart.x+0.01,wbStart.y+0.01); wbCtx.stroke(); }
+  if(wb.tool==='pen'||wb.tool==='eraser'){ wbBase=null; wbCtx.beginPath(); wbCtx.moveTo(wbStart.x,wbStart.y); wbCtx.lineTo(wbStart.x+0.01,wbStart.y+0.01); wbCtx.stroke(); sendWbEvent(wb.tool==='eraser'?'ERASE':'DRAW',wbStart,{x:wbStart.x+0.01,y:wbStart.y+0.01}); }
   else { try{ wbBase=wbCtx.getImageData(0,0,wbCanvas.width,wbCanvas.height); }catch(_){ wbBase=null; } }
   try{ wbCanvas.setPointerCapture(e.pointerId); }catch(_){}
 }
 function wbMove(e){
   if(!wbDrawing||!wbCtx)return; const p=wbPos(e);
-  if(wb.tool==='pen'||wb.tool==='eraser'){ wbCtx.lineTo(p.x,p.y); wbCtx.stroke(); }
+  if(wb.tool==='pen'||wb.tool==='eraser'){ wbCtx.lineTo(p.x,p.y); wbCtx.stroke(); sendWbEvent(wb.tool==='eraser'?'ERASE':'DRAW',wbLast||wbStart,p); wbLast=p; }
   else if(wbBase){ wbCtx.putImageData(wbBase,0,0); wbDrawShape(wbStart,p); }
 }
 function wbUp(e){
   if(!wbDrawing)return; wbDrawing=false;
-  if(wbBase&&(wb.tool==='line'||wb.tool==='rect'||wb.tool==='circle')){ try{ wbCtx.putImageData(wbBase,0,0); wbDrawShape(wbStart,wbPos(e)); }catch(_){} }
+  const endP=wbPos(e);
+  if(wbBase&&(wb.tool==='line'||wb.tool==='rect'||wb.tool==='circle')){
+    try{ wbCtx.putImageData(wbBase,0,0); wbDrawShape(wbStart,endP); }catch(_){}
+    sendWbEvent(wb.tool.toUpperCase(),wbStart,endP);
+  }
   if(wbCtx)wbCtx.globalCompositeOperation='source-over';
-  wbStart=null; wbBase=null;
+  wbStart=null; wbLast=null; wbBase=null;
   if(window.ccpRec) ccpRec.board(curRoom(),wbCanvas); // a picture of the board a moment after drawing stops
 }
 function wbDrawShape(a,b){
@@ -298,7 +502,7 @@ function wbDrawShape(a,b){
 }
 function pushUndo(){ if(!wbCanvas)return; try{ wbUndo.push(wbCanvas.toDataURL()); if(wbUndo.length>20)wbUndo.shift(); }catch(_){} }
 function undoWb(){ if(!wbUndo.length||!wbCtx){ toast('Nothing to undo'); return; } const d=wbUndo.pop(); const img=new Image(); img.onload=()=>{ wbCtx.clearRect(0,0,wbCanvas.width,wbCanvas.height); wbCtx.drawImage(img,0,0,wbCanvas.width,wbCanvas.height); if(window.ccpRec) ccpRec.board(curRoom(),wbCanvas); }; img.src=d; }
-function clearBoard(){ if(!wbCtx||!wbCanvas)return; pushUndo(); wbCtx.clearRect(0,0,wbCanvas.width,wbCanvas.height); if(window.ccpRec) ccpRec.clear(curRoom()); }
+function clearBoard(){ if(!wbCtx||!wbCanvas)return; pushUndo(); wbCtx.clearRect(0,0,wbCanvas.width,wbCanvas.height); sendWbEvent('CLEAR',{x:0,y:0},{x:0,y:0}); if(window.ccpRec) ccpRec.clear(curRoom()); }
 function toggleWbFull(){ const b=$('#rt-board'); if(!b)return; const full=b.classList.toggle('wb-full'); const btn=$('#wb-full-btn'); if(btn)btn.textContent=full?'Exit':'Expand'; requestAnimationFrame(()=>requestAnimationFrame(fitWb)); }
 function startWbResize(e){
   e.preventDefault(); const main=document.querySelector('.room-main'); if(!main)return;
@@ -328,8 +532,10 @@ function openCreateRoom(){
 function saveRoom(){
   const name=$('#nr-name').value.trim()||'Study room';
   const fields={name,course:$('#nr-course').value};
-  ROOMS.unshift(window.roomNew?roomNew(fields,($('#nr-hours')||{}).value):{id:nextRoomId++,live:true,members:['You'],log:[],...fields});
+  const newRoom=window.roomNew?roomNew(fields,($('#nr-hours')||{}).value):{id:nextRoomId++,live:true,members:['You'],log:[],...fields};
+  ROOMS.unshift(newRoom);
   if(window.roomsSave) roomsSave();
+  if(window.ccpApi&&ccpApi.isLive()) ccpApi.createRoom(newRoom);
   closeModal(); go('rooms'); toast('Study room created');
 }
 /* --- v2.5.0: a private 1-to-1 room (Find a Partner → Connect). "End session"; the learner rates it (1-to-1 stars:

@@ -52,6 +52,10 @@ function ccpSiteSet(key, value) {
     else s[key] = value;
     localStorage.setItem("ccp.site", JSON.stringify(s));
   } catch (_) {}
+  if (window.ccpApi && ccpApi.isLive()) {
+    if (value === undefined) ccpApi.req("/admin/site/" + encodeURIComponent(key), { method: "DELETE" });
+    else ccpApi.req("/admin/site/" + encodeURIComponent(key), { method: "PUT", body: value });
+  }
 }
 function ccpSiteHas(key) {
   try {
@@ -500,6 +504,18 @@ function admShellHTML() {
   <div class="ad-hero-slot" id="ad-hero-slot"></div>
   <span class="ad-sentinel" id="ad-sentinel" aria-hidden="true"></span>
   <main class="ad-main" id="ad-main" tabindex="-1"><div class="ad-view" id="ad-view"></div></main>
+  <!-- v2.5.0 FIX: the help & legal footer added in v2.5.0 lives inside .app, and .app is
+       display:none while the admin page is open — so an admin had no way to reach Support,
+       Contact us, Terms or the Privacy Policy from the page they land on after logging in. -->
+  <footer class="ad-foot">
+    <nav class="ad-foot-nav" aria-label="Help and legal">
+      <a href="support.html">Support</a>
+      <a href="contact.html">Contact us</a>
+      <a href="terms.html">Terms of Use</a>
+      <a href="privacy.html">Privacy Policy</a>
+    </nav>
+    <span class="ad-foot-c">© 2026 CCP — Colleague Collaboration Platform · Yanbu Industrial College</span>
+  </footer>
   <div class="ad-savebar" id="ad-savebar" role="region" aria-label="Unsaved changes" hidden></div>
   <button type="button" class="ad-up" id="ad-up" aria-label="Back to the top" title="Back to the top" hidden>${adI("arrowUp", 20)}</button>
   <div class="ad-tip" id="ad-tip" role="presentation" hidden></div>`;
@@ -1223,6 +1239,9 @@ async function admSetUser(id, patch) {
       }
       saveAccount(a);
     }
+  }
+  if (window.ccpApi && ccpApi.isLive()) {
+    ccpApi.adminUpdateUser(id, patch);
   }
   const first = adFirst(u.name),
     sees = patch.msg ? ` · ${u.gender === "f" ? "she" : "he"}’ll see your message` : "";

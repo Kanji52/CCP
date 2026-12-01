@@ -1,27 +1,57 @@
 "use strict";
 /* ---- STUDY SETS ---- */
+const setIsPublic = (s) => !(s && (s.isPublic === false || s.vis === "private"));
+const setIsMine = (s) => {
+  if (!s) return false;
+  if (s.builtIn) return false; // v2.6.0: a course set (js/course-sets.js) belongs to everyone
+  if (!s.ownerId) return true;
+  const uid = (typeof authUser === "object" && authUser && authUser.id) || null;
+  return !uid || s.ownerId === uid;
+};
+
+// v2.6.0: text from a card or a set is shown as text, never run as HTML
+// (a card such as "If a <form> tag…" broke the page, and a shared set could carry a script)
+const ssEsc=(s)=>String(s==null?'':s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
+const SS_KIND={mc:'Multiple choice',tf:'True or false',type:'Fill in the blank'};
+
+function setCardHTML(s){
+  const pub=setIsPublic(s), mine=setIsMine(s);
+  return `<div class="card set-card" onclick="openSet(${s.id})">
+        <div class="set-top" style="background:${ssEsc(s.color)}">
+          <span class="count">${s.cards.length} ${s.builtIn?'questions':'cards'}</span>
+          <span class="set-vis-chip" title="${s.builtIn?'Course set — ready-made for everyone at your college':pub?'Public — everyone at your college can see it in Resources':'Private — only you can see it'}">${s.builtIn?'⭐ Course set':pub?'🌐 Public':'🔒 Private'}</span>
+          <span style="font-family:var(--f-display);font-weight:800;opacity:.9">${ssEsc(s.course)}</span>
+        </div>
+        <div class="set-body">
+          <h3>${ssEsc(s.title)}</h3>
+          <div class="progress"><span style="width:${s.prog}%"></span></div>
+          <div class="set-meta"><span>${s.prog}% learned</span><span>·</span><span>${s.builtIn?'By '+ssEsc(s.author||'CCP Team'):pub?'Public':'Private'}</span></div>
+          ${s.builtIn?'':`<div class="row" style="margin-top:12px;gap:6px;flex-wrap:wrap">
+            ${mine?`<button type="button" class="btn btn-ghost btn-sm" style="min-height:38px" onclick="event.stopPropagation(); toggleSetVis(${s.id})">${pub?'🔒 Make private':'🌐 Make public'}</button>`:''}
+            <button type="button" class="btn btn-ghost btn-sm" style="color:var(--bad);min-height:38px" onclick="event.stopPropagation(); deleteStudySet(${s.id})">Delete set</button>
+          </div>`}
+        </div>
+      </div>`;
+}
+
 function renderSets(v){
   if(state.params.open){ return renderSetDetail(v, SETS.find(s=>s.id===state.params.open)); }
-  if(!SETS.length){ return renderSetsStart(v); }   // first visit: explain Study Sets + how to make one
+  // first visit (no sets of their own yet): explain Study Sets + how to make one, then the course sets
+  if(!SETS.some(s=>!s.builtIn)){
+    renderSetsStart(v);
+    const course=SETS.filter(s=>s.builtIn);
+    if(course.length) v.insertAdjacentHTML('beforeend',`<section class="ss-course" aria-labelledby="ss-ch">
+      <div class="section-head"><div><h2 id="ss-ch">Course sets</h2><div class="muted" style="font-size:calc(13.5px * var(--ts, 1))">Ready-made from the course slides. Study them, or host one as a live quiz.</div></div></div>
+      <div class="sets-grid">${course.map(setCardHTML).join('')}</div></section>`);
+    return;
+  }
   v.innerHTML=`
     <div class="section-head" style="margin-top:0">
       <div><h2>Study Sets</h2><div class="muted" style="font-size:calc(13.5px * var(--ts, 1))">Create sets of flashcards, then study, quiz, or go live with them.</div></div>
       <button class="btn btn-primary" onclick="openCreate()">${svg('plus',17)}New set</button>
     </div>
     <div class="sets-grid">
-      ${SETS.map(s=>`<div class="card set-card" onclick="openSet(${s.id})">
-        <div class="set-top" style="background:${s.color}"><span class="count">${s.cards.length} cards</span><span style="font-family:var(--f-display);font-weight:800;opacity:.9">${s.course}</span></div>
-        <div class="set-body">
-          <h3>${s.title}</h3>
-          <div class="progress"><span style="width:${s.prog}%"></span></div>
-          <div class="set-meta"><span>${s.prog}% learned</span><span>·</span><span>Tap to study</span></div>
-          <button type="button" class="btn btn-ghost btn-sm"
-  style="margin-top:12px;color:var(--bad);min-height:44px"
-  onclick="event.stopPropagation(); deleteStudySet(${s.id})">
-  Delete set
-</button>
-        </div>
-      </div>`).join('')}
+      ${SETS.map(setCardHTML).join('')}
       <div class="card new-set" onclick="openCreate()"><div class="plus">${svg('plus',22)}</div><div style="font-weight:700">New study set</div></div>
     </div>`;
 }
@@ -91,11 +121,15 @@ function openSet(id){ go('sets',{open:id,mode:'cards',idx:0,flip:false}); }
 function renderSetDetail(v,s){
   if(!s){ go('sets'); return; }
   const mode=state.params.mode||'cards';
+  const pub=setIsPublic(s), mine=setIsMine(s);
   v.innerHTML=`
     <button class="back-link" onclick="go('sets')">${svg('back',16)} All sets</button>
-    <div class="between" style="margin-bottom:6px">
-      <div><div class="chip course">${s.course}</div><h2 style="font-size:calc(24px * var(--ts, 1));margin-top:8px">${s.title}</h2></div>
-      <button class="btn btn-accent" onclick="hostFromSet(${s.id})">${svgFill('quiz')}Host live</button>
+    <div class="between ss-detail-head" style="margin-bottom:6px">
+      <div><div class="row" style="gap:8px"><span class="chip course">${ssEsc(s.course)}</span><span class="chip">${s.builtIn?'⭐ Course set':pub?'🌐 Public':'🔒 Private'}</span></div><h2 style="font-size:calc(24px * var(--ts, 1));margin-top:8px">${ssEsc(s.title)}</h2></div>
+      <div class="row" style="gap:8px">
+        ${mine?`<button class="btn btn-ghost btn-sm" onclick="toggleSetVis(${s.id})">${pub?'🔒 Make private':'🌐 Make public'}</button>`:''}
+        <button class="btn btn-accent" onclick="hostFromSet(${s.id})">${svgFill('quiz')}Host live</button>
+      </div>
     </div>
     <div class="mode-tabs">
       <button class="mode-tab ${mode==='cards'?'active':''}" onclick="setMode(${s.id},'cards')">Flashcards</button>
@@ -108,12 +142,17 @@ function setMode(id,mode){ go('sets',{open:id,mode,idx:0,flip:false}); }
 
 function renderFlash(s){
   const idx=state.params.idx||0, flip=state.params.flip||false, c=s.cards[idx];
+  const tall=!!(c.img||(c.kind==='mc'&&Array.isArray(c.opts)));
   $('#mode-area').innerHTML=`
     <div class="flash-wrap">
-      <div class="flash ${flip?'flipped':''}" id="flash" onclick="flipCard()">
+      <div class="flash ${flip?'flipped':''}${tall?' is-tall':''}" id="flash" onclick="flipCard()">
         <div class="flash-inner">
-          <div class="flash-face"><span class="tag">Question</span><div class="txt">${c.q}</div><div class="hint">Tap to reveal answer</div></div>
-          <div class="flash-face flash-back"><span class="tag">Answer</span><div class="txt">${c.a}</div></div>
+          <div class="flash-face"><span class="tag">${SS_KIND[c.kind]||'Question'}</span>
+            ${c.img?`<img class="flash-img" src="${ssEsc(c.img)}" alt="${ssEsc(c.alt||'')}" draggable="false">`:''}
+            <div class="txt">${ssEsc(c.q)}</div>
+            ${c.kind==='mc'&&Array.isArray(c.opts)?`<ol class="flash-opts" type="A">${c.opts.map(o=>`<li>${ssEsc(o)}</li>`).join('')}</ol>`:''}
+            <div class="hint">Tap to reveal answer</div></div>
+          <div class="flash-face flash-back"><span class="tag">Answer</span><div class="txt">${ssEsc(c.a)}</div>${c.why?`<p class="flash-why">${ssEsc(c.why)}</p>`:''}</div>
         </div>
       </div>
       <div class="flash-nav">
@@ -137,25 +176,58 @@ function renderSelfQuiz(s){
     </div>`; return;
   }
   const card=s.cards[q.order[q.i]];
-  const opts=buildOptions(s,card);
+  // v2.6.0: a written question (js/course-sets.js) uses its own options, True/False, or a typed answer
+  const typed=card.kind==='type';
+  const opts=card.kind==='tf'?['True','False']:card.kind==='mc'&&Array.isArray(card.opts)?shuffle([...card.opts]):buildOptions(s,card);
   $('#mode-area').innerHTML=`
     <div class="quiz-box">
-      <div class="between" style="margin-bottom:10px"><span class="eyebrow">Question ${q.i+1} of ${s.cards.length}</span><span class="chip">Score ${q.score}</span></div>
-      <div class="quiz-q">${card.q}</div>
-      <div class="quiz-opts" id="opts">
-        ${opts.map((o,i)=>`<button class="opt" onclick="answerSelf(${i})"><span class="k" style="background:var(--q${i+1})">${'ABCD'[i]}</span>${o}</button>`).join('')}
-      </div>
+      <div class="between" style="margin-bottom:10px"><span class="eyebrow">Question ${q.i+1} of ${s.cards.length}${SS_KIND[card.kind]?' · '+SS_KIND[card.kind]:''}</span><span class="chip">Score ${q.score}</span></div>
+      ${card.img?`<img class="quiz-img" src="${ssEsc(card.img)}" alt="${ssEsc(card.alt||'')}" draggable="false">`:''}
+      <div class="quiz-q">${ssEsc(card.q)}</div>
+      ${typed?`<form class="quiz-type" id="qz-type" onsubmit="event.preventDefault(); answerSelfText()">
+          <input id="qz-in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type one word" aria-label="Your answer">
+          <button class="btn btn-primary" type="submit">Check</button></form>`
+        :`<div class="quiz-opts" id="opts">
+        ${opts.map((o,i)=>`<button class="opt" onclick="answerSelf(${i})"><span class="k" style="background:var(--q${i+1})">${'ABCD'[i]}</span>${ssEsc(o)}</button>`).join('')}
+      </div>`}
       <div class="quiz-foot"><span class="muted" id="qz-fb"></span><button class="btn btn-ghost" id="qz-next" style="display:none" onclick="nextSelf()">Next →</button></div>
+      <p class="quiz-why" id="qz-why" hidden></p>
     </div>`;
-  state.params._correct=opts.indexOf(card.a);
+  state.params._correct=card.kind==='tf'?(/^true$/i.test(String(card.a).trim())?0:1):opts.indexOf(card.a);
+  state.params._card=card;
+  if(typed) setTimeout(()=>{ const inp=$('#qz-in'); if(inp) inp.focus(); },60);
 }
 function answerSelf(i){
   const q=state.params.qz, correct=state.params._correct;
   if(q.answered) return; q.answered=true;
   const btns=document.querySelectorAll('#opts .opt');
   btns.forEach((b,bi)=>{ b.classList.add('disabled'); if(bi===correct)b.classList.add('correct'); if(bi===i&&i!==correct)b.classList.add('wrong'); });
-  if(i===correct){ q.score++; $('#qz-fb').textContent='Correct!'; $('#qz-fb').style.color='var(--good)'; }
-  else{ $('#qz-fb').textContent='Not quite — see the highlighted answer.'; $('#qz-fb').style.color='var(--bad)'; }
+  selfResult(i===correct,'Not quite — see the highlighted answer.');
+}
+// a fill-in-the-blank question in Quiz me: the same check as the live quiz (capital letters don't matter)
+function answerSelfText(){
+  const q=state.params.qz, card=state.params._card||{};
+  if(q.answered) return;
+  const inp=$('#qz-in'), val=(inp&&inp.value||'').trim();
+  if(!val){ if(inp) inp.focus(); return; }
+  q.answered=true;
+  const norm=typeof lqgNorm==='function'?lqgNorm:(x)=>String(x||'').toLowerCase().trim();
+  const accepts=[card.a,...(card.accept||[])].map(norm).filter(Boolean);
+  const ok=typeof lqgJudgeStrict==='function'?lqgJudgeStrict(val,accepts):accepts.includes(norm(val));
+  if(inp){ inp.disabled=true; inp.classList.add(ok?'is-ok':'is-bad'); }
+  const btn=document.querySelector('#qz-type button'); if(btn) btn.disabled=true;
+  selfResult(ok,'Not quite. The answer is “'+String(card.a)+'”.');
+}
+function selfResult(ok,wrongMsg){
+  const q=state.params.qz, card=state.params._card||{};
+  if(ok){ q.score++; $('#qz-fb').textContent='Correct!'; $('#qz-fb').style.color='var(--good)'; }
+  else{ $('#qz-fb').textContent=wrongMsg; $('#qz-fb').style.color='var(--bad)'; }
+  const why=$('#qz-why'); if(why&&card.why){ why.textContent=card.why; why.hidden=false; }
+  const curSet=SETS.find(x=>x.id===state.params.open);
+  if(curSet){
+    curSet.prog=Math.min(100,Math.round((q.score/Math.max(1,curSet.cards.length))*100));
+    if(window.ccpApi&&ccpApi.isLive()&&!curSet.builtIn) ccpApi.saveSetProgress(curSet.id,q.score,q.i+1);
+  }
   $('#qz-next').style.display='inline-flex';
 }
 function nextSelf(){ const s=SETS.find(x=>x.id===state.params.open); state.params.qz.i++; state.params.qz.answered=false; renderSelfQuiz(s); }
@@ -168,6 +240,10 @@ function openCreate(){
     <div class="modal-body">
       <div class="field" style="margin-bottom:14px"><label>Title</label><input id="ns-title" placeholder="e.g. Transport Layer basics"></div>
       <div class="field" style="margin-bottom:14px"><label>Course</label><select id="ns-course">${COURSES.map(c=>`<option value="${c.split(' ')[0]}">${c}</option>`).join('')}</select></div>
+      <fieldset class="res-vis-f" style="margin-bottom:14px"><legend>Who can see it</legend>
+        <label class="res-vis-o"><input type="radio" name="ns-vis" value="public" checked><span>${typeof resIcon==='function'?resIcon('globe',18):''}<span><b>Public</b><small>Everyone at your college, in Resources → Study sets</small></span></span></label>
+        <label class="res-vis-o"><input type="radio" name="ns-vis" value="private"><span>${typeof resIcon==='function'?resIcon('lock',18):''}<span><b>Private</b><small>Only you</small></span></span></label>
+      </fieldset>
       <label style="font-size:calc(12.5px * var(--ts, 1));font-weight:700;color:var(--muted)">Cards</label>
       <div id="qa-list" style="margin-top:8px"></div>
       <button class="btn btn-ghost btn-sm" onclick="addQA()" style="margin-top:4px">${svg('plus',15)}Add card</button>
@@ -188,8 +264,34 @@ function saveSet(){
   toast('Add at least one card', 'error');
   return;
 }
-  SETS.unshift({id:nextSetId++,title,course,color:SETCOLORS[SETS.length%SETCOLORS.length],prog:0,cards});
-  closeModal(); go('sets'); toast('Study set created');
+  const isPub=(document.querySelector('input[name="ns-vis"]:checked')||{}).value!=='private';
+  const uid=(typeof authUser==='object'&&authUser&&authUser.id)||null;
+  const newSet={id:nextSetId++,title,course,color:SETCOLORS[SETS.length%SETCOLORS.length],prog:0,ownerId:uid,isPublic:isPub,vis:isPub?'public':'private',cards};
+  SETS.unshift(newSet);
+  syncSetToLibrary(newSet);
+  if(window.ccpApi&&ccpApi.isLive()) ccpApi.createSet(newSet).then(()=>{ syncSetToLibrary(newSet); if(state.section==='sets') render(); });
+  closeModal(); go('sets'); toast(isPub?'Public study set created':'Private study set created (only you can see it)');
+}
+function syncSetToLibrary(s){
+  if(!s) return;
+  const idx=LIBRARY.findIndex(l=>String(l.id)===String(s.id));
+  if(setIsPublic(s)){
+    const entry={id:s.id,title:s.title,course:s.course,author:setIsMine(s)?'You':'Classmate',cards:s.cards.length,saves:1,rating:5,rawCards:s.cards};
+    if(idx>=0) LIBRARY[idx]=entry; else LIBRARY.unshift(entry);
+  } else if(idx>=0){
+    LIBRARY.splice(idx,1);
+  }
+}
+function toggleSetVis(id){
+  const s=SETS.find(x=>x.id===id);
+  if(!s) return;
+  const nextPub=!setIsPublic(s);
+  s.isPublic=nextPub;
+  s.vis=nextPub?'public':'private';
+  syncSetToLibrary(s);
+  if(window.ccpApi&&ccpApi.isLive()) ccpApi.updateSetVisibility(s.id,nextPub);
+  render();
+  toast(nextPub?'Public now: everyone at your college can see it in Resources':'Private now: only you can see this study set');
 }
 function closeModal(){ $('#modal-root').classList.remove('open'); }
 $('#modal-root').addEventListener('click',e=>{ if(e.target.id==='modal-root')closeModal(); });
@@ -209,6 +311,7 @@ function deleteStudySet(id) {
   }
 
   SETS.splice(index, 1);
+  if (window.ccpApi && ccpApi.isLive()) ccpApi.deleteSet(id);
   go('sets');
   toast('Study set deleted');
 }

@@ -121,11 +121,19 @@ function homeJoinRoom() { go("rooms"); }                                   // TO
 function homeViewTime(id) { const r = HOME_DATA.rooms.find(x => x.id === id); toast("Starts " + (r ? r.time : "soon"), "info"); }
 function homeJoinQuiz() { if (typeof joinGame === "function") joinGame(); else go("quiz"); } // reuses livequiz.js (reads #join-code)
 
-function renderHome(v) {
+function renderHome(v, opts = {}) {
   const who = typeof ccpShownUser === "function" ? ccpShownUser() : typeof authUser !== "undefined" ? authUser : null; // v2.4.0: the student an admin views as
   const first = who && who.name ? who.name.split(" ")[0] : "there";
   const open = HOME_DATA.rooms.filter(r => r.live).length;
   const w = HOME_DATA.week, W = HOME_DATA.words;
+  if (opts && opts.fromSync && v.querySelector(".hm-home")) {
+    const actEl = v.querySelector(".hm-active-n");
+    if (actEl) actEl.textContent = HOME_DATA.activeStudents;
+    const rows = $("#hm-rows"), chips = $("#hm-chips");
+    if (rows) rows.innerHTML = homeRows();
+    if (chips) chips.innerHTML = homeChips();
+    return;
+  }
   v.innerHTML = `
   <div class="hm-home">
     <section class="hm-hero">

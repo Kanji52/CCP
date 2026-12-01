@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 330" width="800" height="330" font-family="Consolas, Menlo, 'DejaVu Sans Mono', 'Courier New', monospace">
+  <title>Java code: Statement st = con.createStatement(); int rows = st.(blank)("DELETE FROM cars WHERE brand='Kia'");</title>
+  <rect width="800" height="330" rx="24" fill="#1e1e2e"/>
+  <path d="M24 0h752a24 24 0 0 1 24 24v32H0V24A24 24 0 0 1 24 0z" fill="#2a2a3d"/>
+  <circle cx="36" cy="28" r="8" fill="#f87171"/><circle cx="62" cy="28" r="8" fill="#fbbf24"/><circle cx="88" cy="28" r="8" fill="#34d399"/>
+  <text x="118" y="36" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="20" fill="#a6adc8">CarsServlet.java</text>
+  <g font-size="20" fill="#6c7086" text-anchor="end">
+    <text x="46" y="118">1</text><text x="46" y="188">2</text><text x="46" y="258">3</text>
+  </g>
+  <g font-size="28">
+    <text x="62" y="120"><tspan fill="#f9e2af">Statement</tspan><tspan fill="#cdd6f4"> st = con.</tspan><tspan fill="#89b4fa">createStatement</tspan><tspan fill="#cdd6f4">();</tspan></text>
+    <text x="62" y="190"><tspan fill="#cba6f7">int</tspan><tspan fill="#cdd6f4"> rows = st.</tspan></text>
+    <rect x="316" y="156" width="214" height="46" rx="9" fill="#fde047" fill-opacity=".16" stroke="#fde047" stroke-width="3" stroke-dasharray="10 7"/>
+    <text x="423" y="190" fill="#fde047" text-anchor="middle" font-weight="700">?</text>
+    <text x="538" y="190" fill="#cdd6f4">(</text>
+    <text x="118" y="260"><tspan fill="#a6e3a1">"DELETE FROM cars WHERE brand='Kia'"</tspan><tspan fill="#cdd6f4">);</tspan></text>
+  </g>
+</svg>

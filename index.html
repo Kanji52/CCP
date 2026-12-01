@@ -13,6 +13,8 @@
 <link rel="stylesheet" href="css/home.css">
 <link rel="stylesheet" href="css/studysets.css">
 <link rel="stylesheet" href="css/livequiz.css">
+<!-- v2.6.0: the Live Quiz game arena (js/livequiz-game.js) -->
+<link rel="stylesheet" href="css/livequiz-game.css">
 <link rel="stylesheet" href="css/partner.css">
 <link rel="stylesheet" href="css/rooms.css">
 <link rel="stylesheet" href="css/library.css">
@@ -95,10 +97,16 @@
 <div class="toast" id="toast"></div>
 
 <script src="js/core.js"></script>
+<script src="js/api.js"></script>
 <!-- dev-only sample data (app starts empty without it): <script src="js/sample-data.js"></script> -->
+<!-- v2.6.0: ready-made public course sets (CS379 Hard Mode, CS378 Review), after any sample data -->
+<script src="js/course-sets.js"></script>
 <script src="js/home.js"></script>
 <script src="js/studysets.js"></script>
 <script src="js/livequiz.js"></script>
+<!-- v2.6.0: the Live Quiz game: how players' devices talk (net), then the game and its arena (game) -->
+<script src="js/livequiz-net.js"></script>
+<script src="js/livequiz-game.js"></script>
 <script src="js/partner.js"></script>
 <!-- v2.4.0: study rooms are recorded (Admin → Watch); before rooms.js -->
 <script src="js/recorder.js"></script>

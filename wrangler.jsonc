@@ -1,5 +1,16 @@
 {
   "name": "cs379-project",
   "compatibility_date": "2026-09-19",
-  "assets": { "directory": "." }
+  // v2.6.0: the Live Quiz relay (worker/live-quiz-relay.js) runs next to the site, so classmates'
+  // phones can play the same game. Requests for real files are served as before; /lq-relay/...
+  // reaches the relay, and /api/... and /ws-chat/... are passed on to Feras's server (BACKEND_URL below).
+  "main": "worker/live-quiz-relay.js",
+  "assets": { "directory": ".", "binding": "ASSETS" },
+  "durable_objects": {
+    "bindings": [{ "name": "LIVE_QUIZ", "class_name": "LiveQuizRoom" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LiveQuizRoom"] }],
+  // v2.6.0: BACKEND_URL (Feras's server, e.g. a Cloudflare Tunnel address) is set in the Cloudflare dashboard
+  // (this Worker → Settings → Variables and Secrets). keep_vars stops a deploy from deleting it.
+  "keep_vars": true
 }

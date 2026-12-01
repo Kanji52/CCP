@@ -77,7 +77,7 @@ function resCard(it){
   // v2.5.0 update 3: a file (Open / Download), a link, or both
   const fileBtns=it.file?`${ccpFiles.opens(it.file)?`<button type="button" class="btn btn-ghost btn-sm" onclick="resOpenFile('${resEsc(it.id)}')">${resIcon('open',16)}Open</button>`:''}<button type="button" class="btn btn-ghost btn-sm" onclick="resDownload('${resEsc(it.id)}')">${resIcon('down',16)}Download</button>`:'';
   const linkBtn=resLinkOk(it.link)?`<a class="btn btn-ghost btn-sm" href="${resEsc(it.link)}" target="_blank" rel="noopener">${resIcon('link',16)}Open link</a>`:'';
-  const act=set?`<button class="btn btn-ghost btn-sm" data-t="${resEsc(it.title)}" onclick="toast('Saved “'+resEsc(this.dataset.t)+'” to your sets')">${resIcon('plus',16)}Save to my sets</button>`
+  const act=set?`<button class="btn btn-ghost btn-sm" onclick="saveSharedSetToMine(${it.id})">${resIcon('plus',16)}Save to my sets</button>`
     :(fileBtns+linkBtn||`<button type="button" class="btn btn-ghost btn-sm" disabled>No file attached</button>`); // v2.3.0 (Saad)
   const own=!set&&it._mine?`<button type="button" class="btn btn-ghost btn-sm res-vis-btn" onclick="resSetVis('${resEsc(it.id)}','${it.vis==='private'?'public':'private'}')">${resIcon(it.vis==='private'?'globe':'lock',16)}${it.vis==='private'?'Make public':'Make private'}</button><button type="button" class="btn btn-ghost btn-sm res-del" onclick="deleteResource('${resEsc(it.id)}')">Delete</button>`:'';
   const file=it.file?`<p class="res-file">${resIcon('file',16)}<span class="res-file-n">${resEsc(it.file.name)}</span><small>${resEsc(ccpFiles.what(it.file))} · ${ccpFiles.size(it.file.size)}</small></p>`:'';
@@ -166,6 +166,7 @@ function addResource(){
   const vis=(document.querySelector('input[name="res-vis"]:checked')||{}).value==='private'?'private':'public';
   const item={id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),course:$('#res-course').value,kind:$('#res-kind').value,title,link,vis,file:null,at:Date.now(),by:{id:resMe(),name:(authUser&&authUser.name)||'You'}};
   const done=()=>{ if(!resSaveMine([item,...resMine()])) return;
+    if(window.ccpApi&&ccpApi.isLive()&&vis==='public'&&item.link) ccpApi.createResource(item);
     resState.share=false; resState.kind='all'; resState.course=''; resState.term=''; // show everything, so the new one is first
     render(); toast(vis==='private'?'Saved privately: only you can see it':'Resource shared'); };
   if(!f) return done();
@@ -217,5 +218,38 @@ function deleteResource(id){
 function deleteResourceNow(id){
   const list=resMine(), r=list.find(x=>x.id===id); closeModal(); if(!r) return;
   if(r.file) ccpFiles.del(r.file.id);
+  // v2.5.0: also delete it on the server, or it comes straight back on the next sync.
+  // No-ops offline and for resources that only ever existed in this browser.
+  if(window.ccpApi&&ccpApi.isLive()) ccpApi.deleteResource(id).catch(()=>{});
   if(resSaveMine(list.filter(x=>x.id!==id))){ resRefresh(); toast('Resource deleted'); }
+}
+function saveSharedSetToMine(setId){
+  const lib=LIBRARY.find(x=>String(x.id)===String(setId));
+  if(!lib) return;
+  // v2.5.0: record the save on the server too, so it follows the student to another device
+  if(window.ccpApi&&ccpApi.isLive()) ccpApi.saveSharedSet(lib.id,true).catch(()=>{});
+  try{
+    const meKey=(typeof authUser==='object'&&authUser&&authUser.academicId)||'';
+    if(meKey){
+      const cur=JSON.parse(localStorage.getItem('ccp.savedSets.'+meKey)||'[]');
+      if(!cur.includes(lib.id)){ cur.push(lib.id); localStorage.setItem('ccp.savedSets.'+meKey,JSON.stringify(cur)); }
+    }
+  }catch(_){}
+  if(!SETS.some(x=>String(x.id)===String(lib.id))){
+    SETS.push({
+      id:lib.id,
+      title:lib.title,
+      course:lib.course,
+      color:SETCOLORS[SETS.length%SETCOLORS.length],
+      prog:0,
+      isPublic:true,
+      vis:'public',
+      _saved:true,
+      cards:lib.rawCards&&lib.rawCards.length?lib.rawCards:[{id:1,q:lib.title,a:'Saved set'}]
+    });
+  }
+  if(window.ccpApi&&ccpApi.isLive()&&typeof authUser==='object'&&authUser&&authUser.id){
+    ccpApi.req('/sets/'+encodeURIComponent(lib.id)+'/save',{method:'POST',body:{userId:authUser.id}});
+  }
+  toast('Saved “'+resEsc(lib.title)+'” to your sets');
 }

@@ -83,6 +83,7 @@ function avApply() {
   LIBRARY = d.library;
   helpPoints = d.helpPoints;
   hpGiven = d.given;
+  if (typeof ccpCourseSetsMerge === "function") ccpCourseSetsMerge(); // v2.6.0: every user also has the course sets
   avGuard();
   avPaintMe();
   document.documentElement.classList.add("av-on");

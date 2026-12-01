@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+  <title>Command abbreviations: OPEN becomes ON, SAVE becomes SE, PRINT becomes PT, MOVE becomes ME</title>
+  <rect width="800" height="450" rx="26" fill="#ffffff"/>
+  <path d="M26 0h748a26 26 0 0 1 26 26v52H0V26A26 26 0 0 1 26 0z" fill="#1e1b4b"/>
+  <circle cx="44" cy="39" r="9" fill="#f87171"/><circle cx="72" cy="39" r="9" fill="#fbbf24"/><circle cx="100" cy="39" r="9" fill="#34d399"/>
+  <text x="132" y="49" font-size="28" font-weight="700" fill="#ffffff">Command abbreviations</text>
+  <text x="768" y="49" font-size="22" fill="#c7d2fe" text-anchor="end">Settings › Shortcuts</text>
+  <text x="96" y="122" font-size="22" font-weight="700" fill="#6b7280" letter-spacing="2">COMMAND</text>
+  <text x="560" y="122" font-size="22" font-weight="700" fill="#6b7280" letter-spacing="2">TYPED AS</text>
+  <g font-family="Consolas, Menlo, 'Courier New', monospace" font-size="48" font-weight="700">
+    <rect x="40" y="138" width="720" height="66" rx="14" fill="#f5f3ff"/>
+    <text x="96" y="187" fill="#1e1b4b">OPEN</text><text x="430" y="186" fill="#a78bfa" text-anchor="middle">→</text><text x="560" y="187" fill="#be185d">ON</text>
+    <rect x="40" y="212" width="720" height="66" rx="14" fill="#ffffff" stroke="#ede9fe" stroke-width="2"/>
+    <text x="96" y="261" fill="#1e1b4b">SAVE</text><text x="430" y="260" fill="#a78bfa" text-anchor="middle">→</text><text x="560" y="261" fill="#be185d">SE</text>
+    <rect x="40" y="286" width="720" height="66" rx="14" fill="#f5f3ff"/>
+    <text x="96" y="335" fill="#1e1b4b">PRINT</text><text x="430" y="334" fill="#a78bfa" text-anchor="middle">→</text><text x="560" y="335" fill="#be185d">PT</text>
+    <rect x="40" y="360" width="720" height="66" rx="14" fill="#ffffff" stroke="#ede9fe" stroke-width="2"/>
+    <text x="96" y="409" fill="#1e1b4b">MOVE</text><text x="430" y="408" fill="#a78bfa" text-anchor="middle">→</text><text x="560" y="409" fill="#be185d">ME</text>
+  </g>
+</svg>

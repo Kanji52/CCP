@@ -30,7 +30,7 @@ function onPageUrl(){
 addEventListener('hashchange',onPageUrl);
 addEventListener('popstate',onPageUrl);
 
-function render(){
+function render(opts={}){
   if(window.ccpViewAs) ccpViewAs.sync(state.section); // v2.4.0: an admin viewing CCP as one student (js/admin-viewas.js)
   // v2.4.0: the admin page is a page of its own (js/admin.js), shown instead of the student app
   const ad=state.section==='admin'&&typeof renderAdmin==='function';
@@ -44,7 +44,7 @@ function render(){
   document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.s===state.section));
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.s===state.section));
   const v=$('#view');
-  ({home:renderHome,sets:renderSets,quiz:renderQuiz,partner:renderPartner,rooms:renderRooms,library:renderLibrary,resources:renderResources}[state.section]||renderHome)(v);
+  ({home:renderHome,sets:renderSets,quiz:renderQuiz,partner:renderPartner,rooms:renderRooms,library:renderLibrary,resources:renderResources}[state.section]||renderHome)(v,opts);
   if(v.dataset.sect!==state.section){ v.dataset.sect=state.section; v.classList.remove('view-in'); void v.offsetWidth; v.classList.add('view-in'); } // v2.5.0: smooth enter when the section changes
   if(typeof adminAfterRender==='function') adminAfterRender(v); // v2.4.0: the student-view banner for admins
 }
@@ -74,7 +74,9 @@ matchMedia('(prefers-color-scheme:dark)').addEventListener('change',paintThemeBt
 
 /* ---- build nav ---- */
 $('#nav-main').innerHTML=NAV.map(n=>`<button class="nav-item" data-s="${n.id}" onclick="go('${n.id}')">${svg(n.icon)}<span>${n.label}</span>${n.id==='quiz'?'<span class="pip"></span>':''}</button>`).join('');
-$('#tabbar').innerHTML=NAV.filter(n=>!['library','quiz'].includes(n.id)).map(n=>`<button class="tab" data-s="${n.id}" onclick="go('${n.id}')">${svg(n.icon,22)}<span>${n.label.split(' ')[0]}</span></button>`).join('');
+// v2.5.0: Live Quiz is back in the phone tab bar (it was filtered out, so on a phone the only way in
+// was the icon-only top-bar button). Labels now come from NAV's `short`, so no two tabs read "Study".
+$('#tabbar').innerHTML=NAV.filter(n=>!['library'].includes(n.id)).map(n=>`<button class="tab" data-s="${n.id}" onclick="go('${n.id}')">${svg(n.icon,22)}<span>${n.short||n.label.split(' ')[0]}</span></button>`).join('');
 paintThemeBtns();
 ccpPaintQuick();
 render();

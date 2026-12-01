@@ -30,7 +30,21 @@ const roomClock = (t) => {
   const d = new Date(t);
   return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
 };
-const roomMine = (r) => !!r && r.createdBy === "You";
+const roomMine = (r) => {
+  if (!r) return false;
+  if (r.createdBy === "You") return true;
+  if (typeof authUser === "object" && authUser) {
+    if (authUser.id && r.ownerId && Number(r.ownerId) === Number(authUser.id)) return true;
+    if (authUser.academicId && r.owner && String(r.owner) === String(authUser.academicId)) return true;
+  }
+  return false;
+};
+const roomIsHost = (r) => {
+  if (!r) return false;
+  if (roomMine(r)) return true;
+  if (typeof authUser === "object" && authUser && String(authUser.role || "").toLowerCase() === "admin") return true;
+  return false;
+};
 let roomLoadedFor = null, // whose rooms are in ROOMS
   roomIn = null; // the room you are in now (its id)
 
@@ -109,6 +123,7 @@ function roomClose(r, why, info = {}) {
   if (i >= 0) ROOMS.splice(i, 1);
   if (roomIn === r.id) roomIn = null;
   roomsSave();
+  if (window.ccpApi && ccpApi.isLive()) ccpApi.closeRoom(r.id);
   if (inIt) {
     go("rooms");
     if (!info.quiet) roomClosedMsg(r, why, info);
@@ -147,15 +162,35 @@ function roomsSweep() {
 setInterval(roomsSweep, 15e3);
 addEventListener("storage", (e) => (e.key === ROOM_CLOSED_KEY || e.key === ROOM_KEY) && setTimeout(roomsSweep, 0));
 
-// the room header: when it closes, and End room for the person who made it
+// the room header: when it closes, Leave room for everyone, and End room for the host
 function roomHeadExtras(r) {
   const until = r.endsAt ? `<span class="chip rl-until" title="This room closes by itself ${r.hours} hour${r.hours > 1 ? "s" : ""} after it opened">Closes at ${roomClock(r.endsAt)}</span>` : "";
-  const end = roomMine(r) && !r.private ? `<button class="btn btn-ghost btn-sm" onclick="endRoom(${r.id})">End room</button>` : "";
-  return until + end;
+  const leave = !r.private ? `<button class="btn btn-ghost btn-sm" id="rl-leave-btn" onclick="leaveRoom(${r.id})">Leave room</button>` : "";
+  const end = roomIsHost(r) && !r.private ? `<button class="btn btn-ghost btn-sm" style="color:var(--bad)" onclick="endRoom(${r.id})">End room</button>` : "";
+  return until + leave + end;
+}
+function leaveRoom(id) {
+  const r = ROOMS.find((x) => x.id === id);
+  if (window.ccpVoice) window.ccpVoice.off("left");
+  if (typeof stopRoomWs === "function") stopRoomWs();
+  if (typeof roomSyncHandle !== "undefined" && roomSyncHandle) {
+    clearInterval(roomSyncHandle);
+    roomSyncHandle = null;
+  }
+  if (roomIn === id) roomIn = null;
+  if (r && window.ccpApi && ccpApi.isLive()) {
+    ccpApi.updateRoomPresence(r.id, false, true);
+  }
+  if (r && roomMine(r)) {
+    r.emptySince = Date.now();
+    roomsSave();
+  }
+  go("rooms");
+  toast("You left the room");
 }
 function endRoom(id) {
   const r = ROOMS.find((x) => x.id === id);
-  if (!r || !roomMine(r)) return;
+  if (!r || !roomIsHost(r)) return;
   $("#modal").innerHTML = `
     <div class="modal-head"><h3>End “${roomEsc(r.name)}”?</h3><button class="icon-btn" onclick="closeModal()" aria-label="Close">✕</button></div>
     <div class="modal-body"><p>The room closes for everyone: anyone in it leaves, and it goes from Study Rooms.</p></div>

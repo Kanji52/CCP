@@ -337,3 +337,36 @@
 .lq-set-t b{display:block;font-size:calc(14px * var(--ts, 1));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lq-set-t small{color:var(--muted);font-size:calc(12.5px * var(--ts, 1))}
 .lq-set>svg{color:var(--muted);flex-shrink:0}
+
+/* ===== v2.5.0: Host Access Toggle ("Logged-in accounts only" vs "Anyone via QR / Name") + QR Code Card ===== */
+.lq-access-box{margin-top:14px;padding-top:14px;border-top:1px solid var(--border);text-align:left}
+.lq-acc-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lq-acc-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 10px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface-2);color:var(--muted);font-weight:700;font-size:calc(12.5px * var(--ts, 1));cursor:pointer;transition:.15s;text-align:center}
+.lq-acc-btn:hover{border-color:var(--border-strong);color:var(--text)}
+.lq-acc-btn.active{background:var(--primary-soft);color:var(--primary-600);border-color:var(--primary)}
+.lq-qr-wrap{margin-top:14px}
+.lq-qr-card{display:flex;align-items:center;gap:14px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);text-align:left}
+.lq-qr-svg{flex-shrink:0;border-radius:10px;border:1px solid var(--border);background:#fff;padding:4px}
+.lq-qr-info{display:flex;flex-direction:column;gap:5px;min-width:0}
+.lq-qr-info strong{font-size:calc(13.5px * var(--ts, 1));color:var(--text)}
+.lq-qr-info span{font-size:calc(12px * var(--ts, 1));color:var(--muted);line-height:1.45}
+.lq-qr-actions{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap}
+.lb-row.no-anim,.player.no-anim{animation:none!important}
+@media (max-width:600px){
+  .lq-acc-seg{grid-template-columns:1fr}
+  .lq-qr-card{flex-direction:column;text-align:center}
+  .lq-qr-actions{justify-content:center}
+}
+
+/* v2.5.0: shown when the join link points at localhost or a local file, which another
+   phone cannot open — without this the QR code just looks broken. */
+.lq-qr-warn{
+  margin:8px 0 0;
+  padding:8px 10px;
+  border-radius:10px;
+  border:1px solid var(--warn-border,#e3b341);
+  background:var(--warn-bg,rgba(227,179,65,.12));
+  color:var(--text);
+  font-size:calc(12px * var(--ts,1));
+  line-height:1.5;
+}

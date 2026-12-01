@@ -131,6 +131,10 @@ function sendPartnerRequest(i) {
   if (!p) return;
   const tok = (fpWait = Date.now()),
     hours = ($("#fp-hours") || {}).value; // (read before the window changes)
+  // v2.5.0: record the connect request on the server so it is a real request and not only a
+  // simulation in this browser. The accept below is still simulated until the backend sends
+  // real requests — see claude/backend-frontend-parity.md.
+  if (window.ccpApi && ccpApi.isLive() && p.userId) ccpApi.connectPartner(p.userId, p.course).catch(() => {});
   $("#fp-ask").innerHTML = `<p class="fp-wait" role="status"><span class="fp-spin" aria-hidden="true"></span>Waiting for ${fpFirst(p.name)} to accept…</p>`;
   $("#fp-ask-btns").innerHTML = `<button class="btn btn-ghost" onclick="cancelPartnerRequest()">Cancel request</button>`;
   setTimeout(() => {

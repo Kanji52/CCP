@@ -705,17 +705,25 @@ button {
   }
   .tab {
     flex: 1;
+    min-width: 0; /* v2.5.0: lets a 6th/7th tab (Quiz, Admin) shrink instead of overflowing the bar */
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 3px;
-    padding: 5px;
+    padding: 5px 2px;
     border: none;
     background: none;
     color: var(--muted);
     font-size: calc(10.5px * var(--ts, 1));
     font-weight: 700;
     cursor: pointer;
+  }
+  /* v2.5.0: keep long labels on one line and never let them widen the bar */
+  .tab span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .tab svg {
     width: 22px;
