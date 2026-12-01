@@ -17,14 +17,14 @@ public class StudyRoom {
     @Column(name = "course_id", nullable = false)
     private Long courseId;
 
-    @Column(name = "owner_id", nullable = false)
-    private Long ownerId;
+    @Column(name = "host_id", nullable = false)
+    private Long hostId;
 
-    @Column(name = "created_at", insertable = false, updatable = false)
-    private LocalDateTime createdAt;
-    
     @Column(name = "is_live")
-    private Boolean isLive = false;
+    private Boolean isLive = true;
+
+    @Column(name = "created_at", updatable = false)
+    private LocalDateTime createdAt = LocalDateTime.now();
 
     public StudyRoom() {}
 
@@ -38,11 +38,12 @@ public class StudyRoom {
     public Long getCourseId() { return courseId; }
     public void setCourseId(Long courseId) { this.courseId = courseId; }
 
-    public Long getOwnerId() { return ownerId; }
-    public void setOwnerId(Long ownerId) { this.ownerId = ownerId; }
+    public Long getHostId() { return hostId; }
+    public void setHostId(Long hostId) { this.hostId = hostId; }
 
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    
     public Boolean getIsLive() { return isLive; }
     public void setIsLive(Boolean live) { isLive = live; }
+
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 }
