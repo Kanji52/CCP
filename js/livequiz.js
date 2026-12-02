@@ -58,7 +58,11 @@ const ccpQr = (() => {
     const bytes = new TextEncoder().encode(String(text || ""));
     let ver = 1;
     while (ver < 5 && bytes.length > CAP[ver]) ver++;
-    const dataBytes = ver <= 5 ? bytes : bytes.slice(0, CAP[5]);
+    // v2.6.0 bug fix: the old guard was `ver <= 5 ? bytes : bytes.slice(0, CAP[5])`, and the loop above
+    // stops at ver = 5, so the condition was always true and nothing was ever clamped. A join URL over
+    // CAP[5] = 106 bytes then wrote past the codeword buffer and produced a corrupt, unscannable
+    // symbol. Today's URL is about 70 bytes, but a custom domain could cross that line.
+    const dataBytes = bytes.length > CAP[ver] ? bytes.slice(0, CAP[ver]) : bytes;
     const totalDataCw = CAP[ver] + 2;
     const ecLen = EC_LEN[ver];
 
@@ -167,15 +171,25 @@ const ccpQr = (() => {
     }
 
     // Format info for ECC L (01) + Mask 0 (000) -> 0x77c4
+    //
+    // v2.6.0 bug fix: this block used to be transposed. setFunc takes (row, column), but these seven
+    // lines were written with (column, row) — so every format module landed on its mirror image across
+    // the diagonal. The symbol still LOOKED like a QR code (finders, timing and data were all correct),
+    // but a scanner reads the error-correction level and mask number from exactly these cells, so it
+    // could never decode the symbol and simply ignored it. That is why the lobby QR "did not work".
+    // Verified with OpenCV's QR decoder: fails to decode before, decodes correctly after, for every
+    // version 1-5.
     const fmt = 0x77c4;
     const fBits = (i) => ((fmt >>> i) & 1) !== 0;
-    for (let i = 0; i <= 5; i++) setFunc(8, i, fBits(i));
-    setFunc(8, 7, fBits(6));
+    // First copy: bits 0-7 run down column 8, bits 8-14 run leftward along row 8.
+    for (let i = 0; i <= 5; i++) setFunc(i, 8, fBits(i));
+    setFunc(7, 8, fBits(6));
     setFunc(8, 8, fBits(7));
-    setFunc(7, 8, fBits(8));
-    for (let i = 9; i < 15; i++) setFunc(14 - i, 8, fBits(i));
-    for (let i = 0; i < 8; i++) setFunc(size - 1 - i, 8, fBits(i));
-    for (let i = 8; i < 15; i++) setFunc(8, size - 15 + i, fBits(i));
+    setFunc(8, 7, fBits(8));
+    for (let i = 9; i < 15; i++) setFunc(8, 14 - i, fBits(i));
+    // Second copy: bits 0-7 along row 8 from the right edge, bits 8-14 down column 8 at the bottom.
+    for (let i = 0; i < 8; i++) setFunc(8, size - 1 - i, fBits(i));
+    for (let i = 8; i < 15; i++) setFunc(size - 15 + i, 8, fBits(i));
 
     return { size, mod };
   }
@@ -490,6 +504,56 @@ function copyQuizLink(code) {
     );
   } else {
     toast(url, "info");
+  }
+}
+
+/* v2.6.0: tap the QR code to blow it up full screen.
+   At 156 px in the lobby card the code is only scannable from arm's length, which is no use when the
+   host has the lobby on a projector and the class is scanning from their seats. This overlay fills the
+   screen with the same code, so it can be read from across the room, and shows the join code in large
+   type underneath for anyone whose camera will not focus. */
+function lqBigQr(code) {
+  const clean = String(code || "").replace(/\s+/g, "").toUpperCase();
+  if (!clean) return;
+  lqCloseBigQr();
+  const wrap = document.createElement("div");
+  wrap.className = "lq-qrbig";
+  wrap.id = "lq-qrbig";
+  wrap.setAttribute("role", "dialog");
+  wrap.setAttribute("aria-modal", "true");
+  wrap.setAttribute("aria-label", "Join QR code, enlarged");
+  wrap.innerHTML = `
+    <div class="lq-qrbig-in">
+      <div class="lq-qrbig-code">${ccpQr.svg(lqJoinUrl(clean), 512)}</div>
+      <div class="lq-qrbig-meta">
+        <span class="lq-qrbig-label">Join code</span>
+        <b class="lq-qrbig-pin">${hmEsc(clean)}</b>
+      </div>
+      <button type="button" class="lq-qrbig-x" aria-label="Close the enlarged QR code">Close</button>
+      <p class="lq-qrbig-tip">Scan with a phone camera · tap anywhere or press Esc to close</p>
+    </div>`;
+  const shut = (e) => {
+    // the code itself is not a close target: a stray tap while scanning should not dismiss it
+    if (e && e.target.closest(".lq-qrbig-code")) return;
+    lqCloseBigQr();
+  };
+  wrap.addEventListener("click", shut);
+  document.body.appendChild(wrap);
+  document.body.classList.add("lq-qrbig-open");
+  lqCloseBigQr._esc = (e) => {
+    if (e.key === "Escape") lqCloseBigQr();
+  };
+  document.addEventListener("keydown", lqCloseBigQr._esc);
+  wrap.querySelector(".lq-qrbig-x")?.focus({ preventScroll: true });
+}
+
+function lqCloseBigQr() {
+  const el = document.getElementById("lq-qrbig");
+  if (el) el.remove();
+  document.body.classList.remove("lq-qrbig-open");
+  if (lqCloseBigQr._esc) {
+    document.removeEventListener("keydown", lqCloseBigQr._esc);
+    lqCloseBigQr._esc = null;
   }
 }
 
@@ -891,7 +955,10 @@ function renderLobby(v, opts = {}) {
           }
           <div class="lq-qr-wrap" id="lq-qr-wrap">
             <div class="lq-qr-card">
-              ${ccpQr.svg(joinUrl, 156)}
+              <button type="button" class="lq-qr-tap" onclick="lqBigQr('${hmEsc(q.code)}')" aria-label="Enlarge the QR code so it can be scanned from a distance" title="Tap to enlarge">
+                ${ccpQr.svg(joinUrl, 156)}
+                <span class="lq-qr-zoom" aria-hidden="true">⤢</span>
+              </button>
               <div class="lq-qr-info">
                 <strong id="lq-qr-title">${acc === "open" ? "Scan to join with your name" : "Scan to join with your YIC account"}</strong>
                 <span id="lq-qr-desc">${
@@ -907,6 +974,7 @@ function renderLobby(v, opts = {}) {
                       )}</b>, an address only this computer can reach, so scanning the code on a phone will not open anything. Put CCP on an address classmates can reach — this computer's network IP address, or the published site — and the code will work. The join code below still works for anyone already in CCP.</p>`
                 }
                 <div class="lq-qr-actions">
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="lqBigQr('${hmEsc(q.code)}')">Enlarge QR code</button>
                   <button type="button" class="btn btn-ghost btn-sm" onclick="copyQuizLink('${hmEsc(q.code)}')">Copy join link</button>
                 </div>
               </div>

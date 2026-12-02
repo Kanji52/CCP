@@ -13,12 +13,36 @@
      (scores count up, rows overtake each other), or, for a player holding an ability, the ability
      screen instead. It is a little longer when someone has an ability to use.
 
-   Abilities (LQ_CARDS)
-   - Freeze: last place for 2 questions in a row. Pick a player: they can't answer for the first
-     3 seconds of the next question.
-   - 3 right answers in a row deals one card at random: Double Points, 50/50, Shield, Extra Time,
-     Steal (never dealt to the leader). Very rarely the secret card instead.
+   Every question has two parts (v2.6.0)
+   - A reading window first: the question alone, with grey shapes where the answers will be. Nobody
+     can answer yet, so reading slowly costs nothing. LQG.READ_MS (5 s) for a short question, up to
+     READ_MS_MAX (9 s) for a long one — see lqgReadMs.
+   - Then the answers appear and the clock starts. R.readAt is when the question appeared, R.qAt when
+     answering opened; everything downstream is still measured from qAt.
+
+   Abilities (LQ_CARDS) — who gets a card (v2.6.0)
+   - Every LQG.EVERY_N (3) questions, EVERY player gets one from LQ_EVERY_POOL, streak or no streak.
+     Before v2.6.0 only streak holders and last place ever got one, so a student who never got three
+     in a row finished the whole game without using a single ability.
+   - 3 right answers in a row deals one from LQ_STREAK_POOL, which keeps the cards that cost a rival
+     points or seconds (Steal, Freeze) as something earned. Steal is never dealt to the leader.
+     Very rarely the secret card instead.
+   - LQG.LAST_RUN (4) questions stuck in last place deals Blizzard, the comeback card. It was every
+     2 questions before v2.6.0, which meant it arrived after almost every question.
    - Cards are used in the break and act on the next question (Steal acts at once). Hold 2 at most.
+
+   The twelve cards
+   - Attack:  Freeze (one player, 5 s) · Blizzard (everyone else, 3 s) · Blackout (one player's
+              answers hidden 3 s, question still readable) · Steal (10% of a rival's points)
+   - Defend:  Shield (streak survives a wrong answer) · Mirror (sends the next attack back)
+   - Help:    50/50 · Extra Time (+5 s) · Second Chance (change your answer once) · Sanad's Whisper
+   - Risk:    Double Points (x2) · Double or Nothing (x3 if right, -400 if wrong, never below zero)
+
+   Who is still here (v2.6.0)
+   - Every device refreshes its own j:<id> record every LQG.BEAT_MS, and says left:true when the
+     player goes. The host counts out anyone silent for LQG.GONE_MS. Their score stays on the
+     leaderboard, but the round no longer waits for them — before this a player who closed their tab
+     left the game running the full timer on every question for the rest of the game.
 
    Question types, all made from the set's own cards: multiple choice, true/false, type the answer
    (small typos still count), reverse (see the answer, pick the question), and one lightning round
@@ -34,24 +58,79 @@ const LQG = {
   BREAK_MS: 6000,
   BREAK_ABILITY_MS: 9000,
   FINAL_BREAK_MS: 5000,
-  FREEZE_MS: 3000,
+  FREEZE_MS: 5000,
   EXTRA_MS: 5000,
   HAND_MAX: 2,
   SECRET_CHANCE: 0.06,
+  // v2.6.0 abilities.
+  // FREEZE_MS went 3000 -> 5000: Freeze now picks one player and stops them for 5 seconds.
+  // BLIZZARD_MS is the last-place card, which stops EVERYONE ELSE, so it is shorter and rarer.
+  // EVERY_N gives a card to every player that often, so a student who never gets a streak still
+  // gets to use abilities — before this only streak holders and last place ever saw one.
+  // LAST_RUN went 2 -> 4 because the comeback card was arriving after almost every question.
+  FREEZE_MAX: 7000,
+  BLIZZARD_MS: 3000,
+  DARK_MS: 3000,
+  GAMBLE_MULT: 3,
+  GAMBLE_LOSS: 400,
+  EVERY_N: 3,
+  LAST_RUN: 4,
+  // v2.6.0 presence. Every device refreshes its own j:<id> record every BEAT_MS while it is in the
+  // game. The host treats a player with no sign of life for GONE_MS as gone, so a player who closed
+  // the tab, lost signal or walked out stops holding up the round. Four missed beats before anyone is
+  // written off, which is slack enough for a phone on a weak connection.
+  BEAT_MS: 6000,
+  GONE_MS: 24000,
+  // v2.6.0 reading phase. Every question is now shown on its own first, with the answers hidden, and
+  // only then do the options appear and the clock start. Before this the options and the countdown
+  // arrived together, so the quickest reader had answered before a slower reader had finished the
+  // question — which rewarded reading speed rather than knowing the material.
+  READ_MS: 5000,
+  READ_MS_MAX: 9000,
   LIGHTNING_SECS: 8,
 };
 
 const LQ_CARDS = {
-  freeze: { name: "Freeze", icon: "❄️", tone: "ice", target: "any", desc: "Pick a player. They can't answer for the first 3 seconds of the next question.", short: "Stops a player for 3 s" },
+  freeze: { name: "Freeze", icon: "❄️", tone: "ice", target: "any", foe: true, desc: "Pick a player. They can't answer for the first 5 seconds of the next question.", short: "Stops a player for 5 s" },
+  blizzard: { name: "Blizzard", icon: "🌨️", tone: "ice", foe: true, desc: "Every other player is frozen for the first 3 seconds of the next question. No target to pick — it hits the whole room.", short: "Freezes everyone else for 3 s" },
+  blackout: { name: "Blackout", icon: "🌑", tone: "dark", target: "any", foe: true, desc: "Pick a player. Their answers stay hidden for the first 3 seconds of the next question — they can read the question, but not answer it.", short: "Hides a player's answers for 3 s" },
+  mirror: { name: "Mirror", icon: "🪞", tone: "glass", desc: "The next Freeze, Blizzard or Blackout aimed at you bounces back onto whoever sent it.", short: "Sends the next attack back" },
   double: { name: "Double Points", icon: "⚡", tone: "gold", desc: "Your next correct answer counts twice.", short: "×2 on your next right answer" },
+  gamble: { name: "Double or Nothing", icon: "🎲", tone: "rose", desc: "On your next question a right answer is worth three times as much — and a wrong one costs you 400 points.", short: "×3 if right, −400 if wrong" },
   fifty: { name: "50/50", icon: "✂️", tone: "violet", desc: "Two wrong answers disappear on your next question. On a typed answer you get a hint instead.", short: "Removes 2 wrong answers" },
   shield: { name: "Shield", icon: "🛡️", tone: "mint", desc: "Get the next question wrong and your streak survives.", short: "Protects your streak" },
+  second: { name: "Second Chance", icon: "🔁", tone: "teal", desc: "On your next question you may change your answer once, up until the time runs out. Your speed is taken from the answer you finish on.", short: "Change your answer once" },
   time: { name: "Extra Time", icon: "⏳", tone: "lime", desc: "You get 5 more seconds on the next question.", short: "+5 seconds for you" },
-  steal: { name: "Steal", icon: "🦊", tone: "fox", target: "above", desc: "Take 10% of the points of a player above you.", short: "Takes 10% from a rival" },
+  steal: { name: "Steal", icon: "🦊", tone: "fox", target: "above", foe: true, desc: "Take 10% of the points of a player above you.", short: "Takes 10% from a rival" },
   sanad: { name: "Sanad's Whisper", icon: "✨", tone: "secret", secret: true, desc: "Sanad lights up the right answer for a moment on your next question.", short: "Sanad shows the way" },
 };
-const LQ_STREAK_POOL = ["double", "fifty", "shield", "time", "steal"];
+/* Which cards come from where.
+   - STREAK: three right in a row. Keeps the two cards that can take points or time off a rival,
+     because those should be earned.
+   - EVERY: v2.6.0, the card every player gets every LQG.EVERY_N questions whether or not they are on
+     a streak. Gentler on the whole: it can slow a rival down but never costs anyone points. */
+const LQ_STREAK_POOL = ["double", "fifty", "shield", "time", "steal", "freeze", "gamble"];
+const LQ_EVERY_POOL = ["fifty", "shield", "time", "second", "blackout", "mirror", "double", "gamble"];
 const LQ_TYPE_LABEL = { mc: "Multiple choice", tf: "True or false", type: "Type the answer", rev: "Reverse" };
+
+/* v2.6.0: reading time for one question — LQG.READ_MS for a short question, more for a long one.
+   About 14 characters a second, which is a deliberately unhurried pace for technical English, plus a
+   2 s pause to take in the screen; then clamped so no question reads for less than 5 s or more than 9.
+   A picture earns the longer end because the picture has to be looked at too. */
+function lqgReadMs(q) {
+  if (!q) return LQG.READ_MS;
+  const chars = String(q.prompt || "").length + String(q.shown || "").length + (q.img ? 40 : 0);
+  const need = 2000 + Math.round((chars / 14) * 1000);
+  return Math.max(LQG.READ_MS, Math.min(LQG.READ_MS_MAX, need));
+}
+
+/* v2.6.0: true/false used to get 0.6 x the question time with an 8-second floor, which several of the
+   written course-set statements could not be read, judged and answered inside. It is now 0.8 with a
+   10-second floor. True/false still runs shorter than multiple choice, because there are only two
+   options to weigh, but it is no longer the tightest question in the game. */
+function lqgTfSecs(base) {
+  return Math.max(10, Math.round(base * 0.8));
+}
 
 /* ---------- small helpers ---------- */
 const lqgEsc = (s) =>
@@ -253,7 +332,7 @@ function lqgBuildQ0(set, all, card, type, i, seed, cfg, lightning) {
     const truthy = !others.length || lqgRng(s)() < 0.5;
     const shown = truthy ? card.a : others[Math.floor(lqgRng(s + 5)() * others.length)];
     return {
-      pub: { type: "tf", prompt: card.q, shown, opts: ["True", "False"], secs: lightning ? LQG.LIGHTNING_SECS : Math.max(8, Math.round(base * 0.6)), lightning: !!lightning },
+      pub: { type: "tf", prompt: card.q, shown, opts: ["True", "False"], secs: lightning ? LQG.LIGHTNING_SECS : lqgTfSecs(base), lightning: !!lightning },
       key: { correct: truthy ? 0 : 1, answer: card.a },
     };
   }
@@ -284,7 +363,7 @@ function lqgBuildWritten(card, kind, s, base, cfg, lightning) {
   const plus = card.img && !own ? 10 : 0; // a picture needs a little longer to read
   if (kind === "tf") {
     const isTrue = /^true$/i.test(String(card.a).trim());
-    const secs = lightning ? LQG.LIGHTNING_SECS : own || Math.max(8, Math.round(base * 0.6)) + plus;
+    const secs = lightning ? LQG.LIGHTNING_SECS : own || lqgTfSecs(base) + plus;
     return {
       pub: { type: "tf", stmt: true, prompt: card.q, opts: ["True", "False"], secs, lightning: !!lightning, ...pic },
       key: { correct: isTrue ? 0 : 1, answer: isTrue ? "True" : "False", why },
@@ -534,6 +613,7 @@ const LQHost = (() => {
         streaks: {},
         best: {},
         hands: {},
+        gone: {}, // v2.6.0: id -> true once this player left or went quiet; score stays, round does not wait
         rank: {},
         rankPrev: {},
         fx: null,
@@ -542,10 +622,12 @@ const LQHost = (() => {
       },
       // private bookkeeping (not published)
       lastRun: {},
+      sinceCard: {}, // v2.6.0: questions since this player last got any card
       worst: {},
       right: {},
       msSum: {},
       onOthers: {},
+      beat: {}, // id -> when this device last showed a sign of life
       done: {}, // card ids already processed
       pending: [],
       recv: {}, // when the host first saw each answer
@@ -597,11 +679,56 @@ const LQHost = (() => {
     H.board.streaks[id] = 0;
     H.board.best[id] = 0;
     H.board.hands[id] = [];
+    H.board.gone[id] = false;
+    H.beat[id] = now(); // joining counts as a sign of life
     return true;
   }
 
   function publishBoard() {
     LQNet.put("board", JSON.parse(JSON.stringify(H.board)));
+  }
+
+  /* ---------- v2.6.0: who is still here ----------
+     Before this, a player who left stayed in board.ids for the rest of the game, so allAnswered()
+     could never be true again and every later round ran its full timer waiting for someone who was
+     not there. A player is counted out either because their device said so (they pressed Leave, or
+     the page was closed) or because nothing has been heard from them for GONE_MS. Their score and
+     their row on the leaderboard stay exactly as they were. */
+  function markBeat(id) {
+    if (!id) return;
+    H.beat[id] = now();
+    if (H.board.gone[id]) {
+      H.board.gone[id] = false; // came back
+      say(`${name(id)} is back`, "join", [id]);
+    }
+  }
+  function markLeft(id) {
+    if (!id || H.board.gone[id]) return false;
+    H.board.gone[id] = true;
+    H.beat[id] = 0;
+    return true;
+  }
+  function isGone(id) {
+    if (H.board.gone[id]) return true;
+    const b = H.beat[id];
+    return b != null && now() - b > LQG.GONE_MS;
+  }
+  // refresh the gone map from the clock; returns true when something changed
+  function sweepGone() {
+    let changed = false;
+    H.board.ids.forEach((id) => {
+      const g = isGone(id);
+      if (!!H.board.gone[id] !== g) {
+        H.board.gone[id] = g;
+        changed = true;
+        if (g) say(`${name(id)} dropped out — the round will not wait for them`, "info", [id]);
+      }
+    });
+    return changed;
+  }
+  // everyone the game should still wait for
+  function activeIds() {
+    return H.board.ids.filter((id) => !H.board.gone[id]);
   }
   function say(msg, kind = "info", who = []) {
     H.feed.push({ n: ++H.feedSeq, msg, kind, who, at: now(), round: H.clock.cur });
@@ -629,7 +756,8 @@ const LQHost = (() => {
     return p && p.ans && p.ans[i];
   }
   function allAnswered(i) {
-    return H.board.ids.length > 0 && H.board.ids.every((id) => !!answerOf(id, i));
+    const live = activeIds();
+    return live.length > 0 && live.every((id) => !!answerOf(id, i));
   }
 
   function tick() {
@@ -637,6 +765,12 @@ const LQHost = (() => {
     const t = now(),
       c = H.clock;
     if (c.final) return;
+    // v2.6.0: notice players who went quiet, about twice a second. Doing it here rather than on a
+    // timer of its own means it runs on the same clock as the round it affects.
+    if (t - (H.sweptAt || 0) > 2000) {
+      H.sweptAt = t;
+      if (sweepGone()) publishBoard();
+    }
     if (c.cur < 0) {
       if (t >= c.startAt) startRound(0, c.startAt);
       return;
@@ -660,15 +794,56 @@ const LQHost = (() => {
       effs = {},
       keep = [];
     const add = (id, patch) => (effs[id] = { ...(effs[id] || {}), ...patch });
+
+    /* v2.6.0 Mirror. Who is holding a mirror has to be known before anything is aimed, because every
+       card in this list was played during the same break — there is no running order to speak of. The
+       first attack that lands on a mirror holder is sent back at whoever sent it, and that uses the
+       mirror up, so a mirror stops one attack and not the whole round. */
+    const mirrors = new Set(H.pending.filter((u) => u.card === "mirror").map((u) => u.id));
+    const spent = new Set();
+    const aim = (from, to) => {
+      if (!to || to === from || !mirrors.has(to) || spent.has(to)) return to;
+      spent.add(to);
+      say(`${name(to)} mirrored ${name(from)}'s attack straight back 🪞`, "card", [from, to]);
+      return from;
+    };
+    // freezing stacks up to FREEZE_MAX, so two attackers cannot put anyone out for the whole question
+    const chill = (id, ms, by) => {
+      if (!id) return;
+      const cur = (effs[id] && effs[id].freeze) || null;
+      add(id, { freeze: { ms: Math.min(LQG.FREEZE_MAX, (cur ? cur.ms : 0) + ms), by: cur ? cur.by + " & " + by : by } });
+    };
+    const darken = (id, ms, by) => {
+      if (!id) return;
+      const cur = (effs[id] && effs[id].dark) || null;
+      add(id, { dark: { ms: Math.min(LQG.FREEZE_MAX, (cur ? cur.ms : 0) + ms), by: cur ? cur.by + " & " + by : by } });
+    };
+
     H.pending.forEach((u) => {
       switch (u.card) {
-        case "freeze": {
-          const cur = (effs[u.target] && effs[u.target].freeze) || null;
-          add(u.target, { freeze: { ms: Math.min(5000, (cur ? cur.ms : 0) + LQG.FREEZE_MS), by: cur ? cur.by + " & " + name(u.id) : name(u.id) } });
+        case "freeze":
+          chill(aim(u.id, u.target), LQG.FREEZE_MS, name(u.id));
           break;
-        }
+        case "blizzard":
+          // the whole room except the player who used it; a mirror holder sends their share back
+          activeIds().forEach((t) => {
+            if (t !== u.id) chill(aim(u.id, t), LQG.BLIZZARD_MS, name(u.id));
+          });
+          break;
+        case "blackout":
+          darken(aim(u.id, u.target), LQG.DARK_MS, name(u.id));
+          break;
+        case "mirror":
+          add(u.id, { mirror: true }); // for the badge; the redirect above is the real work
+          break;
         case "double":
           add(u.id, { double: true });
+          break;
+        case "gamble":
+          add(u.id, { gamble: true });
+          break;
+        case "second":
+          add(u.id, { second: true });
           break;
         case "shield":
           add(u.id, { shield: true });
@@ -699,8 +874,12 @@ const LQHost = (() => {
     const effs = resolvePending(i);
     H.effs[i] = effs;
     const anyExtra = Object.values(effs).some((e) => e.extraMs);
-    const baseEnd = at + q.secs * 1000;
-    const R = { i, qAt: at, baseEnd, endAt: baseEnd + (anyExtra ? LQG.EXTRA_MS : 0), ended: false };
+    // v2.6.0: `at` is now when the QUESTION appears; qAt, when answering opens, is readMs later.
+    // Everything downstream still measures from qAt, so scoring, freeze and extra time are unchanged.
+    const readMs = lqgReadMs(q);
+    const qAt = at + readMs;
+    const baseEnd = qAt + q.secs * 1000;
+    const R = { i, readAt: at, readMs, qAt, baseEnd, endAt: baseEnd + (anyExtra ? LQG.EXTRA_MS : 0), ended: false };
     H.clock.cur = i;
     H.clock.rounds.push(R);
     if (H.clock.rounds.length > 4) H.clock.rounds = H.clock.rounds.slice(-4); // clients only need the latest
@@ -725,7 +904,9 @@ const LQHost = (() => {
     R.ended = true;
     R.endAt = Math.min(R.endAt, Math.max(t, R.qAt));
     R.revealEnd = R.endAt + LQG.REVEAL_MS;
-    const res = { i, correct: k.correct == null ? null : k.correct, answer: k.answer, why: k.why || "", per: {}, answered: 0, right: 0, total: b.ids.length };
+    sweepGone(); // v2.6.0: settle who is still here before the round is scored
+    const live = activeIds();
+    const res = { i, correct: k.correct == null ? null : k.correct, answer: k.answer, why: k.why || "", per: {}, answered: 0, right: 0, total: live.length };
     const effs = H.effs[i] || {};
     b.prev = { ...b.scores };
     b.rankPrev = { ...b.rank };
@@ -757,12 +938,17 @@ const LQHost = (() => {
         mult = streak >= 5 ? 1.5 : streak >= 3 ? 1.2 : 1;
         if (q.lightning) mult *= 2;
         if (e.double) mult *= 2;
+        if (e.gamble) mult *= LQG.GAMBLE_MULT; // v2.6.0 Double or Nothing: the half that pays
         gain = Math.round((base * mult) / 10) * 10;
         H.right[id] = (H.right[id] || 0) + 1;
         H.msSum[id] = (H.msSum[id] || 0) + ms;
-      } else if (e.shield && streak > 0) {
-        shielded = true;
-      } else streak = 0;
+      } else {
+        // v2.6.0 Double or Nothing: the half that costs. Capped at what the player actually holds, so
+        // a bad gamble can empty a score but can never put anyone into negative points.
+        if (e.gamble) gain = -Math.min(LQG.GAMBLE_LOSS, b.scores[id] || 0);
+        if (e.shield && streak > 0) shielded = true;
+        else streak = 0;
+      }
       b.streaks[id] = streak;
       b.best[id] = Math.max(b.best[id] || 0, streak);
       b.scores[id] = (b.scores[id] || 0) + gain;
@@ -776,6 +962,8 @@ const LQHost = (() => {
         text: a && a.text != null ? String(a.text).slice(0, 60) : null,
         shielded,
         double: !!e.double,
+        gamble: !!e.gamble,
+        second: !!e.second,
       };
     });
     b.rank = ranks(b.scores);
@@ -783,43 +971,59 @@ const LQHost = (() => {
     const last = i + 1 >= c.total;
 
     // who got what this round (only when there is a next question to use it on)
-    const maxRank = Math.max(...b.ids.map((id) => b.rank[id]));
-    const allTied = b.ids.length < 2 || b.ids.every((id) => b.rank[id] === 1);
-    b.ids.forEach((id) => {
+    // v2.6.0: a player who left must not be "last place" — the comeback card would go to nobody.
+    const maxRank = live.length ? Math.max(...live.map((id) => b.rank[id])) : 0;
+    const allTied = live.length < 2 || live.every((id) => b.rank[id] === 1);
+    live.forEach((id) => {
       H.worst[id] = Math.max(H.worst[id] || 0, b.rank[id]);
       const isLast = !allTied && b.rank[id] === maxRank;
       H.lastRun[id] = isLast ? (H.lastRun[id] || 0) + 1 : 0;
+      H.sinceCard[id] = (H.sinceCard[id] || 0) + 1;
       if (last) return;
       const per = res.per[id],
         hand = b.hands[id] || (b.hands[id] = []);
       let card = null,
         why = "";
-      if (H.lastRun[id] >= 2) {
-        card = "freeze";
+      const draw = (pool) => {
+        // the leader may not be handed Steal: there is nobody above them to take points from
+        const usable = pool.filter((x) => !(x === "steal" && b.rank[id] === 1));
+        return usable[Math.floor(H.rng() * usable.length)];
+      };
+      if (H.lastRun[id] >= LQG.LAST_RUN) {
+        // v2.6.0: the comeback card is now Blizzard, and comes after LAST_RUN questions in last place
+        // rather than 2, because at 2 it was arriving after almost every question.
+        card = "blizzard";
         why = "last";
         H.lastRun[id] = 0;
       } else if (per.ok && per.streak > 0 && per.streak % 3 === 0) {
         why = "streak";
-        if (H.rng() < LQG.SECRET_CHANCE) card = "sanad";
-        else {
-          const pool = LQ_STREAK_POOL.filter((x) => !(x === "steal" && b.rank[id] === 1));
-          card = pool[Math.floor(H.rng() * pool.length)];
-        }
+        card = H.rng() < LQG.SECRET_CHANCE ? "sanad" : draw(LQ_STREAK_POOL);
+      } else if (H.sinceCard[id] >= LQG.EVERY_N) {
+        // v2.6.0: everyone's turn. Before this a player who never got three right in a row and never
+        // sat in last place finished the whole game without once using an ability.
+        why = "turn";
+        card = draw(LQ_EVERY_POOL);
       }
       if (!card) return;
-      if (hand.length >= LQG.HAND_MAX) return say(`${name(id)} earned a card but their hand is full`, "info", [id]);
+      if (hand.length >= LQG.HAND_MAX) {
+        // a turn card comes round often, so staying quiet about it beats repeating the same line
+        if (why !== "turn") say(`${name(id)} earned a card but their hand is full`, "info", [id]);
+        return;
+      }
       hand.push({ cid: "c" + ++H.cidSeq + "-" + i, card, why, at: i });
-      if (why === "last") say(`${name(id)} gets a comeback card ❄️`, "card", [id]);
+      H.sinceCard[id] = 0;
+      if (why === "last") say(`${name(id)} is last and gets a comeback card 🌨️`, "card", [id]);
+      else if (why === "turn") say(`${name(id)} gets an ability card`, "card", [id]);
       else say(`${name(id)} is on a ${per.streak}-answer streak 🔥 and wins a card`, "card", [id]);
     });
     // a word about the round
-    if (b.ids.length >= 3 && res.right <= Math.max(1, Math.floor(b.ids.length / 3)))
-      say(`Only ${res.right} of ${b.ids.length} got that one`, "info");
-    b.ids.forEach((id) => {
+    if (live.length >= 3 && res.right <= Math.max(1, Math.floor(live.length / 3)))
+      say(`Only ${res.right} of ${live.length} got that one`, "info");
+    live.forEach((id) => {
       if (res.per[id].streak === 5) say(`${name(id)} has 5 in a row 🔥🔥`, "streak", [id]);
     });
 
-    const holds = b.ids.some((id) => (b.hands[id] || []).length);
+    const holds = live.some((id) => (b.hands[id] || []).length);
     R.nextAt = R.revealEnd + (last ? LQG.FINAL_BREAK_MS : holds ? LQG.BREAK_ABILITY_MS : LQG.BREAK_MS);
     LQNet.put("res:" + i, res);
     publishBoard();
@@ -839,7 +1043,7 @@ const LQHost = (() => {
       if (!okTarget) return publishBoard(); // nothing happened: the card stays in the hand
     }
     hand.splice(at, 1);
-    if (def.target) H.onOthers[id] = (H.onOthers[id] || 0) + 1;
+    if (def.foe) H.onOthers[id] = (H.onOthers[id] || 0) + 1; // v2.6.0: Blizzard counts too, though it picks no target
     if (card === "steal") {
       const amount = Math.max(50, Math.round(((b.scores[u.target] || 0) * 0.1) / 10) * 10);
       const take = Math.min(amount, b.scores[u.target] || 0);
@@ -852,6 +1056,11 @@ const LQHost = (() => {
       H.pending.push({ id, card, target: u.target || null, cid: u.cid });
       b.fx = { n: ++H.fxSeq, kind: card, from: id, to: u.target || id, at: now() };
       if (card === "freeze") say(`${name(id)} froze ${name(u.target)} ❄️ for the next question`, "freeze", [id, u.target]);
+      else if (card === "blizzard") say(`${name(id)} called a blizzard 🌨️ — everyone else is frozen next question`, "freeze", [id]);
+      else if (card === "blackout") say(`${name(id)} blacked out ${name(u.target)}'s answers 🌑 for the next question`, "freeze", [id, u.target]);
+      else if (card === "mirror") say(`${name(id)} is holding up a mirror 🪞`, "card", [id]);
+      else if (card === "gamble") say(`${name(id)} is going double or nothing 🎲`, "card", [id]);
+      else if (card === "second") say(`${name(id)} has a second chance 🔁 on the next question`, "card", [id]);
       else if (card === "sanad") say(`Sanad is whispering to ${name(id)}… ✨`, "card", [id]);
       else say(`${name(id)} used ${def.name} ${def.icon}`, "card", [id]);
     }
@@ -861,15 +1070,29 @@ const LQHost = (() => {
   function onNet(k, v, src) {
     if (!H || H.clock.final) return;
     if (k.startsWith("j:")) {
-      if (addPlayer(k.slice(2), v && v.name)) {
+      const id = k.slice(2);
+      if (addPlayer(id, v && v.name)) {
         publishBoard();
-        say(`${name(k.slice(2))} joined the game`, "join");
+        say(`${name(id)} joined the game`, "join");
+        return;
+      }
+      // v2.6.0: the same key is now also the heartbeat, and carries left:true when the player goes.
+      if (v && v.left) {
+        if (markLeft(id)) {
+          say(`${name(id)} left the game`, "info", [id]);
+          publishBoard();
+        }
+      } else {
+        const was = !!H.board.gone[id];
+        markBeat(id);
+        if (was) publishBoard();
       }
       return;
     }
     if (k.startsWith("p:") && v) {
       const id = k.slice(2);
       if (!H.board.ids.includes(id) && addPlayer(id, v.name)) publishBoard();
+      markBeat(id); // v2.6.0: anyone still sending answers is plainly still here
       const t = now();
       const seen = H.recv[id] || (H.recv[id] = {});
       Object.keys(v.ans || {}).forEach((i) => {
@@ -985,6 +1208,9 @@ const LQArena = (() => {
       boardPlayed: {},
       revealDone: -1,
       lockedRound: -1,
+      secondUsed: {}, // v2.6.0: rounds on which Second Chance has already been spent
+      changing: null, // v2.6.0: the round whose answer is currently being changed
+      darkRound: -1,
       iceRound: -1,
       sel: null,
       tgt: null,
@@ -998,6 +1224,12 @@ const LQArena = (() => {
     A.rec = { name: myName, ans: { ...((mine && mine.ans) || {}) }, uses: [...((mine && mine.uses) || [])] };
     A.rec.uses.forEach((u) => A.usedCids.add(u.cid));
     if (!get("j:" + A.me)) LQNet.put("j:" + A.me, { name: myName, at: now() });
+    lqaBeat(); // v2.6.0: start telling the host this device is here
+    // Closing the tab, the browser or the whole phone is the commonest way to leave a quiz, and none
+    // of them run leave(). pagehide fires for all three (and for the back button) on every browser
+    // that matters, including Safari on iOS, where beforeunload does not.
+    A.onHide = () => lqaBeat(true);
+    window.addEventListener("pagehide", A.onHide);
     const feed = get("feed");
     A.seenFeed = Array.isArray(feed) && feed.length ? feed[feed.length - 1].n : 0;
     const board = get("board");
@@ -1011,6 +1243,7 @@ const LQArena = (() => {
 
   function leave() {
     if (!A) return;
+    if (A.onHide) window.removeEventListener("pagehide", A.onHide);
     cancelAnimationFrame(A.raf);
     LQNet.off(onNet);
     document.removeEventListener("keydown", onKey);
@@ -1019,6 +1252,16 @@ const LQArena = (() => {
     document.documentElement.classList.remove("lqa-open");
     LQFx.clear();
     A = null;
+  }
+
+  /* v2.6.0: one line to the host saying "still here" (or, with left, "not any more").
+     It reuses the join key, so no new key had to be added to the relay, the BroadcastChannel path or
+     localStorage; the host reads at/left from the same record it already watches. */
+  function lqaBeat(left) {
+    if (!A) return;
+    A.beatAt = now();
+    const prev = get("j:" + A.me) || {};
+    LQNet.put("j:" + A.me, { ...prev, name: prev.name || A.myName || "Player", at: now(), left: !!left });
   }
 
   function mount() {
@@ -1085,6 +1328,7 @@ const LQArena = (() => {
       draw(ph);
     }
     if (A.upd) A.upd(t, ph);
+    if (t - (A.beatAt || 0) > LQG.BEAT_MS) lqaBeat();
     if (performance.now() - A.lastTick > 200) {
       A.lastTick = performance.now();
       paintTop(ph);
@@ -1098,6 +1342,8 @@ const LQArena = (() => {
     if (clock.final) return { ph: "final" };
     const R = clock.rounds && clock.rounds.length ? clock.rounds[clock.rounds.length - 1] : null;
     if (!R || clock.cur < 0 || t < clock.startAt) return { ph: "count" };
+    // v2.6.0: the question is shown on its own first; the answers are still on their way.
+    if (!R.ended && R.qAt && t < R.qAt) return { ph: "q", i: R.i, R, sub: "read" };
     if (!R.ended) return { ph: "q", i: R.i, R };
     if (t < R.revealEnd) return { ph: "reveal", i: R.i, R };
     return { ph: "break", i: R.i, R, sub: breakSub(R.i) };
@@ -1129,6 +1375,7 @@ const LQArena = (() => {
       case "count":
         return screenCount();
       case "q":
+        if (ph.sub === "read") return screenRead(ph.i);
         return screenQuestion(ph.i);
       case "reveal":
         return screenReveal(ph.i);
@@ -1281,7 +1528,11 @@ const LQArena = (() => {
     if (eff.extraMs) out.push(["lime", "⏳", "+5 seconds"]);
     if (eff.fifty) out.push(["violet", "✂️", "50/50"]);
     if (eff.sanad) out.push(["secret", "✨", "Sanad's whisper"]);
+    if (eff.gamble) out.push(["rose", "🎲", "Double or nothing"]);
+    if (eff.second) out.push(["teal", "🔁", "Second chance"]);
+    if (eff.mirror) out.push(["glass", "🪞", "Mirror up"]);
     if (eff.freeze) out.push(["ice", "❄️", "Frozen by " + eff.freeze.by]);
+    if (eff.dark) out.push(["dark", "🌑", "Blacked out by " + eff.dark.by]);
     return out.map(([tone, ico, tx]) => `<span class="lqa-eff tone-${tone}"><i aria-hidden="true">${ico}</i>${lqgEsc(tx)}</span>`).join("");
   }
   function typeForm(eff) {
@@ -1292,6 +1543,77 @@ const LQArena = (() => {
         <button type="submit" class="lqa-send">Send</button>
       </div>
     </form>`;
+  }
+
+  // v2.6.0: the question card itself, used by both the reading screen and the answering screen, so
+  // the prompt does not move or re-wrap at the moment the options appear.
+  function qCardHtml(q) {
+    return `<div class="lqa-card" id="lqa-card">
+        ${
+          q.img
+            ? `<button type="button" class="lqa-pic" data-act="zoom" aria-label="Show the picture bigger"><img src="${lqgEsc(q.img)}" alt="${lqgEsc(q.alt || "")}" decoding="async" draggable="false"><span class="lqa-pic-z" aria-hidden="true">⤢</span></button>`
+            : ""
+        }
+        ${q.type === "rev" ? '<p class="lqa-kicker">Which question has this answer?</p>' : ""}
+        ${q.type === "tf" && q.stmt ? '<p class="lqa-kicker">True or false?</p>' : ""}
+        <p class="lqa-prompt ${sizeClass(q.prompt)}">${lqgEsc(q.prompt)}</p>
+        ${q.type === "tf" && !q.stmt ? `<div class="lqa-shown"><span>Is the answer…</span><b>${lqgEsc(q.shown)}</b></div>` : ""}
+        ${q.type === "type" ? `<p class="lqa-kicker">${q.strict ? "Type one word. Capital letters don't matter." : "Type it in. Small typos still count."}</p>` : ""}
+      </div>`;
+  }
+
+  /* v2.6.0 — the reading screen.
+     The question, with the answers deliberately withheld. Grey shapes stand in for the options so a
+     player can see how many are coming and where they will be, and the ring counts down to the moment
+     they can answer. Nobody can answer during this window, so reading slowly costs nothing. */
+  function screenRead(i) {
+    const plan = get("plan"),
+      q = plan.qs[i],
+      eff = myEff(i),
+      n = plan.qs.length;
+    const R = currentRound();
+    const readMs = (R && R.readMs) || LQG.READ_MS;
+    const ghosts =
+      q.type === "type"
+        ? `<div class="lqa-ghost-type" aria-hidden="true"><span></span></div>`
+        : `<div class="lqa-ghosts n${q.opts.length}${q.type === "tf" ? " is-tf" : ""}" aria-hidden="true">${q.opts
+            .map((_, k) => `<span class="lqa-ghost g${k + 1}"></span>`)
+            .join("")}</div>`;
+    setStage(`<section class="lqa-q is-read t-${q.type}${q.lightning ? " is-light" : ""}${q.img ? " has-img" : ""}" data-i="${i}">
+      <div class="lqa-qhead">
+        <span class="lqa-badge">📖 Read it</span>
+        <div class="lqa-ring is-read" id="lqa-ring" role="timer" aria-label="Seconds until the answers appear">
+          <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="44"/><circle class="bar" id="lqa-ringbar" cx="50" cy="50" r="44" pathLength="100"/></svg>
+          <b id="lqa-sec">${Math.ceil(readMs / 1000)}</b>
+        </div>
+        <span class="lqa-ansn" title="Question number"><i aria-hidden="true">📄</i><b>${i + 1}/${n}</b></span>
+      </div>
+      ${qCardHtml(q)}
+      <div class="lqa-effs" id="lqa-effs">${effBadges(eff)}</div>
+      ${ghosts}
+      <p class="lqa-readtip">Answers appear when the timer runs out — read it through first.</p>
+    </section>`);
+    LQSound.play("whoosh");
+    // read the whole question out now, so a screen reader is not still speaking when the clock starts
+    announce(
+      `Question ${i + 1} of ${n}. ${q.img && q.alt ? "Picture: " + q.alt + " " : ""}${q.type === "rev" ? "Which question has this answer: " : ""}${q.type === "tf" && q.stmt ? "True or false: " : ""}${q.prompt}${q.type === "tf" && !q.stmt ? ". Is the answer " + q.shown + "?" : ""} Answers appear in ${Math.round(readMs / 1000)} seconds.`,
+    );
+    A.lastSec = null;
+    A.upd = (t, ph) => {
+      const Rr = ph.R;
+      if (!Rr || !Rr.qAt) return;
+      const total = Rr.readMs || readMs;
+      const left = Math.max(0, Rr.qAt - t);
+      const bar = $a("#lqa-ringbar");
+      if (bar) bar.style.strokeDashoffset = String(100 - (left / total) * 100);
+      const sec = Math.ceil(left / 1000);
+      if (sec !== A.lastSec) {
+        A.lastSec = sec;
+        const el = $a("#lqa-sec");
+        if (el) el.textContent = String(sec);
+        if (sec <= 3 && sec > 0) LQSound.play("tick");
+      }
+    };
   }
 
   function screenQuestion(i) {
@@ -1310,20 +1632,10 @@ const LQArena = (() => {
         <span class="lqa-ansn" id="lqa-ansn" title="Players who answered"><i aria-hidden="true">👥</i><b>0</b></span>
       </div>
       ${q.lightning ? `<div class="lqa-lightbar" aria-hidden="true"><span>⚡ Double points</span><span>${q.secs} seconds</span></div>` : ""}
-      <div class="lqa-card" id="lqa-card">
-        ${
-          q.img
-            ? `<button type="button" class="lqa-pic" data-act="zoom" aria-label="Show the picture bigger"><img src="${lqgEsc(q.img)}" alt="${lqgEsc(q.alt || "")}" decoding="async" draggable="false"><span class="lqa-pic-z" aria-hidden="true">⤢</span></button>`
-            : ""
-        }
-        ${q.type === "rev" ? '<p class="lqa-kicker">Which question has this answer?</p>' : ""}
-        ${q.type === "tf" && q.stmt ? '<p class="lqa-kicker">True or false?</p>' : ""}
-        <p class="lqa-prompt ${sizeClass(q.prompt)}">${lqgEsc(q.prompt)}</p>
-        ${q.type === "tf" && !q.stmt ? `<div class="lqa-shown"><span>Is the answer…</span><b>${lqgEsc(q.shown)}</b></div>` : ""}
-        ${q.type === "type" ? `<p class="lqa-kicker">${q.strict ? "Type one word. Capital letters don't matter." : "Type it in. Small typos still count."}</p>` : ""}
-      </div>
+      ${qCardHtml(q)}
       <div class="lqa-effs" id="lqa-effs">${effBadges(eff)}</div>
       ${q.type === "type" ? typeForm(eff) : `<div class="lqa-ans n${q.opts.length}${q.type === "rev" ? " is-rev" : ""}${q.type === "tf" ? " is-tf" : ""}" id="lqa-ans" role="group" aria-label="Answers">${tilesHtml(q, eff)}</div>`}
+      <div class="lqa-darktag" id="lqa-darktag" hidden><span aria-hidden="true">🌑</span> Answers hidden by <b id="lqa-dark-by"></b> · <strong id="lqa-dark-n">3</strong></div>
       <div class="lqa-ice" id="lqa-ice" hidden><div class="lqa-ice-in"><span class="lqa-ice-ico" aria-hidden="true">❄️</span><b>Frozen!</b><span id="lqa-ice-by"></span><strong id="lqa-ice-n">3</strong></div></div>
       <div class="lqa-lock" id="lqa-lock" hidden></div>
       <div class="lqa-result" id="lqa-result" hidden></div>
@@ -1332,8 +1644,13 @@ const LQArena = (() => {
     else if (q.type === "type") setTimeout(() => !isFrozen(i) && $a("#lqa-typein")?.focus({ preventScroll: true }), 120);
     if (eff.glow != null) glowTile(eff.glow);
     LQSound.play("whoosh");
+    // v2.6.0: after a reading window the question has already been announced, so only say that the
+    // answers are now open; without one (an older plan) announce the whole question as before.
+    const R0 = currentRound();
     announce(
-      `Question ${i + 1} of ${n}. ${q.img && q.alt ? "Picture: " + q.alt + " " : ""}${q.type === "rev" ? "Which question has this answer: " : ""}${q.type === "tf" && q.stmt ? "True or false: " : ""}${q.prompt}${q.type === "tf" && !q.stmt ? ". Is the answer " + q.shown + "?" : ""}`,
+      R0 && R0.readMs
+        ? `Answers are open. ${q.secs} seconds.`
+        : `Question ${i + 1} of ${n}. ${q.img && q.alt ? "Picture: " + q.alt + " " : ""}${q.type === "rev" ? "Which question has this answer: " : ""}${q.type === "tf" && q.stmt ? "True or false: " : ""}${q.prompt}${q.type === "tf" && !q.stmt ? ". Is the answer " + q.shown + "?" : ""}`,
     );
     A.lastSec = null;
     A.upd = (t, ph) => updateQuestion(t, ph, i);
@@ -1343,6 +1660,13 @@ const LQArena = (() => {
     const eff = myEff(i),
       R = currentRound();
     return !!(eff.freeze && R && R.i === i && t < R.qAt + eff.freeze.ms);
+  }
+  // v2.6.0 Blackout: the answers are hidden, so answering is blocked the same way a freeze blocks it.
+  // Without this the keyboard shortcuts would still work on tiles nobody can see.
+  function isDark(i, t = now()) {
+    const eff = myEff(i),
+      R = currentRound();
+    return !!(eff.dark && R && R.i === i && t < R.qAt + eff.dark.ms);
   }
   function currentRound() {
     const c = get("clock");
@@ -1373,13 +1697,16 @@ const LQArena = (() => {
       // how many have answered
       const b = get("board");
       if (b && b.ids) {
+        // v2.6.0: count only players who are still here, or the counter sticks at 3/4 all game and
+        // looks like the game is broken when in fact someone just closed their tab.
+        const here = b.ids.filter((id) => !(b.gone || {})[id]);
         let n = 0;
-        b.ids.forEach((id) => {
+        here.forEach((id) => {
           const p = get("p:" + id);
           if (p && p.ans && p.ans[i]) n++;
         });
         const el = $a("#lqa-ansn b");
-        if (el) el.textContent = `${n}/${b.ids.length}`;
+        if (el) el.textContent = `${n}/${here.length}`;
       }
     }
     // frozen by a rival
@@ -1415,6 +1742,39 @@ const LQArena = (() => {
         }
       }
     }
+    // v2.6.0: blacked out by a rival. Unlike a freeze this leaves the question on screen — only the
+    // answers go dark — so the player can still read and think, just not answer yet.
+    if (eff.dark) {
+      const dEnd = R.qAt + eff.dark.ms,
+        box = $a("#lqa-ans") || $a("#lqa-typeform"),
+        tag = $a("#lqa-darktag");
+      if (box) {
+        if (t < dEnd && !A.rec.ans[i]) {
+          if (!box.classList.contains("is-dark")) {
+            box.classList.add("is-dark");
+            if (tag) {
+              tag.hidden = false;
+              const by = $a("#lqa-dark-by");
+              if (by) by.textContent = eff.dark.by;
+            }
+            if (A.darkRound !== i) {
+              A.darkRound = i;
+              LQSound.play("freeze");
+              announce("Your answers are hidden by " + eff.dark.by + " for " + Math.round(eff.dark.ms / 1000) + " seconds. The question is still on screen.");
+            }
+          }
+          if (tag) {
+            const nEl = $a("#lqa-dark-n");
+            const n = String(Math.ceil((dEnd - t) / 1000));
+            if (nEl && nEl.textContent !== n) nEl.textContent = n;
+          }
+        } else if (box.classList.contains("is-dark")) {
+          box.classList.remove("is-dark");
+          if (tag) tag.hidden = true;
+          if (q.type === "type" && !A.rec.ans[i]) $a("#lqa-typein")?.focus({ preventScroll: true });
+        }
+      }
+    }
     // my time is up (others with Extra Time may still be answering)
     if (left <= 0 && !A.rec.ans[i] && A.lockedRound !== i) lockUi(i, null);
     if ((A.rec.ans[i] || left <= 0) && R.endAt > end && t < R.endAt) {
@@ -1445,9 +1805,50 @@ const LQArena = (() => {
     const lock = $a("#lqa-lock");
     if (lock) {
       lock.hidden = false;
-      lock.innerHTML = a ? `<span class="lqa-spin" aria-hidden="true"></span>Locked in! Waiting for the others…` : `⏰ Time's up!`;
+      // v2.6.0 Second Chance: the answer is in, but this player may still change it once. The host
+      // scores whatever answer is on the record when the round closes, and takes the speed from that
+      // answer's own timestamp, so a change costs the points the extra seconds would have cost anyway.
+      const canSwap = !!a && myEff(i).second && !A.secondUsed[i] && now() < myDeadline(currentRound() || { baseEnd: 0 }, i);
+      lock.innerHTML = a
+        ? canSwap
+          ? `<span class="lqa-lockline"><span class="lqa-spin" aria-hidden="true"></span>Locked in — or think again?</span><button type="button" class="lqa-again" data-act="swap">🔁 Change my answer</button>`
+          : `<span class="lqa-spin" aria-hidden="true"></span>Locked in! Waiting for the others…`
+        : `⏰ Time's up!`;
     }
     if (!quiet && !a) announce("Time's up");
+  }
+
+  /* v2.6.0 Second Chance — let this player answer once more.
+     The first answer is deliberately left on the record: if they open the tiles again and then never
+     choose, or run out of time, the answer they already gave still stands. */
+  function useSecondChance(i) {
+    const R = currentRound();
+    if (!A || !R || R.i !== i || R.ended) return;
+    if (!myEff(i).second || A.secondUsed[i]) return;
+    if (now() >= myDeadline(R, i)) return;
+    A.secondUsed[i] = true;
+    A.changing = i;
+    A.lockedRound = -1;
+    const eff = myEff(i);
+    $$a(".lqa-tile").forEach((b) => {
+      const cut = (eff.hide || []).includes(+b.dataset.pick);
+      b.classList.remove("is-dim", "is-picked");
+      if (!cut) b.disabled = false;
+    });
+    const inp = $a("#lqa-typein");
+    if (inp) {
+      inp.disabled = false;
+      const send = $a(".lqa-send");
+      if (send) send.disabled = false;
+      inp.focus({ preventScroll: true });
+    }
+    const lock = $a("#lqa-lock");
+    if (lock) {
+      lock.hidden = false;
+      lock.innerHTML = `🔁 Second chance — pick again, or leave it and your first answer stands.`;
+    }
+    LQSound.play("whoosh");
+    announce("Second chance. Choose again, or leave it and your first answer stands.");
   }
 
   function glowTile(k) {
@@ -1490,7 +1891,7 @@ const LQArena = (() => {
     const i = ph.i,
       q = get("plan").qs[i],
       eff = myEff(i);
-    if (A.rec.ans[i] || q.type === "type" || isFrozen(i)) return;
+    if ((A.rec.ans[i] && A.changing !== i) || q.type === "type" || isFrozen(i) || isDark(i)) return;
     if (now() >= myDeadline(ph.R, i)) return;
     if ((eff.hide || []).includes(k) || k < 0 || k >= q.opts.length) return;
     submit(i, { pick: k, at: now() });
@@ -1505,7 +1906,7 @@ const LQArena = (() => {
     if (ph.ph !== "q") return;
     const i = ph.i,
       q = get("plan").qs[i];
-    if (q.type !== "type" || A.rec.ans[i] || isFrozen(i) || now() >= myDeadline(ph.R, i)) return;
+    if (q.type !== "type" || (A.rec.ans[i] && A.changing !== i) || isFrozen(i) || isDark(i) || now() >= myDeadline(ph.R, i)) return;
     const val = String(text || "").trim().slice(0, 60);
     if (!val) {
       $a("#lqa-typein")?.focus();
@@ -1514,6 +1915,7 @@ const LQArena = (() => {
     submit(i, { text: val, at: now() });
   }
   function submit(i, a) {
+    A.changing = null; // v2.6.0: a second chance is spent as soon as the new answer goes in
     A.rec.ans[i] = a;
     saveRec();
     lockUi(i, a);
@@ -1945,18 +2347,21 @@ const LQArena = (() => {
       return;
     }
     const mine = board.scores[A.me] || 0;
-    const options = sortIds(board.ids, board.scores, board.names).filter((id) => id !== A.me && (def.target !== "above" || (board.scores[id] || 0) > mine));
+    // v2.6.0: a player who left is no target — the card would be spent on nobody
+    const options = sortIds(board.ids, board.scores, board.names).filter(
+      (id) => id !== A.me && !(board.gone || {})[id] && (def.target !== "above" || (board.scores[id] || 0) > mine),
+    );
     if (A.tgt && !options.includes(A.tgt)) A.tgt = null;
     box.hidden = false;
     box.innerHTML = options.length
-      ? `<p class="lqa-tq">${def.target === "above" ? "Steal from who?" : "Who do you freeze?"}</p><div class="lqa-tlist">${options
+      ? `<p class="lqa-tq">${def.target === "above" ? "Steal from who?" : h.card === "blackout" ? "Whose answers do you hide?" : "Who do you freeze?"}</p><div class="lqa-tlist">${options
           .map((id) => {
             const nm = board.names[id];
             return `<button type="button" class="lqa-tgt${A.tgt === id ? " is-sel" : ""}" data-tgt="${lqgEsc(id)}" aria-pressed="${A.tgt === id}">
               <span class="lqa-av" style="background:${lqgColor(nm)}">${lqgEsc(lqgInitials(nm))}</span><span class="lqa-tn">#${board.rank[id]} ${lqgEsc(nm)}</span><b>${lqgFmt(board.scores[id] || 0)}</b></button>`;
           })
           .join("")}</div>`
-      : `<p class="lqa-tq">Nobody is ahead of you right now. Keep it for later!</p>`;
+      : `<p class="lqa-tq">${def.target === "above" ? "Nobody is ahead of you right now. Keep it for later!" : "There is nobody else left to use it on. Keep it for later!"}</p>`;
     use.disabled = !A.tgt;
     use.innerHTML = A.tgt ? `${def.icon} ${lqgEsc(def.name)} ${lqgEsc(board.names[A.tgt])}` : "Pick a player";
   }
@@ -2149,6 +2554,8 @@ const LQArena = (() => {
         return zoom();
       case "unzoom":
         return unzoom();
+      case "swap":
+        return useSecondChance(A.round);
       case "use":
         return useSelected();
       case "keep": {
@@ -2234,6 +2641,7 @@ const LQArena = (() => {
   }
   function doLeave() {
     closeMenu();
+    lqaBeat(true); // v2.6.0: tell the host now, so the next round does not wait out the 24 s timeout
     if (typeof leaveQuizLobby === "function") leaveQuizLobby();
     else {
       leave();

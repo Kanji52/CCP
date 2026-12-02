@@ -2353,3 +2353,168 @@ html[data-contrast="high"] .lqa-ftitle {
   background: none;
   -webkit-text-fill-color: #fff;
 }
+
+/* ========================================================================================
+   v2.6.0 — the reading phase.
+   The question appears on its own, with grey shapes where the answers will be, so players
+   can see how many options are coming and read without racing. The ring counts down to the
+   moment answering opens; it is amber here to tell it apart from the answer clock.
+   ======================================================================================== */
+.lqa-ring.is-read .bar {
+  stroke: #fbbf24;
+  filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.8));
+}
+.lqa-q.is-read .lqa-badge {
+  background: rgba(251, 191, 36, 0.16);
+  color: #fcd34d;
+}
+.lqa-ghosts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: auto;
+  padding-bottom: 6px;
+}
+.lqa-ghost {
+  display: block;
+  min-height: clamp(78px, 13vh, 130px);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 2px dashed rgba(255, 255, 255, 0.14);
+  animation: lqa-ghost-pulse 1.8s ease-in-out infinite;
+}
+.lqa-ghost.g2 { animation-delay: 0.15s; }
+.lqa-ghost.g3 { animation-delay: 0.3s; }
+.lqa-ghost.g4 { animation-delay: 0.45s; }
+@keyframes lqa-ghost-pulse {
+  0%, 100% { opacity: 0.5; }
+  50%      { opacity: 0.9; }
+}
+.lqa-ghost-type {
+  margin-top: auto;
+  padding-bottom: 6px;
+}
+.lqa-ghost-type span {
+  display: block;
+  height: 58px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 2px dashed rgba(255, 255, 255, 0.14);
+  animation: lqa-ghost-pulse 1.8s ease-in-out infinite;
+}
+.lqa-readtip {
+  margin: 10px 0 0;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: calc(12.5px * var(--ts, 1));
+}
+@media (max-width: 560px) {
+  .lqa-ghost { min-height: clamp(62px, 11vh, 104px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lqa-ghost,
+  .lqa-ghost-type span { animation: none; opacity: 0.7; }
+}
+
+/* ========================================================================================
+   v2.6.0 — the four new card tones, Blackout, and Second Chance.
+   ======================================================================================== */
+.tone-dark {
+  --tone-a: #64748b;
+  --tone-b: #1e293b;
+  --tone: #334155;
+}
+.tone-glass {
+  --tone-a: #e0f2fe;
+  --tone-b: #a5b4fc;
+  --tone: #6366f1;
+}
+.tone-rose {
+  --tone-a: #fb7185;
+  --tone-b: #f59e0b;
+  --tone: #e11d48;
+}
+.tone-teal {
+  --tone-a: #2dd4bf;
+  --tone-b: #3b82f6;
+  --tone: #0d9488;
+}
+.tone-glass b { color: #1e1b4b; }
+.tone-glass small { color: #312e81; }
+
+/* Blackout: the answers are blacked out, not blurred, so it reads as something someone did
+   to you rather than as a page that failed to render. The question above stays untouched. */
+.lqa-ans.is-dark,
+.lqa-typeform.is-dark {
+  pointer-events: none;
+}
+.lqa-ans.is-dark .lqa-tile {
+  background: #0a0c14 !important;
+  background-image: none !important;
+  box-shadow: inset 0 0 0 2px rgba(148, 163, 184, 0.22) !important;
+  color: transparent !important;
+}
+.lqa-ans.is-dark .lqa-tile > * {
+  visibility: hidden;
+}
+.lqa-typeform.is-dark #lqa-typein,
+.lqa-typeform.is-dark .lqa-send {
+  background: #0a0c14 !important;
+  color: transparent !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+}
+.lqa-darktag {
+  margin: 8px 0 4px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  text-align: center;
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  color: #cbd5e1;
+  font-size: calc(12.5px * var(--ts, 1));
+  font-weight: 600;
+}
+.lqa-darktag strong {
+  display: inline-block;
+  min-width: 1.1em;
+  font-family: var(--f-display);
+  font-size: calc(15px * var(--ts, 1));
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Second Chance: the lock strip offers one change instead of only saying "locked in". */
+.lqa-lockline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.lqa-again {
+  margin-left: 10px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(45, 212, 191, 0.55);
+  background: rgba(45, 212, 191, 0.16);
+  color: #5eead4;
+  font-weight: 700;
+  font-size: calc(12.5px * var(--ts, 1));
+  cursor: pointer;
+  white-space: nowrap;
+}
+.lqa-again:hover { background: rgba(45, 212, 191, 0.28); }
+.lqa-again:focus-visible { outline: 2px solid #5eead4; outline-offset: 2px; }
+/* .lqa-lock is a centred flex row, so on a phone the sentence and the button fight for the same
+   line and the sentence wraps to three. Stack them instead. */
+@media (max-width: 560px) {
+  .lqa-lock {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .lqa-lockline {
+    text-align: center;
+  }
+  .lqa-again {
+    margin: 2px 0 0;
+    width: 100%;
+  }
+}

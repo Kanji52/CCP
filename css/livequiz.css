@@ -370,3 +370,105 @@
   font-size:calc(12px * var(--ts,1));
   line-height:1.5;
 }
+
+/* ====================================================================================
+   v2.6.0 — tap the QR code to enlarge it.
+   The lobby code is 156 px, which only scans from arm's length. These rules turn it into
+   a button and lay out the full-screen version used when the host projects the lobby.
+   ==================================================================================== */
+.lq-qr-tap{
+  position:relative;
+  display:block;
+  flex-shrink:0;
+  padding:0;
+  border:0;
+  background:none;
+  border-radius:12px;
+  cursor:zoom-in;
+  line-height:0;
+  transition:transform .15s ease, box-shadow .15s ease;
+}
+.lq-qr-tap:hover{transform:scale(1.04)}
+.lq-qr-tap:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+.lq-qr-tap:hover .lq-qr-zoom{opacity:1;transform:translate(0,0)}
+/* the ⤢ badge: hidden until hover on a mouse, always shown on touch (no hover there) */
+.lq-qr-zoom{
+  position:absolute;
+  right:6px;
+  bottom:6px;
+  width:24px;
+  height:24px;
+  display:grid;
+  place-items:center;
+  border-radius:8px;
+  background:rgba(18,20,32,.82);
+  color:#fff;
+  font-size:13px;
+  line-height:1;
+  opacity:0;
+  transform:translate(3px,3px);
+  transition:opacity .15s ease, transform .15s ease;
+  pointer-events:none;
+}
+@media (hover:none){ .lq-qr-zoom{opacity:1;transform:none} }
+
+body.lq-qrbig-open{overflow:hidden}
+.lq-qrbig{
+  position:fixed;
+  inset:0;
+  z-index:200;
+  display:grid;
+  place-items:center;
+  padding:20px;
+  background:rgba(8,9,16,.92);
+  backdrop-filter:blur(6px);
+  cursor:zoom-out;
+  animation:lq-qrbig-in .16s ease-out;
+}
+@keyframes lq-qrbig-in{from{opacity:0}to{opacity:1}}
+.lq-qrbig-in{display:flex;flex-direction:column;align-items:center;gap:16px;max-width:100%}
+/* white plate behind the code: scanners need the quiet zone and real contrast */
+.lq-qrbig-code{
+  background:#fff;
+  padding:16px;
+  border-radius:18px;
+  box-shadow:0 24px 60px rgba(0,0,0,.5);
+  line-height:0;
+  cursor:default;
+}
+.lq-qrbig-code .lq-qr-svg{
+  width:min(72vmin,520px);
+  height:min(72vmin,520px);
+  border:0;
+  border-radius:0;
+  padding:0;
+}
+.lq-qrbig-meta{display:flex;align-items:baseline;gap:10px;color:#fff}
+.lq-qrbig-label{font-size:calc(13px * var(--ts,1));opacity:.7}
+.lq-qrbig-pin{
+  font-family:"JetBrains Mono",ui-monospace,monospace;
+  font-size:calc(30px * var(--ts,1));
+  font-weight:700;
+  letter-spacing:.14em;
+}
+.lq-qrbig-x{
+  padding:9px 22px;
+  border-radius:10px;
+  border:1.5px solid rgba(255,255,255,.35);
+  background:rgba(255,255,255,.1);
+  color:#fff;
+  font-weight:700;
+  font-size:calc(13px * var(--ts,1));
+  cursor:pointer;
+}
+.lq-qrbig-x:hover{background:rgba(255,255,255,.2)}
+.lq-qrbig-x:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.lq-qrbig-tip{margin:0;color:rgba(255,255,255,.65);font-size:calc(12px * var(--ts,1));text-align:center}
+@media (max-width:600px){
+  .lq-qrbig-code{padding:12px}
+  .lq-qrbig-code .lq-qr-svg{width:min(84vmin,420px);height:min(84vmin,420px)}
+}
+@media (prefers-reduced-motion:reduce){
+  .lq-qrbig{animation:none}
+  .lq-qr-tap:hover{transform:none}
+}
