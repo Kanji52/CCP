@@ -2554,3 +2554,24 @@ html[data-contrast="high"] .lqa-ftitle {
   text-transform: uppercase;
   vertical-align: middle;
 }
+
+/* ===== v2.6.0d — Silence ================================================================ */
+.tone-mute {
+  --tone-a: #a78bfa;
+  --tone-b: #475569;
+  --tone: #6d28d9;
+}
+.lqa-silenced {
+  margin: 0 0 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  text-align: center;
+  background: rgba(109, 40, 217, 0.22);
+  border: 1px solid rgba(167, 139, 250, 0.45);
+  color: #ede9fe;
+  font-size: calc(13px * var(--ts, 1));
+  font-weight: 600;
+}
+.lqa-silenced b {
+  color: #fff;
+}

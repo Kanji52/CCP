@@ -33,14 +33,19 @@
      2 questions before v2.6.0, which meant it arrived after almost every question.
    - Cards are used in the break and act on the next question (Steal acts at once). Hold 2 at most.
 
-   The twelve cards
-   - Attack:  Freeze (one player, 5 s) · Blizzard (everyone else, 3 s) · Blackout (one player, 3 s)
-              · Steal (10% of a rival's points)
-              v2.6.0b: all three now run from the moment the question appears, not from the moment
-              the answers open, and all three hide the question while they last. They used to begin
-              after the reading window, by which point the victim had read the question in comfort
-              and could spend the frozen seconds deciding — which made being attacked cost a little
-              speed and nothing else.
+   The thirteen cards
+   - Attack:  Freeze (one player, 5 s) · Blizzard (everyone else, 3 s) · Blackout (one player, 7.5 s)
+              · Steal (10% of a rival's points) · Silence (v2.6.0d: cancels everything one player
+              played this break — even a Steal or a Mirror — and locks them until after next question)
+              Two opposite attacks, as of v2.6.0d:
+              - Freeze / Blizzard measure from qAt (answers open): the victim READS the question with
+                everyone else, then cannot ANSWER for the duration once the options appear. "You can
+                see it, you just can't touch it."
+              - Blackout measures from readAt (question appears): it HIDES the question for 7.5 s
+                (the whole reading window plus 2.5 s into the answer clock) but leaves the tiles live,
+                so the victim can guess blind or wait. "You can touch it, you just can't see it."
+              History: v2.6.0b moved all three to readAt so a freeze bit into reading; v2.6.0d moved
+              Freeze and Blizzard back to qAt, on Kanji's call, so Freeze blocks answering instead.
    - Defend:  Shield (streak survives a wrong answer) · Mirror (sends the next attack back)
    - Help:    50/50 · Extra Time (+5 s) · Second Chance (change your answer once) · Sanad's Whisper
    - Risk:    Double Points (x2) · Double or Nothing (x3 if right, -400 if wrong, never below zero)
@@ -125,8 +130,8 @@ const LQG = {
    the card in your hand; `short` is the line under the big "New ability!" card. Anything that needed
    a second sentence to explain was a sign the card itself was too complicated. */
 const LQ_CARDS = {
-  freeze: { name: "Freeze", icon: "❄️", tone: "ice", target: "any", foe: true, desc: "Blanks one player's screen for 5 seconds.", short: "Blank one screen · 5 s" },
-  blizzard: { name: "Blizzard", icon: "🌨️", tone: "ice", foe: true, desc: "Blanks everyone else's screen for 3 seconds.", short: "Blank every screen · 3 s" },
+  freeze: { name: "Freeze", icon: "❄️", tone: "ice", target: "any", foe: true, desc: "Stop a player answering for 5 seconds.", short: "Block answering · 5 s" },
+  blizzard: { name: "Blizzard", icon: "🌨️", tone: "ice", foe: true, desc: "Stop everyone else answering for 3 seconds.", short: "Block the room · 3 s" },
   blackout: { name: "Blackout", icon: "🌑", tone: "dark", target: "any", foe: true, desc: "Hides their question — they guess or wait.", short: "Hide a question · 7.5 s" },
   mirror: { name: "Mirror", icon: "🪞", tone: "glass", desc: "The next attack on you bounces back.", short: "Bounce the next attack" },
   double: { name: "Double Points", icon: "⚡", tone: "gold", desc: "Double points on your next right answer.", short: "×2 next right answer" },
@@ -136,6 +141,8 @@ const LQ_CARDS = {
   second: { name: "Second Chance", icon: "🔁", tone: "teal", desc: "Change your answer after you lock it in.", short: "Change a locked answer" },
   time: { name: "Extra Time", icon: "⏳", tone: "lime", desc: "+5 seconds on the next question.", short: "+5 seconds for you" },
   steal: { name: "Steal", icon: "🦊", tone: "fox", target: "above", foe: true, desc: "Take 10% of the points of someone ahead.", short: "Take 10% from a rival" },
+  // v2.6.0d: Kanji's idea — lock a rival out of their abilities. See useCard for the rules.
+  silence: { name: "Silence", icon: "🤐", tone: "mute", target: "any", foe: true, desc: "Cancel a player's abilities and lock them out.", short: "Cancel & lock abilities" },
   sanad: { name: "Sanad's Whisper", icon: "✨", tone: "secret", secret: true, desc: "Sanad lights up the right answer.", short: "Sanad shows the way" },
 };
 /* Which cards come from where.
@@ -144,7 +151,7 @@ const LQ_CARDS = {
    - EVERY: v2.6.0, the card every player gets every LQG.EVERY_N questions whether or not they are on
      a streak. Gentler on the whole: it can slow a rival down but never costs anyone points. */
 const LQ_STREAK_POOL = ["double", "fifty", "shield", "time", "steal", "freeze", "gamble"];
-const LQ_EVERY_POOL = ["fifty", "shield", "time", "second", "blackout", "mirror", "double", "gamble"];
+const LQ_EVERY_POOL = ["fifty", "shield", "time", "second", "blackout", "mirror", "double", "gamble", "silence"];
 const LQ_TYPE_LABEL = { mc: "Multiple choice", tf: "True or false", type: "Type the answer", rev: "Reverse" };
 
 /* Reading time for one question. v2.6.0b: a flat LQG.READ_MS for every question, replacing the
@@ -655,6 +662,8 @@ const LQHost = (() => {
         best: {},
         hands: {},
         gone: {}, // v2.6.0: id -> true once this player left or went quiet; score stays, round does not wait
+        silenced: {}, // v2.6.0d: id -> { until, by } — no abilities in any break up to and including round `until`
+        refused: {}, // v2.6.0d: id -> [card ids the host turned down], so the phone puts them back in the hand
         rank: {},
         rankPrev: {},
         fx: null,
@@ -671,6 +680,7 @@ const LQHost = (() => {
       beat: {}, // id -> when this device last showed a sign of life
       done: {}, // card ids already processed
       pending: [],
+      steals: [], // v2.6.0d: Steals taken this break, so a Silence can give the points back
       recv: {}, // when the host first saw each answer
       effs: {},
       feed: [],
@@ -974,8 +984,11 @@ const LQHost = (() => {
         // frozen player never before the ice melted
         // v2.6.0b: the ice now starts at readAt, so it has usually melted by the time answering
         // opens; the clamp only bites when a stacked freeze runs past qAt.
+        // v2.6.0d: a frozen player cannot answer until the ice melts, which is now freeze.ms after
+        // qAt (answering opens), not after readAt — so their speed is counted from there at the
+        // earliest. Everyone else is simply timed from qAt.
         const seen = (H.recv[id] && H.recv[id][i]) || t;
-        const earliest = Math.max(R.qAt, e.freeze ? R.readAt + e.freeze.ms + 250 : 0);
+        const earliest = R.qAt + (e.freeze ? e.freeze.ms + 250 : 0);
         const at = Math.max(+a.at || seen, earliest);
         ms = Math.max(0, Math.min(limit, at - R.qAt));
       }
@@ -1085,6 +1098,19 @@ const LQHost = (() => {
     if (at < 0) return;
     const card = hand[at].card,
       def = LQ_CARDS[card];
+    // v2.6.0d Silence: checked by the host, not just greyed out on the phone — a phone that has not
+    // received the latest board yet could still send a card. Refused, so it stays in the hand.
+    // v2.6.0d: a refused card stays in the hand AND is listed in board.refused, so the player's phone —
+    // which hid it the moment it was tapped — shows it again and it can be played later.
+    const refuse = () => {
+      const r = b.refused || (b.refused = {});
+      const list = r[id] || (r[id] = []);
+      if (!list.includes(u.cid)) list.push(u.cid);
+      if (list.length > 6) list.shift();
+      return publishBoard();
+    };
+    const sil = (b.silenced || {})[id];
+    if (sil && sil.until >= H.clock.cur) return refuse();
     if (def.target) {
       /* v2.6.0b: the host checks `gone` here as well as the arena checking it in the picker. The
          picker is drawn from whatever board that player's device last received, so a player who
@@ -1098,10 +1124,11 @@ const LQHost = (() => {
         tgt && tgt !== id && b.ids.includes(tgt) && !b.gone[tgt] && (def.target !== "above" || (b.scores[tgt] || 0) > (b.scores[id] || 0));
       if (!okTarget) {
         if (tgt && b.gone[tgt]) say(`${name(tgt)} has left — ${name(id)} keeps their card`, "info", [id]);
-        return publishBoard(); // nothing happened: the card stays in the hand
+        return refuse(); // nothing happened: the card stays in the hand
       }
     }
     hand.splice(at, 1);
+    if (b.refused && b.refused[id]) b.refused[id] = b.refused[id].filter((c) => c !== u.cid);
     if (def.foe) H.onOthers[id] = (H.onOthers[id] || 0) + 1; // v2.6.0: Blizzard counts too, though it picks no target
     if (card === "steal") {
       const amount = Math.max(50, Math.round(((b.scores[u.target] || 0) * 0.1) / 10) * 10);
@@ -1110,9 +1137,60 @@ const LQHost = (() => {
       b.scores[id] = (b.scores[id] || 0) + take;
       b.rank = ranks(b.scores);
       b.fx = { n: ++H.fxSeq, kind: "steal", from: u.target, to: id, amount: take, at: now() };
+      H.steals.push({ id, from: u.target, take, cid: u.cid, round: H.clock.cur });
       say(`${name(id)} stole ${lqgFmt(take)} points from ${name(u.target)} 🦊`, "steal", [id, u.target]);
+    } else if (card === "silence") {
+      /* v2.6.0d Silence — the card with the upper hand (Kanji: "this ability has to have the upper hand
+         on other abilities"). Acts at once, like Steal, and does two things to the target:
+         1. CANCELS everything they played THIS break, whatever it was and whoever tapped first:
+            - queued cards (Freeze, Blizzard, Blackout, Mirror, Double, Shield, ...) are pulled out of
+              the queue before they ever reach the next question;
+            - a Steal they already took is reversed — the points go back;
+            - a Silence they put on someone else is lifted.
+            Mirror is NOT an exception: a Mirror they raised is cancelled like anything else, so it
+            cannot bounce the Silence. Cancelled cards go back to their hand (and onto board.refused,
+            so their phone shows them again) — cancelled, not destroyed.
+         2. LOCKS them for the rest of this break and the whole next one (rounds up to clock.cur + 1).
+         Only cards from this break are touched; a 50/50 still waiting from an earlier break (it skips
+         true/false questions) stays. Two players racing to Silence each other: the first one lands,
+         and the second is refused because they are already silenced. */
+      const to = u.target,
+        cur = H.clock.cur,
+        undone = [];
+      const giveBack = (cid, c) => {
+        (b.hands[to] || (b.hands[to] = [])).push({ cid, card: c, why: "back", at: cur });
+        const r = b.refused || (b.refused = {});
+        const list = r[to] || (r[to] = []);
+        if (!list.includes(cid)) list.push(cid);
+        if (LQ_CARDS[c] && LQ_CARDS[c].foe) H.onOthers[to] = Math.max(0, (H.onOthers[to] || 0) - 1);
+        undone.push(LQ_CARDS[c] ? LQ_CARDS[c].name : c);
+      };
+      H.pending = H.pending.filter((x) => {
+        if (x.id !== to || x.round !== cur) return true;
+        giveBack(x.cid, x.card);
+        return false;
+      });
+      H.steals = H.steals.filter((st) => {
+        if (st.id !== to || st.round !== cur) return true;
+        b.scores[st.from] = (b.scores[st.from] || 0) + st.take;
+        b.scores[to] = Math.max(0, (b.scores[to] || 0) - st.take);
+        giveBack(st.cid, "steal");
+        return false;
+      });
+      Object.keys(b.silenced || {}).forEach((v) => {
+        const e = b.silenced[v];
+        if (e && e.byId === to && e.round === cur) {
+          delete b.silenced[v];
+          giveBack(e.cid, "silence");
+        }
+      });
+      b.rank = ranks(b.scores);
+      (b.silenced || (b.silenced = {}))[to] = { until: cur + 1, by: name(id), byId: id, round: cur, cid: u.cid, cancelled: undone.length };
+      b.fx = { n: ++H.fxSeq, kind: "silence", from: id, to, at: now() };
+      say(`${name(id)} silenced ${name(to)} 🤐 — no abilities until after the next question`, "freeze", [id, to]);
+      if (undone.length) say(`…and cancelled ${name(to)}'s ${undone.join(", ")} — back in their hand, locked`, "freeze", [id, to]);
     } else {
-      H.pending.push({ id, card, target: u.target || null, cid: u.cid });
+      H.pending.push({ id, card, target: u.target || null, cid: u.cid, round: H.clock.cur });
       b.fx = { n: ++H.fxSeq, kind: card, from: id, to: u.target || id, at: now() };
       if (card === "freeze") say(`${name(id)} froze ${name(u.target)} ❄️ for the next question`, "freeze", [id, u.target]);
       else if (card === "blizzard") say(`${name(id)} called a blizzard 🌨️ — everyone else is frozen next question`, "freeze", [id]);
@@ -1157,9 +1235,15 @@ const LQHost = (() => {
       Object.keys(v.ans || {}).forEach((i) => {
         if (seen[i] == null) seen[i] = t;
       });
+      /* v2.6.0d: an attempt is identified by card id AND the moment it was played. Keyed on the card
+         id alone, a card the host REFUSED (silenced, target left, target no longer above you) was
+         still marked done — so it could never be played again, and it sat in the hand for the rest
+         of the game taking one of the two slots. Every attempt is still processed exactly once. */
       (v.uses || []).forEach((u) => {
-        if (!u || !u.cid || H.done[u.cid]) return;
-        H.done[u.cid] = true;
+        if (!u || !u.cid) return;
+        const key = u.cid + "@" + (u.at || 0);
+        if (H.done[key]) return;
+        H.done[key] = true;
         useCard(id, u);
       });
     }
@@ -1410,7 +1494,9 @@ const LQArena = (() => {
 
   function myHand() {
     const b = get("board");
-    return ((b && b.hands && b.hands[A.me]) || []).filter((h) => !A.usedCids.has(h.cid));
+    // v2.6.0d: a card I tapped is hidden at once — unless the host has since turned it down
+    const back = new Set((b && b.refused && b.refused[A.me]) || []);
+    return ((b && b.hands && b.hands[A.me]) || []).filter((h) => !A.usedCids.has(h.cid) || back.has(h.cid));
   }
   function breakSub(i) {
     const clock = get("clock");
@@ -1656,15 +1742,17 @@ const LQArena = (() => {
     </section>`);
     LQSound.play("whoosh");
     /* Read the whole question out now, so a screen reader is not still speaking when the clock
-       starts — but not to a player who is frozen or blacked out, because reading it aloud to them
-       would hand back exactly what the card just took away. */
-    const hit = isFrozen(i) || isDark(i);
+       starts — but not to a blacked-out player, because reading it aloud would hand back exactly what
+       Blackout took away. v2.6.0d: a frozen player is NOT held back here — Freeze no longer touches
+       the reading window, so they read the question like everyone else and are only blocked from
+       answering once the options open. */
+    const hit = isDark(i);
     announce(
       hit
-        ? `Question ${i + 1} of ${n}. You are blocked for the moment.`
+        ? `Question ${i + 1} of ${n}. The question is hidden for the moment.`
         : `Question ${i + 1} of ${n}. ${q.img && q.alt ? "Picture: " + q.alt + " " : ""}${q.type === "rev" ? "Which question has this answer: " : ""}${q.type === "tf" && q.stmt ? "True or false: " : ""}${q.prompt}${q.type === "tf" && !q.stmt ? ". Is the answer " + q.shown + "?" : ""} Answers appear in ${Math.round(readMs / 1000)} seconds.`,
     );
-    A.readSpoken = !hit; // say it once the ice melts, if it was held back
+    A.readSpoken = !hit; // say it once the blackout lifts, if it was held back
     A.lastSec = null;
     A.upd = (t, ph) => {
       const Rr = ph.R;
@@ -1681,7 +1769,7 @@ const LQArena = (() => {
         if (sec <= 3 && sec > 0) LQSound.play("tick");
       }
       paintAttacks(t, i, true);
-      if (!A.readSpoken && !isFrozen(i, t) && !isDark(i, t)) {
+      if (!A.readSpoken && !isDark(i, t)) {
         A.readSpoken = true;
         announce(`${q.type === "tf" && q.stmt ? "True or false: " : ""}${q.prompt}`);
       }
@@ -1735,18 +1823,27 @@ const LQArena = (() => {
   function attackFrom(R) {
     return R ? (R.readAt != null ? R.readAt : R.qAt) : 0;
   }
+  /* v2.6.0d: Freeze (and Blizzard, the room-wide freeze) are measured from qAt — the moment answering
+     opens — NOT from readAt. So a frozen player reads the question with everyone else, and then cannot
+     ANSWER for freeze.ms once the options appear. This is the deliberate opposite of Blackout, which
+     hides the question but leaves the answer tiles live. Kanji, after playing the readAt version:
+     "make the freeze stop one from answering, which means it takes effect after reading time."
+     Blackout (dark) still runs from readAt via attackFrom — it is the only attack that touches the
+     reading window now. */
   function freezeEnd(i) {
     const eff = myEff(i),
       R = currentRound();
-    return eff.freeze && R && R.i === i ? attackFrom(R) + eff.freeze.ms : 0;
+    return eff.freeze && R && R.i === i ? R.qAt + eff.freeze.ms : 0;
   }
   function darkEnd(i) {
     const eff = myEff(i),
       R = currentRound();
     return eff.dark && R && R.i === i ? attackFrom(R) + eff.dark.ms : 0;
   }
+  // active only once answering has opened (t >= qAt), so the reading window is never frozen
   function isFrozen(i, t = now()) {
-    return t < freezeEnd(i);
+    const R = currentRound();
+    return !!(R && R.i === i && t >= R.qAt && t < freezeEnd(i));
   }
   // v2.6.0 Blackout: the answers are hidden, so answering is blocked the same way a freeze blocks it.
   // Without this the keyboard shortcuts would still work on tiles nobody can see.
@@ -1772,10 +1869,13 @@ const LQArena = (() => {
       if (!reading && q.type === "type" && !A.rec.ans[i]) $a("#lqa-typein")?.focus({ preventScroll: true });
     };
     if (eff.freeze) {
-      const fEnd = freezeEnd(i),
+      // v2.6.0d: the ice only shows once answering has opened (t >= qAt). On the reading screen the
+      // frozen player sees the question like everyone else; the ice drops when the options appear.
+      const R = currentRound(),
+        fEnd = freezeEnd(i),
         ice = $a("#lqa-ice");
       if (ice) {
-        if (t < fEnd && !answered) {
+        if (R && t >= R.qAt && t < fEnd && !answered) {
           if (ice.hidden) {
             ice.hidden = false;
             $a(".lqa-q")?.classList.add("is-frozen");
@@ -1784,7 +1884,7 @@ const LQArena = (() => {
             if (A.iceRound !== i) {
               A.iceRound = i;
               LQSound.play("freeze");
-              announce("You are frozen by " + eff.freeze.by + " for " + Math.round(eff.freeze.ms / 1000) + " seconds. You cannot see the question.");
+              announce("You are frozen by " + eff.freeze.by + " for " + Math.round(eff.freeze.ms / 1000) + " seconds — you cannot answer yet.");
             }
           }
           const nEl = $a("#lqa-ice-n");
@@ -2425,6 +2525,7 @@ const LQArena = (() => {
     const rank = board.rank ? board.rank[A.me] : "?";
     setStage(`<section class="lqa-abil">
       <div class="lqa-bhead"><h2>Your abilities</h2><p>You're <b>#${lqgEsc(rank)}</b> with ${lqgFmt(board.scores[A.me] || 0)} points. Use one now, or keep it for later.</p></div>
+      ${silencedNow() ? `<p class="lqa-silenced">🤐 Silenced by <b>${lqgEsc(silencedNow().by)}</b> — your abilities are locked until after the next question. You keep them.${silencedNow().cancelled ? " What you played this break was cancelled and is back in your hand." : ""}</p>` : ""}
       <div class="lqa-hand n${hand.length}" id="lqa-hand">${hand
         .map((h) => {
           const d = LQ_CARDS[h.card];
@@ -2439,7 +2540,11 @@ const LQArena = (() => {
       </div>
     </section>`);
     paintCardChoice();
-    A.upd = (t, ph) => updateNextBar(t, ph.R);
+    const silAtDraw = !!silencedNow();
+    A.upd = (t, ph) => {
+      updateNextBar(t, ph.R);
+      if (!!silencedNow() !== silAtDraw) A.key = ""; // a Silence landed (or lifted) — redraw
+    };
   }
 
   function paintCardChoice() {
@@ -2461,6 +2566,12 @@ const LQArena = (() => {
       return;
     }
     const def = LQ_CARDS[h.card];
+    if (silencedNow()) {
+      box.hidden = true;
+      use.disabled = true;
+      use.textContent = "🤐 Silenced";
+      return;
+    }
     if (!def.target) {
       box.hidden = true;
       use.disabled = false;
@@ -2475,7 +2586,7 @@ const LQArena = (() => {
     if (A.tgt && !options.includes(A.tgt)) A.tgt = null;
     box.hidden = false;
     box.innerHTML = options.length
-      ? `<p class="lqa-tq">${def.target === "above" ? "Steal from who?" : h.card === "blackout" ? "Whose answers do you hide?" : "Who do you freeze?"}</p><div class="lqa-tlist">${options
+      ? `<p class="lqa-tq">${def.target === "above" ? "Steal from who?" : h.card === "blackout" ? "Whose question do you hide?" : h.card === "silence" ? "Who do you silence?" : "Who do you freeze?"}</p><div class="lqa-tlist">${options
           .map((id) => {
             const nm = board.names[id];
             return `<button type="button" class="lqa-tgt${A.tgt === id ? " is-sel" : ""}" data-tgt="${lqgEsc(id)}" aria-pressed="${A.tgt === id}">
@@ -2487,7 +2598,16 @@ const LQArena = (() => {
     use.innerHTML = A.tgt ? `${def.icon} ${lqgEsc(def.name)} ${lqgEsc(board.names[A.tgt])}` : "Pick a player";
   }
 
+  /* v2.6.0d: am I silenced in this break? Read live from the board every time it is asked. */
+  function silencedNow() {
+    const b = get("board"),
+      c = get("clock");
+    const s = b && b.silenced && b.silenced[A.me];
+    return s && c && s.until >= c.cur ? s : null;
+  }
+
   function useSelected() {
+    if (silencedNow()) return; // the host would refuse it anyway; do not even play the animation
     const hand = myHand(),
       h = hand.find((x) => x.cid === A.sel);
     if (!h) return;
