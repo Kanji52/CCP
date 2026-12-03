@@ -2442,27 +2442,12 @@ html[data-contrast="high"] .lqa-ftitle {
 .tone-glass b { color: #1e1b4b; }
 .tone-glass small { color: #312e81; }
 
-/* Blackout: the answers are blacked out, not blurred, so it reads as something someone did
-   to you rather than as a page that failed to render. The question above stays untouched. */
-.lqa-ans.is-dark,
-.lqa-typeform.is-dark {
-  pointer-events: none;
-}
-.lqa-ans.is-dark .lqa-tile {
-  background: #0a0c14 !important;
-  background-image: none !important;
-  box-shadow: inset 0 0 0 2px rgba(148, 163, 184, 0.22) !important;
-  color: transparent !important;
-}
-.lqa-ans.is-dark .lqa-tile > * {
-  visibility: hidden;
-}
-.lqa-typeform.is-dark #lqa-typein,
-.lqa-typeform.is-dark .lqa-send {
-  background: #0a0c14 !important;
-  color: transparent !important;
-  border-color: rgba(148, 163, 184, 0.22) !important;
-}
+/* Blackout. Up to v2.6.0b this blacked out the ANSWERS, which also blocked answering and made the
+   card a second Freeze. From v2.6.0c it blacks out the QUESTION instead, on both the reading screen
+   and the answer screen, and never touches the tiles — the victim is left looking at four live
+   buttons with no question above them, and chooses between guessing and waiting it out. The rules
+   that darkened .lqa-ans / .lqa-typeform were removed with that change; the card's only appearance
+   is .lqa-card.is-dark, at the end of this file. */
 .lqa-darktag {
   margin: 8px 0 4px;
   padding: 7px 12px;
@@ -2517,4 +2502,55 @@ html[data-contrast="high"] .lqa-ftitle {
     margin: 2px 0 0;
     width: 100%;
   }
+}
+
+/* ===== v2.6.0b ===========================================================================
+   Blackout during the reading window. Freeze, Blizzard and Blackout now start the moment the
+   question appears rather than when the answers open, so all three can land while the reading
+   screen is up. Freeze already had the ice sheet, which covers the whole .lqa-q section and so
+   hides the question on either screen with no new rule. Blackout had nothing to cover, because
+   on the reading screen there are no answers yet — so here it blacks out the question card
+   itself. Same look as the blacked-out tiles: solid, not blurred, so it reads as something a
+   rival did rather than as a page that failed to load. */
+.lqa-card.is-dark {
+  position: relative;
+  background: #0a0c14 !important;
+  background-image: none !important;
+  box-shadow: inset 0 0 0 2px rgba(148, 163, 184, 0.22) !important;
+  pointer-events: none;
+  min-height: 108px;
+}
+.lqa-card.is-dark > * {
+  visibility: hidden;
+}
+.lqa-card.is-dark::after {
+  content: "🌑";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 40px;
+  opacity: 0.5;
+}
+/* The ghost placeholders stay visible behind a blackout on purpose: the player can still see how
+   many options are coming, which keeps the screen from looking broken while they wait it out. */
+
+/* A player who left: row kept, score kept, but visibly out of the running. */
+.lqa-row.is-gone {
+  opacity: 0.45;
+  filter: saturate(0.35);
+}
+.lqa-left {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.22);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: #cbd5e1;
+  font-size: calc(10.5px * var(--ts, 1));
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: middle;
 }

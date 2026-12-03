@@ -15,10 +15,12 @@
 
    Every question has two parts (v2.6.0)
    - A reading window first: the question alone, with grey shapes where the answers will be. Nobody
-     can answer yet, so reading slowly costs nothing. LQG.READ_MS (5 s) for a short question, up to
-     READ_MS_MAX (9 s) for a long one — see lqgReadMs.
+     can answer yet, so reading slowly costs nothing. A flat LQG.READ_MS (5 s) for every question as
+     of v2.6.0b — it was 5-9 s by length, which made the wait itself unpredictable and made Freeze
+     worth more against a long question than a short one.
    - Then the answers appear and the clock starts. R.readAt is when the question appeared, R.qAt when
-     answering opened; everything downstream is still measured from qAt.
+     answering opened. Scoring and Extra Time measure from qAt; the attack cards measure from readAt
+     (v2.6.0b — see attackFrom).
 
    Abilities (LQ_CARDS) — who gets a card (v2.6.0)
    - Every LQG.EVERY_N (3) questions, EVERY player gets one from LQ_EVERY_POOL, streak or no streak.
@@ -32,8 +34,13 @@
    - Cards are used in the break and act on the next question (Steal acts at once). Hold 2 at most.
 
    The twelve cards
-   - Attack:  Freeze (one player, 5 s) · Blizzard (everyone else, 3 s) · Blackout (one player's
-              answers hidden 3 s, question still readable) · Steal (10% of a rival's points)
+   - Attack:  Freeze (one player, 5 s) · Blizzard (everyone else, 3 s) · Blackout (one player, 3 s)
+              · Steal (10% of a rival's points)
+              v2.6.0b: all three now run from the moment the question appears, not from the moment
+              the answers open, and all three hide the question while they last. They used to begin
+              after the reading window, by which point the victim had read the question in comfort
+              and could spend the frozen seconds deciding — which made being attacked cost a little
+              speed and nothing else.
    - Defend:  Shield (streak survives a wrong answer) · Mirror (sends the next attack back)
    - Help:    50/50 · Extra Time (+5 s) · Second Chance (change your answer once) · Sanad's Whisper
    - Risk:    Double Points (x2) · Double or Nothing (x3 if right, -400 if wrong, never below zero)
@@ -54,9 +61,15 @@
 
 const LQG = {
   COUNTDOWN_MS: 4200,
-  REVEAL_MS: 2500,
+  // v2.6.0b: 2500 -> 4500. The reveal screen carries the right answer and the one-line explanation,
+  // which is the part of a quiz a student actually learns from, and 2.5 s was not long enough to
+  // read it before the leaderboard slid over the top of it.
+  REVEAL_MS: 4500,
   BREAK_MS: 6000,
-  BREAK_ABILITY_MS: 9000,
+  // v2.6.0c: 9000 -> 7000. The break runs long whenever ANYONE holds a card, which at EVERY_N 2 is
+  // nearly every break — so the old 9 s would have added ~3 s to most breaks, undoing the pacing cut.
+  // The card descriptions are one line each now, so 7 s is enough to read one and choose.
+  BREAK_ABILITY_MS: 7000,
   FINAL_BREAK_MS: 5000,
   FREEZE_MS: 5000,
   EXTRA_MS: 5000,
@@ -70,39 +83,60 @@ const LQG = {
   // LAST_RUN went 2 -> 4 because the comeback card was arriving after almost every question.
   FREEZE_MAX: 7000,
   BLIZZARD_MS: 3000,
-  DARK_MS: 3000,
+  /* v2.6.0c Blackout, measured like the other two from the moment the question appears. 7500 = the
+     whole 5 s reading window plus 2500 over the start of the answer clock. What makes it a different
+     card from Freeze rather than a longer one: it hides the QUESTION, never the answers, so for that
+     last 2.5 s the victim is looking at four live buttons and no question. They can guess at once or
+     wait it out and answer properly with 2.5 s less clock. Freeze is a tax; this is a choice.
+     Its own cap, because DARK_MS alone is already above FREEZE_MAX. */
+  DARK_MS: 7500,
+  DARK_OVER: 2500,
+  DARK_MAX: 11000,
   GAMBLE_MULT: 3,
   GAMBLE_LOSS: 400,
-  EVERY_N: 3,
+  // v2.6.0c: EVERY_N 3 -> 2. Deliberately more chaotic — a card in nearly every break.
+  // LAST_RUN stays at 4: Blizzard hits the whole room, and a common Blizzard is just noise.
+  EVERY_N: 2,
   LAST_RUN: 4,
   // v2.6.0 presence. Every device refreshes its own j:<id> record every BEAT_MS while it is in the
   // game. The host treats a player with no sign of life for GONE_MS as gone, so a player who closed
-  // the tab, lost signal or walked out stops holding up the round. Four missed beats before anyone is
-  // written off, which is slack enough for a phone on a weak connection.
-  BEAT_MS: 6000,
-  GONE_MS: 24000,
+  // the tab, lost signal or walked out stops holding up the round.
+  // v2.6.0b: 6000/24000 -> 5000/15000. A clean leave (closing the tab) is still instant, because the
+  // leaving device writes left:true — the timeout is only for a crash, a locked phone or lost signal.
+  // At 24 s a player who dropped during question 3 was still a legal freeze target in the break after
+  // question 4, so the card was spent on nobody. Three missed beats is still slack enough for a phone
+  // on a weak connection.
+  BEAT_MS: 5000,
+  GONE_MS: 15000,
   // v2.6.0 reading phase. Every question is now shown on its own first, with the answers hidden, and
   // only then do the options appear and the clock start. Before this the options and the countdown
   // arrived together, so the quickest reader had answered before a slower reader had finished the
   // question — which rewarded reading speed rather than knowing the material.
+  // v2.6.0b: a flat 5 s for every question. The length-based 5-9 s window meant the wait before a long
+  // question was itself unpredictable, and the whole round felt slow; the answer clock absorbs the
+  // difference instead.
   READ_MS: 5000,
-  READ_MS_MAX: 9000,
   LIGHTNING_SECS: 8,
 };
 
+/* v2.6.0b: every description rewritten to one short line — who it hits and for how long, nothing
+   else. These are read in a few seconds during a break, on a phone, by a student who wants to get
+   back to the game, and the old two-sentence rules text simply was not read. `desc` is what shows on
+   the card in your hand; `short` is the line under the big "New ability!" card. Anything that needed
+   a second sentence to explain was a sign the card itself was too complicated. */
 const LQ_CARDS = {
-  freeze: { name: "Freeze", icon: "❄️", tone: "ice", target: "any", foe: true, desc: "Pick a player. They can't answer for the first 5 seconds of the next question.", short: "Stops a player for 5 s" },
-  blizzard: { name: "Blizzard", icon: "🌨️", tone: "ice", foe: true, desc: "Every other player is frozen for the first 3 seconds of the next question. No target to pick — it hits the whole room.", short: "Freezes everyone else for 3 s" },
-  blackout: { name: "Blackout", icon: "🌑", tone: "dark", target: "any", foe: true, desc: "Pick a player. Their answers stay hidden for the first 3 seconds of the next question — they can read the question, but not answer it.", short: "Hides a player's answers for 3 s" },
-  mirror: { name: "Mirror", icon: "🪞", tone: "glass", desc: "The next Freeze, Blizzard or Blackout aimed at you bounces back onto whoever sent it.", short: "Sends the next attack back" },
-  double: { name: "Double Points", icon: "⚡", tone: "gold", desc: "Your next correct answer counts twice.", short: "×2 on your next right answer" },
-  gamble: { name: "Double or Nothing", icon: "🎲", tone: "rose", desc: "On your next question a right answer is worth three times as much — and a wrong one costs you 400 points.", short: "×3 if right, −400 if wrong" },
-  fifty: { name: "50/50", icon: "✂️", tone: "violet", desc: "Two wrong answers disappear on your next question. On a typed answer you get a hint instead.", short: "Removes 2 wrong answers" },
-  shield: { name: "Shield", icon: "🛡️", tone: "mint", desc: "Get the next question wrong and your streak survives.", short: "Protects your streak" },
-  second: { name: "Second Chance", icon: "🔁", tone: "teal", desc: "On your next question you may change your answer once, up until the time runs out. Your speed is taken from the answer you finish on.", short: "Change your answer once" },
-  time: { name: "Extra Time", icon: "⏳", tone: "lime", desc: "You get 5 more seconds on the next question.", short: "+5 seconds for you" },
-  steal: { name: "Steal", icon: "🦊", tone: "fox", target: "above", foe: true, desc: "Take 10% of the points of a player above you.", short: "Takes 10% from a rival" },
-  sanad: { name: "Sanad's Whisper", icon: "✨", tone: "secret", secret: true, desc: "Sanad lights up the right answer for a moment on your next question.", short: "Sanad shows the way" },
+  freeze: { name: "Freeze", icon: "❄️", tone: "ice", target: "any", foe: true, desc: "Blanks one player's screen for 5 seconds.", short: "Blank one screen · 5 s" },
+  blizzard: { name: "Blizzard", icon: "🌨️", tone: "ice", foe: true, desc: "Blanks everyone else's screen for 3 seconds.", short: "Blank every screen · 3 s" },
+  blackout: { name: "Blackout", icon: "🌑", tone: "dark", target: "any", foe: true, desc: "Hides their question — they guess or wait.", short: "Hide a question · 7.5 s" },
+  mirror: { name: "Mirror", icon: "🪞", tone: "glass", desc: "The next attack on you bounces back.", short: "Bounce the next attack" },
+  double: { name: "Double Points", icon: "⚡", tone: "gold", desc: "Double points on your next right answer.", short: "×2 next right answer" },
+  gamble: { name: "Double or Nothing", icon: "🎲", tone: "rose", desc: "Next question: ×3 if right, −400 if wrong.", short: "×3 if right, −400 if wrong" },
+  fifty: { name: "50/50", icon: "✂️", tone: "violet", desc: "Removes two wrong answers.", short: "Removes 2 wrong answers" },
+  shield: { name: "Shield", icon: "🛡️", tone: "mint", desc: "Your streak survives one wrong answer.", short: "Streak survives one miss" },
+  second: { name: "Second Chance", icon: "🔁", tone: "teal", desc: "Change your answer once before time's up.", short: "Change your answer once" },
+  time: { name: "Extra Time", icon: "⏳", tone: "lime", desc: "+5 seconds on the next question.", short: "+5 seconds for you" },
+  steal: { name: "Steal", icon: "🦊", tone: "fox", target: "above", foe: true, desc: "Take 10% of the points of someone ahead.", short: "Take 10% from a rival" },
+  sanad: { name: "Sanad's Whisper", icon: "✨", tone: "secret", secret: true, desc: "Sanad lights up the right answer.", short: "Sanad shows the way" },
 };
 /* Which cards come from where.
    - STREAK: three right in a row. Keeps the two cards that can take points or time off a rival,
@@ -113,23 +147,24 @@ const LQ_STREAK_POOL = ["double", "fifty", "shield", "time", "steal", "freeze", 
 const LQ_EVERY_POOL = ["fifty", "shield", "time", "second", "blackout", "mirror", "double", "gamble"];
 const LQ_TYPE_LABEL = { mc: "Multiple choice", tf: "True or false", type: "Type the answer", rev: "Reverse" };
 
-/* v2.6.0: reading time for one question — LQG.READ_MS for a short question, more for a long one.
-   About 14 characters a second, which is a deliberately unhurried pace for technical English, plus a
-   2 s pause to take in the screen; then clamped so no question reads for less than 5 s or more than 9.
-   A picture earns the longer end because the picture has to be looked at too. */
-function lqgReadMs(q) {
-  if (!q) return LQG.READ_MS;
-  const chars = String(q.prompt || "").length + String(q.shown || "").length + (q.img ? 40 : 0);
-  const need = 2000 + Math.round((chars / 14) * 1000);
-  return Math.max(LQG.READ_MS, Math.min(LQG.READ_MS_MAX, need));
+/* Reading time for one question. v2.6.0b: a flat LQG.READ_MS for every question, replacing the
+   5-9 s window that scaled with the length of the prompt. Two reasons. A variable wait is a wait a
+   player cannot plan around — you did not know whether the answers were two seconds away or six.
+   And the freeze cards now run during this window (see startRound), so a window whose length changed
+   from question to question made Freeze worth five seconds against one player and two against
+   another. One number, the same for everybody, every question. */
+function lqgReadMs() {
+  return LQG.READ_MS;
 }
 
 /* v2.6.0: true/false used to get 0.6 x the question time with an 8-second floor, which several of the
    written course-set statements could not be read, judged and answered inside. It is now 0.8 with a
-   10-second floor. True/false still runs shorter than multiple choice, because there are only two
-   options to weigh, but it is no longer the tightest question in the game. */
+   9-second floor. True/false still runs shorter than multiple choice, because there are only two
+   options to weigh, but it is no longer the tightest question in the game.
+   v2.6.0b: floor 10 -> 9, to go with the shorter base time; the 5 s reading window now carries the
+   reading, so the answer clock only has to cover deciding. */
 function lqgTfSecs(base) {
-  return Math.max(10, Math.round(base * 0.8));
+  return Math.max(9, Math.round(base * 0.8));
 }
 
 /* ---------- small helpers ---------- */
@@ -323,8 +358,14 @@ function lqgBuildQ(set, all, card, type, i, seed, cfg, lightning) {
   b.pub.cardId = card.id || null;
   return b;
 }
+/* v2.6.0b: the answer clock was cut across the board, because v2.6.0 had added a 5 s reading window
+   in front of every question without taking anything off the back. A 20 s multiple-choice question
+   had become a 25 s question, and the rounds dragged. The base default is now 15 s, and the per-type
+   additions came down with it: typed answers +6 (was +10), reverse +3 (was +5), a picture +6 (was
+   +10, and the picture is now on screen during the reading window anyway). The reading window carries
+   the reading; the answer clock only has to carry the deciding. */
 function lqgBuildQ0(set, all, card, type, i, seed, cfg, lightning) {
-  const base = Math.max(5, Math.min(120, +cfg.secs || 20));
+  const base = Math.max(5, Math.min(120, +cfg.secs || 15));
   const s = seed * 37 + i * 101;
   if (lqgKind(card)) return lqgBuildWritten(card, lqgKind(card), s, base, cfg, lightning);
   if (type === "tf") {
@@ -338,14 +379,14 @@ function lqgBuildQ0(set, all, card, type, i, seed, cfg, lightning) {
   }
   if (type === "type") {
     return {
-      pub: { type: "type", prompt: card.q, secs: base + 10 },
+      pub: { type: "type", prompt: card.q, secs: base + 6 },
       key: { answer: card.a, accept: lqgAccepts(card.a) },
     };
   }
   if (type === "rev") {
     const otherQs = [...new Set(all.map((c) => String(c.q).trim()))].filter((q) => q !== String(card.q).trim());
     const opts = lqgShuffle([card.q, ...lqgShuffle(otherQs, s + 9).slice(0, 3)], s + 13);
-    return { pub: { type: "rev", prompt: card.a, opts, secs: base + 5 }, key: { correct: opts.indexOf(card.q), answer: card.q } };
+    return { pub: { type: "rev", prompt: card.a, opts, secs: base + 3 }, key: { correct: opts.indexOf(card.q), answer: card.q } };
   }
   const opts = typeof lqBuildOptions === "function" ? lqBuildOptions(set, card, s) : lqgShuffle([card.a], s);
   return {
@@ -360,7 +401,7 @@ function lqgBuildWritten(card, kind, s, base, cfg, lightning) {
   const pic = card.img ? { img: String(card.img), alt: String(card.alt || "") } : {};
   const why = String(card.why || "");
   const own = +card.secs > 0 && cfg.cardSecs ? Math.max(5, Math.min(120, Math.round(+card.secs))) : 0;
-  const plus = card.img && !own ? 10 : 0; // a picture needs a little longer to read
+  const plus = card.img && !own ? 6 : 0; // a picture needs a little longer — but it is on screen during the reading window too
   if (kind === "tf") {
     const isTrue = /^true$/i.test(String(card.a).trim());
     const secs = lightning ? LQG.LIGHTNING_SECS : own || lqgTfSecs(base) + plus;
@@ -372,7 +413,7 @@ function lqgBuildWritten(card, kind, s, base, cfg, lightning) {
   if (kind === "type") {
     const accept = [...new Set([...lqgAccepts(card.a), ...(card.accept || []).map(lqgNorm)].filter(Boolean))];
     return {
-      pub: { type: "type", strict: true, prompt: card.q, secs: own || base + 10 + plus, ...pic },
+      pub: { type: "type", strict: true, prompt: card.q, secs: own || base + 6 + plus, ...pic },
       key: { answer: String(card.a), accept, strict: true, why },
     };
   }
@@ -816,7 +857,7 @@ const LQHost = (() => {
     const darken = (id, ms, by) => {
       if (!id) return;
       const cur = (effs[id] && effs[id].dark) || null;
-      add(id, { dark: { ms: Math.min(LQG.FREEZE_MAX, (cur ? cur.ms : 0) + ms), by: cur ? cur.by + " & " + by : by } });
+      add(id, { dark: { ms: Math.min(LQG.DARK_MAX, (cur ? cur.ms : 0) + ms), by: cur ? cur.by + " & " + by : by } });
     };
 
     H.pending.forEach((u) => {
@@ -874,8 +915,13 @@ const LQHost = (() => {
     const effs = resolvePending(i);
     H.effs[i] = effs;
     const anyExtra = Object.values(effs).some((e) => e.extraMs);
-    // v2.6.0: `at` is now when the QUESTION appears; qAt, when answering opens, is readMs later.
-    // Everything downstream still measures from qAt, so scoring, freeze and extra time are unchanged.
+    // v2.6.0: `at` is when the QUESTION appears; qAt, when answering opens, is readMs later.
+    // v2.6.0b: Freeze, Blizzard and Blackout now run from readAt, not qAt. Before this they began
+    // only once the answers opened, by which time the victim had already read the question at their
+    // leisure and spent the frozen seconds deciding — so being frozen cost a little speed and nothing
+    // else. Running the same seconds over the reading window instead means the victim comes to the
+    // question cold and has to read it against the clock, which is what the card is supposed to do.
+    // Scoring and extra time still measure from qAt; only the two attack windows moved.
     const readMs = lqgReadMs(q);
     const qAt = at + readMs;
     const baseEnd = qAt + q.secs * 1000;
@@ -926,8 +972,10 @@ const LQHost = (() => {
         ok = judge(i, a);
         // the answer's own time on the shared clock, but never before the question opened, and for a
         // frozen player never before the ice melted
+        // v2.6.0b: the ice now starts at readAt, so it has usually melted by the time answering
+        // opens; the clamp only bites when a stacked freeze runs past qAt.
         const seen = (H.recv[id] && H.recv[id][i]) || t;
-        const earliest = R.qAt + (e.freeze ? e.freeze.ms : 0) + 250;
+        const earliest = Math.max(R.qAt, e.freeze ? R.readAt + e.freeze.ms + 250 : 0);
         const at = Math.max(+a.at || seen, earliest);
         ms = Math.max(0, Math.min(limit, at - R.qAt));
       }
@@ -1038,9 +1086,20 @@ const LQHost = (() => {
     const card = hand[at].card,
       def = LQ_CARDS[card];
     if (def.target) {
+      /* v2.6.0b: the host checks `gone` here as well as the arena checking it in the picker. The
+         picker is drawn from whatever board that player's device last received, so a player who
+         dropped out a second ago can still be on screen as a target; without this check the card
+         would be spent freezing an empty chair. sweepGone() first, so the answer is current rather
+         than however stale the last round left it. Refusing leaves the card in the hand — the only
+         cost is the tap. */
+      sweepGone();
       const tgt = u.target;
-      const okTarget = tgt && tgt !== id && b.ids.includes(tgt) && (def.target !== "above" || (b.scores[tgt] || 0) > (b.scores[id] || 0));
-      if (!okTarget) return publishBoard(); // nothing happened: the card stays in the hand
+      const okTarget =
+        tgt && tgt !== id && b.ids.includes(tgt) && !b.gone[tgt] && (def.target !== "above" || (b.scores[tgt] || 0) > (b.scores[id] || 0));
+      if (!okTarget) {
+        if (tgt && b.gone[tgt]) say(`${name(tgt)} has left — ${name(id)} keeps their card`, "info", [id]);
+        return publishBoard(); // nothing happened: the card stays in the hand
+      }
     }
     hand.splice(at, 1);
     if (def.foe) H.onOthers[id] = (H.onOthers[id] || 0) + 1; // v2.6.0: Blizzard counts too, though it picks no target
@@ -1589,15 +1648,23 @@ const LQArena = (() => {
         <span class="lqa-ansn" title="Question number"><i aria-hidden="true">📄</i><b>${i + 1}/${n}</b></span>
       </div>
       ${qCardHtml(q)}
+      <div class="lqa-darktag" id="lqa-darktag" hidden><span aria-hidden="true">🌑</span> <span id="lqa-dark-what">Question hidden for</span> <b id="lqa-dark-by"></b><strong id="lqa-dark-n">3</strong>s</div>
       <div class="lqa-effs" id="lqa-effs">${effBadges(eff)}</div>
       ${ghosts}
       <p class="lqa-readtip">Answers appear when the timer runs out — read it through first.</p>
+      <div class="lqa-ice" id="lqa-ice" hidden><div class="lqa-ice-in"><span class="lqa-ice-ico" aria-hidden="true">❄️</span><b>Frozen!</b><span id="lqa-ice-by"></span><strong id="lqa-ice-n">3</strong></div></div>
     </section>`);
     LQSound.play("whoosh");
-    // read the whole question out now, so a screen reader is not still speaking when the clock starts
+    /* Read the whole question out now, so a screen reader is not still speaking when the clock
+       starts — but not to a player who is frozen or blacked out, because reading it aloud to them
+       would hand back exactly what the card just took away. */
+    const hit = isFrozen(i) || isDark(i);
     announce(
-      `Question ${i + 1} of ${n}. ${q.img && q.alt ? "Picture: " + q.alt + " " : ""}${q.type === "rev" ? "Which question has this answer: " : ""}${q.type === "tf" && q.stmt ? "True or false: " : ""}${q.prompt}${q.type === "tf" && !q.stmt ? ". Is the answer " + q.shown + "?" : ""} Answers appear in ${Math.round(readMs / 1000)} seconds.`,
+      hit
+        ? `Question ${i + 1} of ${n}. You are blocked for the moment.`
+        : `Question ${i + 1} of ${n}. ${q.img && q.alt ? "Picture: " + q.alt + " " : ""}${q.type === "rev" ? "Which question has this answer: " : ""}${q.type === "tf" && q.stmt ? "True or false: " : ""}${q.prompt}${q.type === "tf" && !q.stmt ? ". Is the answer " + q.shown + "?" : ""} Answers appear in ${Math.round(readMs / 1000)} seconds.`,
     );
+    A.readSpoken = !hit; // say it once the ice melts, if it was held back
     A.lastSec = null;
     A.upd = (t, ph) => {
       const Rr = ph.R;
@@ -1613,7 +1680,13 @@ const LQArena = (() => {
         if (el) el.textContent = String(sec);
         if (sec <= 3 && sec > 0) LQSound.play("tick");
       }
+      paintAttacks(t, i, true);
+      if (!A.readSpoken && !isFrozen(i, t) && !isDark(i, t)) {
+        A.readSpoken = true;
+        announce(`${q.type === "tf" && q.stmt ? "True or false: " : ""}${q.prompt}`);
+      }
     };
+    paintAttacks(now(), i, true); // draw the ice on the first frame, not 16 ms late
   }
 
   function screenQuestion(i) {
@@ -1635,7 +1708,7 @@ const LQArena = (() => {
       ${qCardHtml(q)}
       <div class="lqa-effs" id="lqa-effs">${effBadges(eff)}</div>
       ${q.type === "type" ? typeForm(eff) : `<div class="lqa-ans n${q.opts.length}${q.type === "rev" ? " is-rev" : ""}${q.type === "tf" ? " is-tf" : ""}" id="lqa-ans" role="group" aria-label="Answers">${tilesHtml(q, eff)}</div>`}
-      <div class="lqa-darktag" id="lqa-darktag" hidden><span aria-hidden="true">🌑</span> Answers hidden by <b id="lqa-dark-by"></b> · <strong id="lqa-dark-n">3</strong></div>
+      <div class="lqa-darktag" id="lqa-darktag" hidden><span aria-hidden="true">🌑</span> <span id="lqa-dark-what">Question hidden — guess or wait ·</span> <b id="lqa-dark-by"></b><strong id="lqa-dark-n">3</strong>s</div>
       <div class="lqa-ice" id="lqa-ice" hidden><div class="lqa-ice-in"><span class="lqa-ice-ico" aria-hidden="true">❄️</span><b>Frozen!</b><span id="lqa-ice-by"></span><strong id="lqa-ice-n">3</strong></div></div>
       <div class="lqa-lock" id="lqa-lock" hidden></div>
       <div class="lqa-result" id="lqa-result" hidden></div>
@@ -1656,18 +1729,121 @@ const LQArena = (() => {
     A.upd = (t, ph) => updateQuestion(t, ph, i);
   }
 
-  function isFrozen(i, t = now()) {
+  /* v2.6.0b: both attack windows are measured from readAt — the moment the question appears — not
+     from qAt. attackFrom() is the single place that decides this, so the reading screen, the question
+     screen and the answer lock can never disagree about when the ice melts. */
+  function attackFrom(R) {
+    return R ? (R.readAt != null ? R.readAt : R.qAt) : 0;
+  }
+  function freezeEnd(i) {
     const eff = myEff(i),
       R = currentRound();
-    return !!(eff.freeze && R && R.i === i && t < R.qAt + eff.freeze.ms);
+    return eff.freeze && R && R.i === i ? attackFrom(R) + eff.freeze.ms : 0;
+  }
+  function darkEnd(i) {
+    const eff = myEff(i),
+      R = currentRound();
+    return eff.dark && R && R.i === i ? attackFrom(R) + eff.dark.ms : 0;
+  }
+  function isFrozen(i, t = now()) {
+    return t < freezeEnd(i);
   }
   // v2.6.0 Blackout: the answers are hidden, so answering is blocked the same way a freeze blocks it.
   // Without this the keyboard shortcuts would still work on tiles nobody can see.
   function isDark(i, t = now()) {
-    const eff = myEff(i),
-      R = currentRound();
-    return !!(eff.dark && R && R.i === i && t < R.qAt + eff.dark.ms);
+    return t < darkEnd(i);
   }
+  /* v2.6.0b — one painter for both attack overlays, called from the reading screen and the question
+     screen alike. Before this only the question screen drew them, so a freeze that now begins during
+     the reading window would have come and gone without the victim ever seeing it.
+     `reading` decides what Blackout covers: during the reading window there are no answers on screen
+     yet, so it covers the question card itself, which is the whole point of hitting someone early.
+     Both overlays lift the moment the player has answered, so nothing hangs over a locked screen. */
+  function paintAttacks(t, i, reading) {
+    /* Read the effects live rather than taking them from the screen that called us. The screen is
+       built once, the moment the round starts, and eff:<i> can arrive a beat later than clock over a
+       slow link — a screen holding its own copy would then never show the attack at all, and the
+       victim would be blocked with nothing on screen to say why. */
+    const plan = get("plan"),
+      q = (plan && plan.qs && plan.qs[i]) || {},
+      eff = myEff(i),
+      answered = !!A.rec.ans[i];
+    const refocus = () => {
+      if (!reading && q.type === "type" && !A.rec.ans[i]) $a("#lqa-typein")?.focus({ preventScroll: true });
+    };
+    if (eff.freeze) {
+      const fEnd = freezeEnd(i),
+        ice = $a("#lqa-ice");
+      if (ice) {
+        if (t < fEnd && !answered) {
+          if (ice.hidden) {
+            ice.hidden = false;
+            $a(".lqa-q")?.classList.add("is-frozen");
+            const by = $a("#lqa-ice-by");
+            if (by) by.textContent = "by " + eff.freeze.by;
+            if (A.iceRound !== i) {
+              A.iceRound = i;
+              LQSound.play("freeze");
+              announce("You are frozen by " + eff.freeze.by + " for " + Math.round(eff.freeze.ms / 1000) + " seconds. You cannot see the question.");
+            }
+          }
+          const nEl = $a("#lqa-ice-n");
+          const n = String(Math.ceil((fEnd - t) / 1000));
+          if (nEl && nEl.textContent !== n) nEl.textContent = n;
+        } else if (!ice.hidden) {
+          ice.classList.add("is-crack");
+          LQSound.play("crack");
+          setTimeout(() => {
+            if (!A) return;
+            ice.hidden = true;
+            ice.classList.remove("is-crack");
+            $a(".lqa-q")?.classList.remove("is-frozen");
+            refocus();
+          }, 380);
+        }
+      }
+    }
+    if (eff.dark) {
+      /* v2.6.0c: the question card on BOTH screens. It used to darken the answers once they opened,
+         which blocked answering and made this Freeze in a different colour. */
+      const dEnd = darkEnd(i),
+        box = $a("#lqa-card"),
+        tag = $a("#lqa-darktag");
+      if (box) {
+        if (t < dEnd && !answered) {
+          if (!box.classList.contains("is-dark")) {
+            box.classList.add("is-dark");
+            if (tag) {
+              tag.hidden = false;
+              const by = $a("#lqa-dark-by");
+              /* On the reading screen the effect badge right above already reads "Blacked out by
+                 <name>", so repeating the name here only costs a second of reading. The tag carries
+                 the countdown and nothing else. On the answer screen there is no such badge in the
+                 same place, so it names the attacker itself. */
+              const what = $a("#lqa-dark-what");
+              if (what) what.textContent = reading ? "Question hidden for" : "Question hidden — guess or wait ·";
+              if (by) by.textContent = "";
+            }
+            if (A.darkRound !== i) {
+              A.darkRound = i;
+              LQSound.play("freeze");
+              announce("Blacked out by " + eff.dark.by + ". The question is hidden; the answers still work if you want to guess.");
+            }
+          }
+          if (tag) {
+            const nEl = $a("#lqa-dark-n");
+            const n = String(Math.ceil((dEnd - t) / 1000));
+            if (nEl && nEl.textContent !== n) nEl.textContent = n;
+          }
+        } else if (box.classList.contains("is-dark")) {
+          box.classList.remove("is-dark");
+          if (tag) tag.hidden = true;
+          refocus();
+        }
+      }
+    }
+  }
+
   function currentRound() {
     const c = get("clock");
     return c && c.rounds && c.rounds.length ? c.rounds[c.rounds.length - 1] : null;
@@ -1709,72 +1885,7 @@ const LQArena = (() => {
         if (el) el.textContent = `${n}/${here.length}`;
       }
     }
-    // frozen by a rival
-    if (eff.freeze) {
-      const fEnd = R.qAt + eff.freeze.ms,
-        ice = $a("#lqa-ice");
-      if (ice) {
-        if (t < fEnd && !A.rec.ans[i]) {
-          if (ice.hidden) {
-            ice.hidden = false;
-            $a(".lqa-q")?.classList.add("is-frozen");
-            const by = $a("#lqa-ice-by");
-            if (by) by.textContent = "by " + eff.freeze.by;
-            if (A.iceRound !== i) {
-              A.iceRound = i;
-              LQSound.play("freeze");
-              announce("You are frozen by " + eff.freeze.by + " for " + Math.round(eff.freeze.ms / 1000) + " seconds");
-            }
-          }
-          const nEl = $a("#lqa-ice-n");
-          const n = String(Math.ceil((fEnd - t) / 1000));
-          if (nEl && nEl.textContent !== n) nEl.textContent = n;
-        } else if (!ice.hidden) {
-          ice.classList.add("is-crack");
-          LQSound.play("crack");
-          setTimeout(() => {
-            if (!A) return;
-            ice.hidden = true;
-            ice.classList.remove("is-crack");
-            $a(".lqa-q")?.classList.remove("is-frozen");
-            if (q.type === "type" && !A.rec.ans[i]) $a("#lqa-typein")?.focus({ preventScroll: true });
-          }, 380);
-        }
-      }
-    }
-    // v2.6.0: blacked out by a rival. Unlike a freeze this leaves the question on screen — only the
-    // answers go dark — so the player can still read and think, just not answer yet.
-    if (eff.dark) {
-      const dEnd = R.qAt + eff.dark.ms,
-        box = $a("#lqa-ans") || $a("#lqa-typeform"),
-        tag = $a("#lqa-darktag");
-      if (box) {
-        if (t < dEnd && !A.rec.ans[i]) {
-          if (!box.classList.contains("is-dark")) {
-            box.classList.add("is-dark");
-            if (tag) {
-              tag.hidden = false;
-              const by = $a("#lqa-dark-by");
-              if (by) by.textContent = eff.dark.by;
-            }
-            if (A.darkRound !== i) {
-              A.darkRound = i;
-              LQSound.play("freeze");
-              announce("Your answers are hidden by " + eff.dark.by + " for " + Math.round(eff.dark.ms / 1000) + " seconds. The question is still on screen.");
-            }
-          }
-          if (tag) {
-            const nEl = $a("#lqa-dark-n");
-            const n = String(Math.ceil((dEnd - t) / 1000));
-            if (nEl && nEl.textContent !== n) nEl.textContent = n;
-          }
-        } else if (box.classList.contains("is-dark")) {
-          box.classList.remove("is-dark");
-          if (tag) tag.hidden = true;
-          if (q.type === "type" && !A.rec.ans[i]) $a("#lqa-typein")?.focus({ preventScroll: true });
-        }
-      }
-    }
+    paintAttacks(t, i, false);
     // my time is up (others with Extra Time may still be answering)
     if (left <= 0 && !A.rec.ans[i] && A.lockedRound !== i) lockUi(i, null);
     if ((A.rec.ans[i] || left <= 0) && R.endAt > end && t < R.endAt) {
@@ -1891,7 +2002,9 @@ const LQArena = (() => {
     const i = ph.i,
       q = get("plan").qs[i],
       eff = myEff(i);
-    if ((A.rec.ans[i] && A.changing !== i) || q.type === "type" || isFrozen(i) || isDark(i)) return;
+    // v2.6.0c: isDark is NOT checked here any more. Blackout hides the question, not the answers, so
+    // a blacked-out player may absolutely tap — they just do not know what they are answering.
+    if ((A.rec.ans[i] && A.changing !== i) || q.type === "type" || isFrozen(i)) return;
     if (now() >= myDeadline(ph.R, i)) return;
     if ((eff.hide || []).includes(k) || k < 0 || k >= q.opts.length) return;
     submit(i, { pick: k, at: now() });
@@ -1906,7 +2019,7 @@ const LQArena = (() => {
     if (ph.ph !== "q") return;
     const i = ph.i,
       q = get("plan").qs[i];
-    if (q.type !== "type" || (A.rec.ans[i] && A.changing !== i) || isFrozen(i) || isDark(i) || now() >= myDeadline(ph.R, i)) return;
+    if (q.type !== "type" || (A.rec.ans[i] && A.changing !== i) || isFrozen(i) || now() >= myDeadline(ph.R, i)) return;
     const val = String(text || "").trim().slice(0, 60);
     if (!val) {
       $a("#lqa-typein")?.focus();
@@ -2060,10 +2173,18 @@ const LQArena = (() => {
     const st = board.streaks[id] || 0,
       per = res && res.per ? res.per[id] : null;
     const gain = per && per.gain ? per.gain : 0;
-    return `<li class="lqa-row${me ? " is-me" : ""}" data-id="${lqgEsc(id)}">
+    /* v2.6.0b: a player who left keeps their row and their score — they earned it, and deleting
+       people mid-game makes the board look like it lost their points. But the row is now greyed and
+       tagged "left", because an unmarked name sitting in last place reads as a live rival: players
+       were aiming Freeze at someone who was not there and wondering why nothing happened. The host
+       refuses those targets (see useCard); this is so nobody tries in the first place. */
+    const gone = !!(board.gone || {})[id];
+    return `<li class="lqa-row${me ? " is-me" : ""}${gone ? " is-gone" : ""}" data-id="${lqgEsc(id)}">
       <span class="lqa-rk">${rankNo}</span>
       <span class="lqa-av" style="background:${lqgColor(nm)}">${lqgEsc(lqgInitials(nm))}</span>
-      <span class="lqa-nm"><b>${lqgEsc(nm)}${me ? " <em>(you)</em>" : ""}</b>${st >= 2 ? `<small class="lqa-st">🔥${st}</small>` : ""}</span>
+      <span class="lqa-nm"><b>${lqgEsc(nm)}${me ? " <em>(you)</em>" : ""}</b>${
+        gone ? `<small class="lqa-left">left</small>` : st >= 2 ? `<small class="lqa-st">🔥${st}</small>` : ""
+      }</span>
       <span class="lqa-mv" aria-hidden="true"></span>
       <span class="lqa-gn${gain ? "" : " is-zero"}">${gain ? "+" + lqgFmt(gain) : ""}</span>
       <b class="lqa-sc">${lqgFmt(score)}</b>

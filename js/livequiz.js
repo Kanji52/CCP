@@ -877,7 +877,7 @@ setTimeout(checkQuizUrlParam, 250);
 
 /* quiz settings: Standard = sensible defaults; Custom = host picks questions / time / scoring / order. */
 let quizMode = "standard";
-let quizCfg = { questions: 5, secs: 20, scoring: "speed", order: "shuffle" };
+let quizCfg = { questions: 5, secs: 15, scoring: "speed", order: "shuffle" };
 function setQuizMode(m) {
   quizMode = m;
   document
@@ -1107,7 +1107,7 @@ function paintLobby() {
 function computeHostQuizCfg(q, s) {
   const std = (s && s.std) || {};
   let n = Math.min(std.questions || 5, s.cards.length),
-    secs = 20,
+    secs = 15, // v2.6.0b: 20 -> 15. The 5 s reading window in front of every question made 20 s feel long.
     scoring = "speed",
     order = std.order === "inorder" ? "inorder" : "shuffle",
     types = "mixed", // v2.6.0: multiple choice, true/false, type the answer, reverse + one lightning round
