@@ -133,7 +133,7 @@ const LQ_CARDS = {
   gamble: { name: "Double or Nothing", icon: "🎲", tone: "rose", desc: "Next question: ×3 if right, −400 if wrong.", short: "×3 if right, −400 if wrong" },
   fifty: { name: "50/50", icon: "✂️", tone: "violet", desc: "Removes two wrong answers.", short: "Removes 2 wrong answers" },
   shield: { name: "Shield", icon: "🛡️", tone: "mint", desc: "Your streak survives one wrong answer.", short: "Streak survives one miss" },
-  second: { name: "Second Chance", icon: "🔁", tone: "teal", desc: "Change your answer once before time's up.", short: "Change your answer once" },
+  second: { name: "Second Chance", icon: "🔁", tone: "teal", desc: "Change your answer after you lock it in.", short: "Change a locked answer" },
   time: { name: "Extra Time", icon: "⏳", tone: "lime", desc: "+5 seconds on the next question.", short: "+5 seconds for you" },
   steal: { name: "Steal", icon: "🦊", tone: "fox", target: "above", foe: true, desc: "Take 10% of the points of someone ahead.", short: "Take 10% from a rival" },
   sanad: { name: "Sanad's Whisper", icon: "✨", tone: "secret", secret: true, desc: "Sanad lights up the right answer.", short: "Sanad shows the way" },
@@ -2186,7 +2186,7 @@ const LQArena = (() => {
         gone ? `<small class="lqa-left">left</small>` : st >= 2 ? `<small class="lqa-st">🔥${st}</small>` : ""
       }</span>
       <span class="lqa-mv" aria-hidden="true"></span>
-      <span class="lqa-gn${gain ? "" : " is-zero"}">${gain ? "+" + lqgFmt(gain) : ""}</span>
+      <span class="lqa-gn${gain > 0 ? "" : gain < 0 ? " is-minus" : " is-zero"}">${gain > 0 ? "+" + lqgFmt(gain) : gain < 0 ? lqgFmt(gain) : ""}</span>
       <b class="lqa-sc">${lqgFmt(score)}</b>
     </li>`;
   }
