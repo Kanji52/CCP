@@ -472,3 +472,68 @@ body.lq-qrbig-open{overflow:hidden}
   .lq-qrbig{animation:none}
   .lq-qr-tap:hover{transform:none}
 }
+
+/* ===== v2.7.0 — pacing and ability settings in the host's Custom panel ===================
+   The five original fields sit in a two-column grid (.lq-cfg). These additions reuse it:
+   a row that needs the whole width says .lq-f-wide, and the whole block greys out when the
+   host switches ability cards off (.lq-ab-dep, handled by lqAbilityToggle in js/livequiz.js). */
+#lq-custom-ab {
+  margin-top: 12px;
+  padding-top: 14px;
+  border-top: 1.5px solid var(--border);
+}
+.lq-f-wide {
+  grid-column: 1 / -1;
+}
+.lq-switch {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+  color: var(--text);
+  font-size: calc(13.5px * var(--ts, 1));
+}
+.lq-switch input {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+.lq-card-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 14px;
+  margin-top: 3px;
+}
+.lq-card-pick-l {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--text);
+  font-size: calc(12.5px * var(--ts, 1));
+  cursor: pointer;
+  white-space: nowrap;
+}
+.lq-card-pick-l input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+.lq-preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 2px;
+}
+.lq-ab-dep {
+  transition: opacity 0.15s ease;
+}
+/* On a phone the two-column grid is too tight for "Comeback card after … in last place". */
+@media (max-width: 560px) {
+  .lq-cfg {
+    grid-template-columns: 1fr;
+  }
+}

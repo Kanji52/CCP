@@ -8,4 +8,7 @@ import java.util.List;
 public interface SetSaveRepository extends JpaRepository<SetSave, SetSaveId> {
     List<SetSave> findByUserId(Long userId);
     void deleteByUserIdAndSetId(Long userId, Long setId);
+
+    // v2.7.0 — and everyone who saved it
+    void deleteBySetId(Long setId);
 }

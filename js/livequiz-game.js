@@ -160,8 +160,29 @@ const LQ_TYPE_LABEL = { mc: "Multiple choice", tf: "True or false", type: "Type 
    And the freeze cards now run during this window (see startRound), so a window whose length changed
    from question to question made Freeze worth five seconds against one player and two against
    another. One number, the same for everybody, every question. */
-function lqgReadMs() {
-  return LQG.READ_MS;
+function lqgReadMs(cfg) {
+  // v2.7.0: the host can shorten or lengthen the reading window per quiz. No setting = LQG.READ_MS.
+  const v = cfg && +cfg.readMs;
+  return Number.isFinite(v) && v >= 0 ? v : LQG.READ_MS;
+}
+
+/* v2.7.0 — the v2.6.0 ability rules were fixed constants, so a host could not change how often
+   cards arrive, how many a player may hold, or turn them off. Everything the dealer needs now
+   comes through H.cfg, and anything the host did not set keeps its v2.6.0 value, so a quiz
+   hosted without touching the settings plays exactly as it did before. */
+function lqgRule(cfg, key, fallback) {
+  const v = cfg && +cfg[key];
+  return Number.isFinite(v) ? v : fallback;
+}
+function lqgAbilitiesOn(cfg) {
+  return !(cfg && cfg.abilities === false);
+}
+/* The pool the host allows. An empty or missing list means "all of them", which is v2.6.0. */
+function lqgPool(cfg, pool) {
+  const allow = cfg && Array.isArray(cfg.cards) ? cfg.cards : null;
+  if (!allow || !allow.length) return pool;
+  const kept = pool.filter((c) => allow.indexOf(c) !== -1);
+  return kept.length ? kept : pool;
 }
 
 /* v2.6.0: true/false used to get 0.6 x the question time with an 8-second floor, which several of the
@@ -932,7 +953,7 @@ const LQHost = (() => {
     // else. Running the same seconds over the reading window instead means the victim comes to the
     // question cold and has to read it against the clock, which is what the card is supposed to do.
     // Scoring and extra time still measure from qAt; only the two attack windows moved.
-    const readMs = lqgReadMs(q);
+    const readMs = lqgReadMs(H.cfg); // v2.7.0: the host's reading window, not a constant
     const qAt = at + readMs;
     const baseEnd = qAt + q.secs * 1000;
     const R = { i, readAt: at, readMs, qAt, baseEnd, endAt: baseEnd + (anyExtra ? LQG.EXTRA_MS : 0), ended: false };
@@ -1046,27 +1067,32 @@ const LQHost = (() => {
       let card = null,
         why = "";
       const draw = (pool) => {
+        // v2.7.0: honour the host's chosen card list before anything else
+        const allowed = lqgPool(H.cfg, pool);
         // the leader may not be handed Steal: there is nobody above them to take points from
-        const usable = pool.filter((x) => !(x === "steal" && b.rank[id] === 1));
+        const usable = allowed.filter((x) => !(x === "steal" && b.rank[id] === 1));
+        if (!usable.length) return null;
         return usable[Math.floor(H.rng() * usable.length)];
       };
-      if (H.lastRun[id] >= LQG.LAST_RUN) {
+      // v2.7.0: a host can switch ability cards off entirely and play a plain quiz.
+      if (!lqgAbilitiesOn(H.cfg)) return;
+      if (H.lastRun[id] >= lqgRule(H.cfg, "lastRun", LQG.LAST_RUN)) {
         // v2.6.0: the comeback card is now Blizzard, and comes after LAST_RUN questions in last place
         // rather than 2, because at 2 it was arriving after almost every question.
         card = "blizzard";
         why = "last";
         H.lastRun[id] = 0;
-      } else if (per.ok && per.streak > 0 && per.streak % 3 === 0) {
+      } else if (per.ok && per.streak > 0 && per.streak % lqgRule(H.cfg, "streakN", 3) === 0) {
         why = "streak";
         card = H.rng() < LQG.SECRET_CHANCE ? "sanad" : draw(LQ_STREAK_POOL);
-      } else if (H.sinceCard[id] >= LQG.EVERY_N) {
+      } else if (H.sinceCard[id] >= lqgRule(H.cfg, "everyN", LQG.EVERY_N)) {
         // v2.6.0: everyone's turn. Before this a player who never got three right in a row and never
         // sat in last place finished the whole game without once using an ability.
         why = "turn";
         card = draw(LQ_EVERY_POOL);
       }
       if (!card) return;
-      if (hand.length >= LQG.HAND_MAX) {
+      if (hand.length >= lqgRule(H.cfg, "handMax", LQG.HAND_MAX)) {
         // a turn card comes round often, so staying quiet about it beats repeating the same line
         if (why !== "turn") say(`${name(id)} earned a card but their hand is full`, "info", [id]);
         return;

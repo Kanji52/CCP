@@ -282,21 +282,44 @@ function syncSetToLibrary(s){
     LIBRARY.splice(idx,1);
   }
 }
-function toggleSetVis(id){
+/* v2.7.0 — same fix as deleteStudySet. PUT /api/sets/{id} did not exist, so this change was
+   never saved and quietly reverted on the next reload. The route exists now; the answer is
+   awaited and the switch goes back if the server refused. */
+async function toggleSetVis(id){
   const s=SETS.find(x=>x.id===id);
   if(!s) return;
-  const nextPub=!setIsPublic(s);
+  const wasPub=setIsPublic(s);
+  const nextPub=!wasPub;
   s.isPublic=nextPub;
   s.vis=nextPub?'public':'private';
   syncSetToLibrary(s);
-  if(window.ccpApi&&ccpApi.isLive()) ccpApi.updateSetVisibility(s.id,nextPub);
   render();
+  if(!(window.ccpApi&&ccpApi.isLive())){
+    toast(nextPub?'Public now: everyone at your college can see it in Resources':'Private now: only you can see this study set');
+    return;
+  }
+  let r=null;
+  try{ r=await ccpApi.updateSetVisibility(s.id,nextPub); }catch(_){ r=null; }
+  if(r&&r.ok===false&&!r.offline){
+    s.isPublic=wasPub;
+    s.vis=wasPub?'public':'private';
+    syncSetToLibrary(s);
+    render();
+    toast(r.status===403?'That set belongs to someone else, so the change was not saved.':'The server did not save that change'+(r.status?' (error '+r.status+')':'')+'.', 'error');
+    return;
+  }
   toast(nextPub?'Public now: everyone at your college can see it in Resources':'Private now: only you can see this study set');
 }
 function closeModal(){ $('#modal-root').classList.remove('open'); }
 $('#modal-root').addEventListener('click',e=>{ if(e.target.id==='modal-root')closeModal(); });
 
-function deleteStudySet(id) {
+/* v2.7.0 — rewritten.
+   It used to remove the set from SETS and then fire ccpApi.deleteSet(id) without awaiting it
+   and without reading the answer. The server was refusing the call (the front end was asking
+   an admin-only route), so the set vanished from the screen, stayed in the database, and came
+   back the next time the page loaded. Three things changed: the call is awaited, its result
+   decides what happens, and the row goes back if the server said no. */
+async function deleteStudySet(id) {
   const index = SETS.findIndex(s => s.id === id);
 
   if (index === -1) {
@@ -310,8 +333,42 @@ function deleteStudySet(id) {
     return;
   }
 
-  SETS.splice(index, 1);
-  if (window.ccpApi && ccpApi.isLive()) ccpApi.deleteSet(id);
+  const live = !!(window.ccpApi && ccpApi.isLive());
+  const removed = SETS[index];
+
+  // Offline (no server): the browser's own copy is the only copy, so removing it IS the delete.
+  if (!live) {
+    SETS.splice(index, 1);
+    go('sets');
+    toast('Study set deleted');
+    return;
+  }
+
+  // Online: ask the server FIRST, and only believe the delete if it says so.
+  let r = null;
+  try {
+    r = await ccpApi.deleteSet(id);
+  } catch (_) {
+    r = null;
+  }
+
+  if (!r || !r.ok) {
+    // Put nothing on screen that is not true. Say what actually happened.
+    const code = r && r.status;
+    const msg =
+      code === 403 ? 'That set belongs to someone else, so the server would not delete it.'
+      : code === 401 ? 'Your sign-in has expired. Sign in again and try once more.'
+      : code === 404 ? 'The server does not have this set any more. Reload the page.'
+      : (r && r.offline) || code === 0 ? 'No answer from the server, so nothing was deleted.'
+      : 'The server refused to delete this set' + (code ? ' (error ' + code + ')' : '') + '. Nothing was removed.';
+    toast(msg, 'error');
+    go('sets'); // repaint so the set is visibly still there
+    return;
+  }
+
+  // The server really deleted it.
+  const at = SETS.indexOf(removed);
+  if (at !== -1) SETS.splice(at, 1);
   go('sets');
   toast('Study set deleted');
 }

@@ -524,6 +524,9 @@ const ccpApi = {
             color: s.color || "#4f46e5",
             prog: progPct,
             ownerId: s.ownerId,
+            // v2.7.0: an admin can hide a set, and a host's saved Live Quiz settings ride along with it.
+            hidden: !!(s.hidden === true || s.hidden === 1),
+            quizCfg: s.quizCfg || null,
             _dbPub: dbPub,
             isPublic: isPub,
             vis: isPub ? "public" : "private",
@@ -807,16 +810,62 @@ const ccpApi = {
       method: "PUT",
       body: this.setVisOverrides,
     });
-    // 2. Also call PUT /api/sets/:id (updates study_sets.is_public directly when updated backend is running)
-    await this.req("/sets/" + encodeURIComponent(setId), {
+    // 2. PUT /api/sets/:id writes study_sets.is_public itself.
+    // v2.7.0: this route did not exist until now, so this call answered 404 and the result was
+    // thrown away — "Make private" reverted on the next reload, exactly like the deletes did.
+    // The route exists now and the answer is returned, so a caller can report a real failure.
+    const r = await this.req("/sets/" + encodeURIComponent(setId), {
       method: "PUT",
       body: { isPublic: pub },
     });
+    if (r && r.ok) {
+      // The database now agrees, so the local override is no longer needed.
+      delete this.setVisOverrides[String(setId)];
+      if (found) found._dbPub = pub;
+    }
+    return r;
   },
 
+  /* v2.7.0 — this used to call DELETE /api/admin/sets/{id}, an admin-only route. A student
+     got 403, nobody looked at the answer, and the set came back on the next reload. It now
+     calls the student route (added in v2.7.0, owner-checked on the server) and RETURNS the
+     result so the caller can tell a real delete from a refused one. */
   async deleteSet(setId) {
-    if (!this.isLive()) return;
-    await this.req("/admin/sets/" + encodeURIComponent(setId), { method: "DELETE" });
+    if (!this.isLive()) return { ok: true, offline: true };
+    return await this.req("/sets/" + encodeURIComponent(setId), { method: "DELETE" });
+  },
+
+  /* v2.7.0 — an admin deleting somebody else's set from the admin page. */
+  async adminDeleteSet(setId) {
+    if (!this.isLive()) return { ok: false, offline: true };
+    return await this.req("/admin/sets/" + encodeURIComponent(setId), { method: "DELETE" });
+  },
+
+  /* v2.7.0 — the admin page's real set list, private and hidden ones included. */
+  async adminListSets() {
+    if (!this.isLive()) return { ok: false, offline: true, data: null };
+    return await this.req("/admin/sets");
+  },
+
+  async adminGetSet(setId) {
+    if (!this.isLive()) return { ok: false, offline: true, data: null };
+    return await this.req("/admin/sets/" + encodeURIComponent(setId));
+  },
+
+  /* v2.7.0 — hide/show a set, or edit it as moderation. body: {hidden, isPublic, title, courseId, color} */
+  async adminUpdateSet(setId, body) {
+    if (!this.isLive()) return { ok: false, offline: true };
+    return await this.req("/admin/sets/" + encodeURIComponent(setId), { method: "PUT", body });
+  },
+
+  /* v2.7.0 Live Quiz presets — the host's settings travel with the set.
+     cfg is a plain object; null clears it back to the standard settings. */
+  async saveQuizCfg(setId, cfg) {
+    if (!this.isLive() || !setId) return { ok: true, offline: true };
+    return await this.req("/sets/" + encodeURIComponent(setId), {
+      method: "PUT",
+      body: { quizCfg: cfg == null ? null : JSON.stringify(cfg) },
+    });
   },
 
   async saveSetProgress(setId, cardsMastered, lastPosition) {

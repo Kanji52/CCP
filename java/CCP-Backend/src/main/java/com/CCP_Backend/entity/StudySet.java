@@ -24,6 +24,15 @@ public class StudySet {
     @Column(name = "is_public")
     private Boolean isPublic = true;
 
+    /** v2.7.0 — an admin can hide a set from students without destroying the author's work. */
+    @Column(name = "hidden")
+    private Boolean hidden = false;
+
+    /** v2.7.0 — the host's saved Live Quiz settings for this set, stored as JSON.
+     *  Null means "use the standard settings". Written by PUT /api/sets/{id}. */
+    @Column(name = "quiz_cfg", columnDefinition = "TEXT")
+    private String quizCfg;
+
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -40,5 +49,9 @@ public class StudySet {
     public void setColor(String color) { this.color = color; }
     public Boolean getIsPublic() { return isPublic; }
     public void setIsPublic(Boolean isPublic) { this.isPublic = isPublic; }
+    public Boolean getHidden() { return hidden != null && hidden; }
+    public void setHidden(Boolean hidden) { this.hidden = hidden; }
+    public String getQuizCfg() { return quizCfg; }
+    public void setQuizCfg(String quizCfg) { this.quizCfg = quizCfg; }
     public LocalDateTime getCreatedAt() { return createdAt; }
 }

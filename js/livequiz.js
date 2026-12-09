@@ -877,7 +877,93 @@ setTimeout(checkQuizUrlParam, 250);
 
 /* quiz settings: Standard = sensible defaults; Custom = host picks questions / time / scoring / order. */
 let quizMode = "standard";
-let quizCfg = { questions: 5, secs: 15, scoring: "speed", order: "shuffle" };
+/* v2.7.0 — the pacing and ability settings join the five that were already here. Every one of
+   these defaults is the value v2.6.0 used, so a host who opens Custom and changes nothing gets
+   exactly the v2.6.0 game. `cards: []` means "all thirteen", which is also v2.6.0. */
+let quizCfg = {
+  questions: 5, secs: 15, scoring: "speed", order: "shuffle", types: "mixed",
+  abilities: true,   // ability cards on at all
+  everyN: 2,         // a card to every player every N questions (1 = after each question)
+  streakN: 3,        // a card for a run of N right answers
+  lastRun: 4,        // the comeback card after N questions stuck in last place
+  handMax: 2,        // how many cards a player may hold
+  readSecs: 5,       // the reading window before the answers appear
+  cards: [],         // [] = every card; otherwise only these
+};
+/* Every ability card, for the picker. The ids match LQ_CARDS in js/livequiz-game.js. */
+const LQ_ALL_CARDS = [
+  ["freeze", "Freeze"], ["blizzard", "Blizzard"], ["blackout", "Blackout"], ["mirror", "Mirror"],
+  ["double", "Double"], ["gamble", "Gamble"], ["fifty", "50/50"], ["shield", "Shield"],
+  ["second", "Second chance"], ["time", "Extra time"], ["steal", "Steal"], ["silence", "Silence"],
+  ["sanad", "Sanad"],
+];
+/* v2.7.0 presets. The host's settings are stored on the study set itself (study_sets.quiz_cfg,
+   written by PUT /api/sets/{id}), so hosting the same set again brings them back. Offline, the
+   same object is kept in this browser so the feature still works with no server. */
+function lqPresetKey(setId) { return "ccp.quizPreset." + setId; }
+function lqLoadPreset(s) {
+  if (!s) return null;
+  let raw = s.quizCfg || null;
+  if (!raw) { try { raw = localStorage.getItem(lqPresetKey(s.id)); } catch (_) {} }
+  if (!raw) return null;
+  try { return typeof raw === "string" ? JSON.parse(raw) : raw; } catch (_) { return null; }
+}
+async function lqSavePreset(setId) {
+  const cfg = lqReadCustomFields();
+  if (!cfg) return;
+  try { localStorage.setItem(lqPresetKey(setId), JSON.stringify(cfg)); } catch (_) {}
+  const set = SETS.find((x) => String(x.id) === String(setId));
+  if (set) set.quizCfg = JSON.stringify(cfg);
+  if (window.ccpApi && ccpApi.isLive()) {
+    let r = null;
+    try { r = await ccpApi.saveQuizCfg(setId, cfg); } catch (_) { r = null; }
+    if (r && r.ok === false && !r.offline) {
+      toast("Saved on this device only — the server refused" + (r.status ? " (error " + r.status + ")" : "") + ".", "info");
+      return;
+    }
+  }
+  toast("Saved: hosting this set again will use these settings");
+}
+async function lqClearPreset(setId) {
+  try { localStorage.removeItem(lqPresetKey(setId)); } catch (_) {}
+  const set = SETS.find((x) => String(x.id) === String(setId));
+  if (set) set.quizCfg = null;
+  if (window.ccpApi && ccpApi.isLive()) { try { await ccpApi.saveQuizCfg(setId, null); } catch (_) {} }
+  toast("Saved settings removed — back to Standard");
+}
+/* Read the Custom panel into a settings object. Returns null if the panel is not on screen. */
+function lqReadCustomFields() {
+  if (!$("#cf-q")) return null;
+  const num = (sel, lo, hi, dflt) => {
+    const v = parseInt($(sel)?.value, 10);
+    return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : dflt;
+  };
+  const picked = LQ_ALL_CARDS
+    .map(([id]) => id)
+    .filter((id) => { const el = document.querySelector('.lq-card-pick[data-c="' + id + '"]'); return el ? el.checked : true; });
+  return {
+    questions: num("#cf-q", 1, 999, quizCfg.questions),
+    secs: num("#cf-s", 5, 120, quizCfg.secs),
+    scoring: $("#cf-score")?.value || "speed",
+    order: $("#cf-order")?.value || "shuffle",
+    types: $("#cf-types")?.value === "mc" ? "mc" : "mixed",
+    abilities: $("#cf-ab") ? !!$("#cf-ab").checked : true,
+    everyN: num("#cf-every", 1, 20, quizCfg.everyN),
+    streakN: num("#cf-streak", 1, 20, quizCfg.streakN),
+    lastRun: num("#cf-last", 1, 20, quizCfg.lastRun),
+    handMax: num("#cf-hand", 1, 5, quizCfg.handMax),
+    readSecs: num("#cf-read", 0, 30, quizCfg.readSecs),
+    cards: picked.length === LQ_ALL_CARDS.length ? [] : picked,
+  };
+}
+/* Grey the ability rows out when the cards are switched off. */
+function lqAbilityToggle() {
+  const on = $("#cf-ab") ? $("#cf-ab").checked : true;
+  document.querySelectorAll(".lq-ab-dep").forEach((el) => {
+    el.style.opacity = on ? "" : ".45";
+    el.querySelectorAll("input,select").forEach((i) => (i.disabled = !on));
+  });
+}
 function setQuizMode(m) {
   quizMode = m;
   document
@@ -885,6 +971,9 @@ function setQuizMode(m) {
     .forEach((b) => b.classList.toggle("active", b.dataset.m === m));
   const c = $("#lq-custom");
   if (c) c.hidden = m !== "custom";
+  const ab = $("#lq-custom-ab"); // v2.7.0: the pacing + abilities half of the panel
+  if (ab) ab.hidden = m !== "custom";
+  if (m === "custom" && typeof lqAbilityToggle === "function") lqAbilityToggle();
   const note = document.querySelector(".lq-std-note");
   if (note) note.hidden = m === "custom";
 }
@@ -1006,6 +1095,23 @@ function renderLobby(v, opts = {}) {
               ? ""
               : `<label class="lq-f"><span>Question types</span><select id="cf-types"><option value="mixed"${quizCfg.types !== "mc" ? " selected" : ""}>Mixed (+ lightning round)</option><option value="mc"${quizCfg.types === "mc" ? " selected" : ""}>Multiple choice only</option></select></label>`
           }
+          <label class="lq-f"><span>Reading time (seconds)</span><input type="number" id="cf-read" min="0" max="30" value="${quizCfg.readSecs}"></label>
+        </div>
+        <div id="lq-custom-ab" class="lq-cfg"${quizMode === "custom" ? "" : " hidden"}>
+          <label class="lq-f lq-f-wide"><span>Ability cards</span>
+            <span class="lq-switch"><input type="checkbox" id="cf-ab"${quizCfg.abilities ? " checked" : ""} onchange="lqAbilityToggle()"> <span>On — players earn and play cards</span></span>
+          </label>
+          <label class="lq-f lq-ab-dep"><span>A card every … questions</span><input type="number" id="cf-every" min="1" max="20" value="${quizCfg.everyN}"></label>
+          <label class="lq-f lq-ab-dep"><span>A card for a run of … right</span><input type="number" id="cf-streak" min="1" max="20" value="${quizCfg.streakN}"></label>
+          <label class="lq-f lq-ab-dep"><span>Comeback card after … in last place</span><input type="number" id="cf-last" min="1" max="20" value="${quizCfg.lastRun}"></label>
+          <label class="lq-f lq-ab-dep"><span>Cards a player may hold</span><input type="number" id="cf-hand" min="1" max="5" value="${quizCfg.handMax}"></label>
+          <div class="lq-f lq-f-wide lq-ab-dep"><span>Which cards can be dealt</span>
+            <div class="lq-card-picks">${LQ_ALL_CARDS.map(([id, label]) => `<label class="lq-card-pick-l"><input type="checkbox" class="lq-card-pick" data-c="${id}"${!quizCfg.cards.length || quizCfg.cards.indexOf(id) !== -1 ? " checked" : ""}> ${label}</label>`).join("")}</div>
+          </div>
+          <div class="lq-f lq-f-wide lq-preset-row">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="lqSavePreset('${s.id}')">Save these settings to this set</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="lqClearPreset('${s.id}')">Forget them</button>
+          </div>
         </div>
         <p class="muted lq-std-note" style="font-size:calc(12.5px * var(--ts, 1));margin-top:10px"${quizMode === "custom" ? " hidden" : ""}>${hmEsc(lqStdNote(s))}</p>
       </div>
@@ -1112,22 +1218,51 @@ function computeHostQuizCfg(q, s) {
     order = std.order === "inorder" ? "inorder" : "shuffle",
     types = "mixed", // v2.6.0: multiple choice, true/false, type the answer, reverse + one lightning round
     cardSecs = true; // Standard mode: a written question's own time
+  // v2.7.0: pacing and ability rules. Start from the v2.6.0 values so Standard is unchanged.
+  let abilities = true, everyN = 2, streakN = 3, lastRun = 4, handMax = 2, readSecs = 5, cardList = [];
+  // A preset saved on the set applies in Standard mode too — that is the point of saving it.
+  const preset = lqLoadPreset(s);
+  if (preset && quizMode !== "custom") {
+    if (Number.isFinite(+preset.questions)) n = Math.max(1, Math.min(+preset.questions, s.cards.length));
+    if (Number.isFinite(+preset.secs)) { secs = Math.max(5, Math.min(+preset.secs, 120)); cardSecs = false; }
+    if (preset.scoring) scoring = preset.scoring;
+    if (preset.order) order = preset.order;
+    if (preset.types) types = preset.types === "mc" ? "mc" : "mixed";
+    if (preset.abilities === false) abilities = false;
+    if (Number.isFinite(+preset.everyN)) everyN = +preset.everyN;
+    if (Number.isFinite(+preset.streakN)) streakN = +preset.streakN;
+    if (Number.isFinite(+preset.lastRun)) lastRun = +preset.lastRun;
+    if (Number.isFinite(+preset.handMax)) handMax = +preset.handMax;
+    if (Number.isFinite(+preset.readSecs)) readSecs = +preset.readSecs;
+    if (Array.isArray(preset.cards)) cardList = preset.cards;
+  }
   if (q.host && quizMode === "custom") {
     cardSecs = false;
-    const qn = parseInt($("#cf-q")?.value, 10),
-      qs = parseInt($("#cf-s")?.value, 10);
-    if (Number.isFinite(qn)) n = Math.max(1, Math.min(qn, s.cards.length));
-    if (Number.isFinite(qs)) secs = Math.max(5, Math.min(qs, 120));
-    scoring = $("#cf-score")?.value || "speed";
-    order = $("#cf-order")?.value || "shuffle";
-    types = $("#cf-types")?.value === "mc" ? "mc" : "mixed";
-    quizCfg = { questions: n, secs, scoring, order, types };
+    const picked = lqReadCustomFields();
+    if (picked) {
+      n = Math.max(1, Math.min(picked.questions, s.cards.length));
+      secs = picked.secs;
+      scoring = picked.scoring;
+      order = picked.order;
+      types = picked.types;
+      abilities = picked.abilities;
+      everyN = picked.everyN;
+      streakN = picked.streakN;
+      lastRun = picked.lastRun;
+      handMax = picked.handMax;
+      readSecs = picked.readSecs;
+      cardList = picked.cards;
+      quizCfg = { ...quizCfg, ...picked, questions: n };
+    }
   }
   const seed = q.sessionId || lqHashSeed(q.code);
   let idx = s.cards.map((_, i) => i);
   if (order === "shuffle") idx = lqSeededShuffle(idx, seed);
   const orderArr = idx.slice(0, n);
-  return { n, secs, scoring, order, orderArr, seed, types, cardSecs };
+  // readMs / everyN / streakN / lastRun / handMax / cards are read by js/livequiz-game.js,
+  // which falls back to its own LQG constants for anything missing.
+  return { n, secs, scoring, order, orderArr, seed, types, cardSecs,
+           abilities, everyN, streakN, lastRun, handMax, readMs: readSecs * 1000, cards: cardList };
 }
 // the line under Standard mode, written for this set
 function lqStdNote(s) {

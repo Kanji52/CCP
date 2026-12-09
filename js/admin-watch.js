@@ -269,11 +269,61 @@ const AW_SETS = [
     cards: [["BNF", "Backus–Naur Form"], ["A lexeme", "The smallest syntactic unit"], ["A token", "A category of lexemes"], ["An ambiguous grammar", "Two or more parse trees for one sentence"]] },
 ];
 const AW_RISKY = /\b(answers?|solutions?|final|midterm|exam|leak(ed)?)\b/i;
+/* ---------------------------------------------------------------- v2.7.0
+   Real study sets.
+
+   Until now this page rendered AW_SETS only — eight invented sets ("st1".."st8"). Nothing an
+   admin did here touched a real set, which is why "delete" appeared to be missing: there was
+   nothing real to delete. awRealSets() is filled from GET /api/admin/sets (admins see private
+   and hidden sets too) and, with no server, from the browser's own SETS so the page still shows
+   something true. The sample rows are kept because Reports links point at them, but they are
+   tagged `sample` and the actions refuse to pretend they changed anything.
+   ---------------------------------------------------------------- */
+let AW_REAL = [];
+let AW_REAL_LOADED = false;
+async function awLoadRealSets() {
+  const out = [];
+  if (window.ccpApi && ccpApi.isLive()) {
+    let r = null;
+    try { r = await ccpApi.adminListSets(); } catch (_) { r = null; }
+    if (r && r.ok && Array.isArray(r.data)) {
+      r.data.forEach((x) => out.push({
+        id: "real-" + x.id, realId: x.id, title: x.title || "Untitled set",
+        course: (typeof ccpApi.courseCode === "function" ? ccpApi.courseCode(x.courseId) : "") || "",
+        vis: x.isPublic === false ? "private" : "public",
+        saves: 0, at: x.createdAt ? Date.parse(x.createdAt) : Date.now(),
+        cards: new Array(Math.max(0, +x.cardCount || 0)).fill(["", ""]),
+        hidden: x.hidden ? { at: null, by: "an admin" } : null,
+        ownerName: x.ownerName || null, ownerAcademicId: x.ownerAcademicId || null,
+      }));
+    }
+  }
+  if (!out.length && typeof SETS !== "undefined" && Array.isArray(SETS)) {
+    SETS.forEach((x) => out.push({
+      id: "real-" + x.id, realId: x.id, title: x.title || "Untitled set",
+      course: x.course || "", vis: x.isPublic === false ? "private" : "public",
+      saves: 0, at: Date.now(), cards: (x.cards || []).map((c) => [c.q, c.a]),
+      hidden: x.hidden ? { at: null, by: "an admin" } : null,
+      ownerName: (typeof authUser === "object" && authUser && authUser.name) || null,
+    }));
+  }
+  AW_REAL = out;
+  AW_REAL_LOADED = true;
+  if (typeof awRedraw === "function") awRedraw();
+  return out;
+}
+
 function awSets() {
   const hidden = admLoad().hiddenSets || {},
     rep = admReports(),
     now = Date.now();
-  const sets = AW_SETS.map((s) => ({ ...s, author: awP(s.by), at: now - s.h * AD_H, hidden: hidden[s.id] || null, report: s.rep ? rep.find((x) => x.id === s.rep) : null, risky: AW_RISKY.test(s.title) }));
+  if (!AW_REAL_LOADED) { AW_REAL_LOADED = true; awLoadRealSets(); }
+  const real = AW_REAL.map((s) => ({
+    ...s,
+    author: { name: s.ownerName || "A student", id: s.ownerAcademicId || "" },
+    report: null, risky: AW_RISKY.test(s.title), sample: false,
+  }));
+  const sets = real.concat(AW_SETS.map((s) => ({ ...s, author: awP(s.by), at: now - s.h * AD_H, hidden: hidden[s.id] || null, report: s.rep ? rep.find((x) => x.id === s.rep) : null, risky: AW_RISKY.test(s.title), sample: true })));
   sets.forEach((s) => {
     s.copyOf = s.same ? sets.find((x) => x.id === s.same) : null;
     s.copiedBy = sets.find((x) => x.same === s.id) || null;
@@ -1294,7 +1344,7 @@ function awSetsHTML() {
 }
 function awSetsResHTML() {
   const list = awSetList(),
-    all = AW_SETS.length;
+    all = awSets().length; // v2.7.0: count the real sets too, not just the sample rows
   if (!list.length) return `<p class="ad-count" aria-live="polite">0 of ${all} study sets</p>` + adEmpty("search", "No study sets match", "Try another word, or clear the filters.", `<button type="button" class="ad-btn ad-btn-ghost" onclick="awSetsClear()">Clear the filters</button>`);
   return `<p class="ad-count" aria-live="polite">${list.length === all ? adPlural(all, "study set") : `${list.length} of ${all} study sets`}</p><div class="aw-sets">${list.map(awSetCard).join("")}</div>`;
 }
@@ -1354,6 +1404,8 @@ function awSetHTML(id) {
       </div>
       <div class="aw-vh-acts" data-fh>
         <button type="button" class="ad-btn ad-btn-ghost ad-btn-sm" onclick="awHideSet('${s.id}',${!s.hidden})">${adI(s.hidden ? "eye" : "eyeOff", 16)}${s.hidden ? "Show it to students again" : "Hide it from students"}</button>
+        ${s.sample ? "" : `<button type="button" class="ad-btn ad-btn-ghost ad-btn-sm" onclick="awEditSet('${s.id}')">${adI("pen", 16)}Edit the title</button>`}
+        ${s.sample ? "" : `<button type="button" class="ad-btn ad-btn-ghost ad-btn-sm ad-btn-danger" onclick="awDeleteSet('${s.id}')">${adI("trash", 16)}Delete for everyone</button>`}
         ${awFlagBtn(k, "Flag this set")}
         ${s.report ? `<a class="ad-btn ad-btn-ghost ad-btn-sm" href="${admHref("reports", s.report.id)}" data-ad-go="reports" data-ad-sub="${s.report.id}">${adI("flag", 16)}See the report</a>` : ""}
       </div>
@@ -1363,9 +1415,84 @@ function awSetHTML(id) {
       <ol class="aw-cards">${s.cards.map(([a, b], i) => `<li><span class="aw-c-n">${i + 1}</span><span class="aw-c-f">${adEsc(a)}</span><span class="aw-c-b">${adEsc(b)}</span></li>`).join("")}</ol>
     </section>`;
 }
-function awHideSet(id, on) {
-  admPut("hiddenSets", id, on ? { at: Date.now(), by: authUser.name } : false); // TODO(backend): PUT /api/admin/sets/{id} {hidden}
+/* v2.7.0 — this wrote to localStorage and nothing else, so a hidden set was hidden only in the
+   admin's own browser. It now calls PUT /api/admin/sets/{id} and says so if the server refuses. */
+async function awHideSet(id, on) {
+  const s = awSets().find((x) => x.id === id);
+  if (s && s.sample) { admToast("That is one of the sample rows, so there is nothing to hide.", "info"); return; }
+  admPut("hiddenSets", id, on ? { at: Date.now(), by: authUser.name } : false);
+  if (s && s.realId && window.ccpApi && ccpApi.isLive()) {
+    let r = null;
+    try { r = await ccpApi.adminUpdateSet(s.realId, { hidden: !!on }); } catch (_) { r = null; }
+    if (!r || !r.ok) {
+      admPut("hiddenSets", id, on ? false : { at: Date.now(), by: authUser.name }); // put it back
+      admToast("The server did not save that" + (r && r.status ? " (error " + r.status + ")" : "") + ".", "error");
+      awRedraw();
+      return;
+    }
+    const hit = AW_REAL.find((x) => x.id === id);
+    if (hit) hit.hidden = on ? { at: Date.now(), by: authUser.name } : null;
+  }
   admToast(on ? "Hidden: students can’t see it" : "Students can see it again", "success");
+  awRedraw();
+}
+
+/* v2.7.0 — force delete. The admin console had no way to delete a set at all, which is what
+   sent a student looking for one when their own delete silently failed. */
+async function awDeleteSet(id) {
+  const s = awSets().find((x) => x.id === id);
+  if (!s) { admToast("That set is not here any more.", "error"); return; }
+  if (s.sample) { admToast("That is one of the sample rows, so there is nothing to delete.", "info"); return; }
+  if (!window.confirm(
+    "Delete “" + s.title + "” for everyone?\n\n" +
+    "This removes the set, its cards, and every student's saved copy, rating and progress. " +
+    "It cannot be undone. To take it away from students without destroying the author's work, " +
+    "use “Hide it from students” instead."
+  )) return;
+
+  if (window.ccpApi && ccpApi.isLive()) {
+    let r = null;
+    try { r = await ccpApi.adminDeleteSet(s.realId); } catch (_) { r = null; }
+    if (!r || !r.ok) {
+      admToast(
+        r && r.status === 403 ? "The server refused: this account is not an admin."
+        : r && r.status === 404 ? "The server does not have that set any more."
+        : "The server refused to delete it" + (r && r.status ? " (error " + r.status + ")" : "") + ". Nothing was removed.",
+        "error");
+      return;
+    }
+  }
+  AW_REAL = AW_REAL.filter((x) => x.id !== id);
+  if (typeof SETS !== "undefined" && Array.isArray(SETS)) {
+    const at = SETS.findIndex((x) => String(x.id) === String(s.realId));
+    if (at !== -1) SETS.splice(at, 1);
+  }
+  admToast("Deleted for everyone", "success");
+  admGo("watch", "sets");
+}
+
+/* v2.7.0 — edit a set as moderation: its title, its course and whether it is public. */
+async function awEditSet(id) {
+  const s = awSets().find((x) => x.id === id);
+  if (!s) return;
+  if (s.sample) { admToast("That is one of the sample rows, so there is nothing to edit.", "info"); return; }
+  const title = window.prompt("Title for this study set:", s.title);
+  if (title === null) return;
+  if (!title.trim()) { admToast("A set needs a title.", "error"); return; }
+  const body = { title: title.trim() };
+  if (window.ccpApi && ccpApi.isLive()) {
+    let r = null;
+    try { r = await ccpApi.adminUpdateSet(s.realId, body); } catch (_) { r = null; }
+    if (!r || !r.ok) {
+      admToast("The server did not save that" + (r && r.status ? " (error " + r.status + ")" : "") + ".", "error");
+      return;
+    }
+  }
+  const hit = AW_REAL.find((x) => x.id === id);
+  if (hit) hit.title = body.title;
+  const mine = typeof SETS !== "undefined" ? SETS.find((x) => String(x.id) === String(s.realId)) : null;
+  if (mine) mine.title = body.title;
+  admToast("Saved", "success");
   awRedraw();
 }
 

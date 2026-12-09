@@ -6,4 +6,7 @@ import java.util.Optional;
 
 public interface StudyProgressRepository extends JpaRepository<StudyProgress, Long> {
     Optional<StudyProgress> findByUserIdAndSetId(Long userId, Long setId);
+
+    // v2.7.0 — and any stored progress
+    void deleteBySetId(Long setId);
 }

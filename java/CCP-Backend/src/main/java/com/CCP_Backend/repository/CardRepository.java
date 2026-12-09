@@ -6,4 +6,7 @@ import java.util.List;
 
 public interface CardRepository extends JpaRepository<Card, Long> {
     List<Card> findBySetIdOrderByPositionAsc(Long setId);
+
+    // v2.7.0 — deleting a set removes its cards
+    void deleteBySetId(Long setId);
 }
