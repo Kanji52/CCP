@@ -358,7 +358,8 @@ async function deleteStudySet(id) {
     const msg =
       code === 403 ? 'That set belongs to someone else, so the server would not delete it.'
       : code === 401 ? 'Your sign-in has expired. Sign in again and try once more.'
-      : code === 404 ? 'The server does not have this set any more. Reload the page.'
+      : code === 405 ? 'The server that is running does not support deleting sets yet, so nothing was removed. It needs the current backend build.'
+      : code === 404 ? 'The server has no record of this set. If it is still on screen, reload the page.'
       : (r && r.offline) || code === 0 ? 'No answer from the server, so nothing was deleted.'
       : 'The server refused to delete this set' + (code ? ' (error ' + code + ')' : '') + '. Nothing was removed.';
     toast(msg, 'error');

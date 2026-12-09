@@ -493,6 +493,17 @@ const ccpApi = {
       await this.syncUsersForAdmin();
     }
 
+    /* v2.7.0 fix - while an admin is viewing CCP as a student, this sync must not overwrite
+       what that student sees. js/admin-viewas.js REBINDS the globals (`SETS = d.sets`, and the
+       same for ROOMS, PARTNERS and LIBRARY) to the student's data, while the lines below MUTATE
+       whatever array each name currently points at. A sync landing a second after "View as"
+       opened was therefore emptying the student's arrays and refilling them with the ADMIN's own
+       data - authUser is still the admin during View as, so `uid` is the admin's id. The student's
+       study sets flashed up and vanished, leaving only the built-in course sets that
+       ccpCourseSetsMerge() adds back afterwards.
+       View as is look-only and deliberately shows a snapshot, so the fix is to leave these alone;
+       avRestore() puts the admin's own data back when they exit. */
+    const viewingAsStudent = !!(window.ccpViewAs && typeof ccpViewAs.on === "function" && ccpViewAs.on());
     // 3. Study Sets + Cards + Progress (SETS = current user's sets; LIBRARY = all public sets)
     const sr = await this.req("/sets");
     if (sr.ok && Array.isArray(sr.data)) {
@@ -547,7 +558,7 @@ const ccpApi = {
         : uid
           ? fullSets.filter((s) => s.ownerId === uid || savedIds.includes(s.id))
           : fullSets;
-      SETS.splice(0, SETS.length, ...mySets);
+      if (!viewingAsStudent) SETS.splice(0, SETS.length, ...mySets);
       nextSetId = fullSets.reduce((mx, s) => Math.max(mx, (+s.id || 0) + 1), nextSetId);
 
       const pubSets = fullSets
@@ -562,7 +573,7 @@ const ccpApi = {
           rating: 5,
           rawCards: s.cards,
         }));
-      LIBRARY.splice(0, LIBRARY.length, ...pubSets);
+      if (!viewingAsStudent) LIBRARY.splice(0, LIBRARY.length, ...pubSets);
       // v2.6.0: the course sets that ship with the site (js/course-sets.js) are not on the server: put them back
       if (typeof ccpCourseSetsMerge === "function") ccpCourseSetsMerge();
     }
@@ -612,7 +623,7 @@ const ccpApi = {
           };
         }),
       );
-      ROOMS.splice(0, ROOMS.length, ...fullRooms);
+      if (!viewingAsStudent) ROOMS.splice(0, ROOMS.length, ...fullRooms);
       if (typeof window.roomsSave === "function") window.roomsSave();
     }
 
@@ -630,7 +641,7 @@ const ccpApi = {
         _mine: !!(uid && r.userId === uid),
         vis: "public",
       }));
-      RESOURCES.splice(0, RESOURCES.length, ...mapped);
+      if (!viewingAsStudent) RESOURCES.splice(0, RESOURCES.length, ...mapped);
     }
 
     // 6. Find a Partner profiles
@@ -649,7 +660,7 @@ const ccpApi = {
           color: typeof pcolor === "function" ? pcolor(nm) : "#4f46e5",
         };
       });
-      PARTNERS.splice(0, PARTNERS.length, ...mappedP);
+      if (!viewingAsStudent) PARTNERS.splice(0, PARTNERS.length, ...mappedP);
     }
 
     // 7. Home dashboard stats (online count & weekly stats)
