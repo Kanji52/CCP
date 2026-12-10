@@ -261,7 +261,23 @@ const ccpApi = {
   },
   courseId(code) {
     const clean = String(code || "CS360").split(" ")[0].toUpperCase();
-    return this.courseByCode[clean] || this.courseByCode.CS360 || 1;
+    const hit = this.courseByCode[clean];
+    if (hit) return hit;
+    /* v2.7.0 - this fallback used to be silent, and it was quietly corrupting data.
+       applyCourses() replaces courseByCode with whatever GET /api/courses returns. The database
+       was seeded with two courses only (CS360, CS361), so every set or room created for CS378,
+       CS379, CS311 or MATH206 was stored as CS360 and came back labelled CS360 - which is why
+       a CS378 set looked wrong on another account. courses are seeded properly from v2.7.0
+       (CourseSeeder in the backend), so this should no longer be reached; if it is, say so
+       instead of mislabelling the row without a word. */
+    const msg = clean + " is not one of the courses the server knows, so this was filed under CS360.";
+    if (!this._courseWarned) this._courseWarned = {};
+    if (!this._courseWarned[clean]) {
+      this._courseWarned[clean] = true;
+      console.warn("[CCP] " + msg + " Known: " + Object.keys(this.courseByCode).join(", "));
+      if (typeof toast === "function") toast(msg, "error");
+    }
+    return this.courseByCode.CS360 || 1;
   },
 
   normalizeUser(u) {
@@ -853,6 +869,14 @@ const ccpApi = {
   },
 
   /* v2.7.0 — the admin page's real set list, private and hidden ones included. */
+  /* v2.7.0 - the admin Watch page needs the rooms that are really on the server. There is no
+     GET /api/admin/rooms; /api/rooms is the same list the students' Study Rooms page reads, which
+     is the point: the admin should be looking at the same rooms, not at the prototype's samples. */
+  async adminListRooms() {
+    if (!this.isLive()) return { ok: false, offline: true, data: null };
+    return await this.req("/rooms");
+  },
+
   async adminListSets() {
     if (!this.isLive()) return { ok: false, offline: true, data: null };
     return await this.req("/admin/sets");

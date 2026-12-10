@@ -733,3 +733,27 @@ button {
     color: var(--primary-600);
   }
 }
+
+/* ---- v2.7.0: CCP's own confirmation / single-answer window (js/core.js) ----
+   Above .modal-root (60) and the admin page, because it can be opened from either. */
+.ccp-dlg-root{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(20,16,45,.5);opacity:0;transition:opacity .14s ease}
+.ccp-dlg-root.show{opacity:1}
+.ccp-dlg{width:100%;max-width:460px;background:var(--card,#fff);color:var(--text,#141029);border:1px solid var(--border,rgba(20,16,45,.12));border-radius:18px;box-shadow:0 24px 60px rgba(20,16,45,.28);overflow:hidden;transform:translateY(6px) scale(.985);transition:transform .14s ease}
+.ccp-dlg-root.show .ccp-dlg{transform:none}
+.ccp-dlg-hd{padding:18px 20px 0}
+.ccp-dlg-hd h3{margin:0;font-size:calc(17.5px * var(--ts, 1));font-weight:700;line-height:1.3}
+.ccp-dlg-body{padding:10px 20px 0}
+.ccp-dlg-body p{margin:0;color:var(--muted,#5b5670);font-size:calc(14.5px * var(--ts, 1));line-height:1.55}
+.ccp-dlg-lbl{display:block;margin:0 0 6px;font-weight:600;font-size:calc(13.5px * var(--ts, 1))}
+.ccp-dlg-lbl:empty{display:none}
+.ccp-dlg-body input{width:100%;padding:11px 13px;border:1px solid var(--border,rgba(20,16,45,.15));border-radius:12px;background:var(--bg,#fff);color:inherit;font:inherit;font-size:calc(14.5px * var(--ts, 1))}
+.ccp-dlg-body input:focus{outline:none;border-color:var(--primary,#4f46e5);box-shadow:0 0 0 3px var(--primary-soft,rgba(79,70,229,.18))}
+.ccp-dlg-foot{display:flex;gap:10px;justify-content:flex-end;padding:18px 20px 20px;flex-wrap:wrap}
+.ccp-dlg-btn{appearance:none;border:1px solid var(--border,rgba(20,16,45,.15));background:transparent;color:inherit;font:inherit;font-weight:600;font-size:calc(14px * var(--ts, 1));padding:10px 16px;border-radius:12px;cursor:pointer}
+.ccp-dlg-btn:hover{background:var(--hover,rgba(20,16,45,.05))}
+.ccp-dlg-btn:focus-visible{outline:2px solid var(--primary,#4f46e5);outline-offset:2px}
+.ccp-dlg-go{background:var(--primary,#4f46e5);border-color:transparent;color:#fff}
+.ccp-dlg-go:hover{filter:brightness(1.06);background:var(--primary,#4f46e5)}
+.ccp-dlg-danger{background:#d6333f;border-color:transparent;color:#fff}
+.ccp-dlg-danger:hover{background:#c02b36}
+@media (max-width:420px){.ccp-dlg-foot{flex-direction:column-reverse}.ccp-dlg-foot .ccp-dlg-btn{width:100%}}

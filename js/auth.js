@@ -2005,6 +2005,9 @@ function registerForm() {
     <div class="hint" id="su-emailhint">Filled from your ID and gender: y4<b id="eg">m</b>&lt;id&gt;@rcjy.edu.sa · <button type="button" class="link" onclick="toggleEmailManual()">edit manually</button></div>
   </div>
   <div class="af"><label>Password</label><input id="su-pass" type="password" placeholder="Create a password" required></div>
+  <!-- v2.7.0: typed twice, so a typo in the password cannot lock someone out of the account they
+       just made. Checked in doRegister() below, the same way doSetPassword() checks sp-pass2. -->
+  <div class="af"><label>Confirm password</label><input id="su-pass2" type="password" placeholder="Re-enter it" required></div>
   <div class="auth-note">${SHIELD}<span><b>Quick check.</b> We’ll email a 6-digit code to your college email to confirm you’re a student — it keeps CCP a trusted space for real classmates.</span></div>
   <label class="remember"><input type="checkbox" id="su-remember" checked> Remember me</label>
   <button class="lp-btn grad lg auth-sub" type="submit">Create account</button>
@@ -2185,8 +2188,16 @@ function doRegister(e) {
   const name = $("#su-name").value.trim(),
     id = $("#su-id").value.trim(),
     pass = $("#su-pass").value,
+    pass2 = ($("#su-pass2") ? $("#su-pass2").value : pass), // v2.7.0
     remember = $("#su-remember").checked;
   if (!name || !id || !pass) return false;
+  // v2.7.0: both password boxes must agree before anything is sent or saved.
+  if (pass !== pass2) {
+    toast("Those passwords don\u2019t match \u2014 try again", "error");
+    const b = $("#su-pass2");
+    if (b) { b.value = ""; b.focus(); }
+    return false;
+  }
   // already on file (roster or a finished account) -> send them to log in instead
   if (loadAccounts()[id]) {
     toast("You already have an account — please log in", "info");
@@ -2538,31 +2549,17 @@ function finishAuth(user, remember, msg) {
   storeUser(user, remember);
   if (window.ccpVisits) ccpVisits.mark("login"); // v2.5.0 update 3: Admin → Visitors
   closeAuth();
-  // small branded loading beat so the jump to the dashboard isn't abrupt (and it mirrors
-  // the real wait once the backend is doing the sign-in).
-  showAuthLoading();
-  setTimeout(() => {
-    hideAuthLoading();
-    gate();
-    window.scrollTo(0, 0);
-    toast(msg);
-    if (typeof proAfterLogin === "function") proAfterLogin(); // v2.5.0 update 3: came from "Join CCP Pro" (js/coupons.js)
-  }, 850);
-}
-function showAuthLoading(text) {
-  let o = $("#ccp-load");
-  if (!o) {
-    o = document.createElement("div");
-    o.id = "ccp-load";
-    o.className = "ccp-load";
-    document.body.appendChild(o);
-  }
-  o.innerHTML = `<div class="ccp-load-card"><span class="ccp-spin" aria-hidden="true"></span><div class="ccp-load-t">${text || "Signing you in…"}</div></div>`;
-  requestAnimationFrame(() => o.classList.add("show"));
-}
-function hideAuthLoading() {
-  const o = $("#ccp-load");
-  if (o) o.classList.remove("show");
+  /* v2.7.0: the dashboard now appears straight away.
+     Up to v2.6.0 this showed a branded spinner and waited 850 ms before calling gate(). That wait
+     was not the server - signing in has already finished by the time finishAuth runs - it was a
+     fixed delay added while the backend did not exist yet, so the jump to the dashboard would not
+     feel abrupt. All it did was make every login 850 ms slower, so it is gone, together with its
+     overlay (showAuthLoading / hideAuthLoading here, and .ccp-load / .ccp-spin in css/auth.css).
+     Nothing else called either function. */
+  gate();
+  window.scrollTo(0, 0);
+  toast(msg);
+  if (typeof proAfterLogin === "function") proAfterLogin(); // v2.5.0 update 3: came from "Join CCP Pro" (js/coupons.js)
 }
 
 /* ---------- profile ---------- */

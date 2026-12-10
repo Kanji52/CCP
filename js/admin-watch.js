@@ -92,6 +92,69 @@ const awSet = () => (admLoad().settings || {}).rec || {};
 const awDays = () => (awSet().days === null ? null : Number(awSet().days) > 0 ? Number(awSet().days) : 90);
 const AW_DAY_OPTS = [[90, "90 days"], [182, "6 months"], [365, "1 year"], [730, "2 years"]];
 const awDayLabel = (d) => (d === null ? "until an admin deletes them" : (AW_DAY_OPTS.find(([v]) => v === d) || [0, adPlural(d, "day")])[1]);
+/* ---------------------------------------------------------------- v2.7.0
+   Rooms that really exist on the server.
+
+   The admin Study rooms area was showing the prototype's AW_ROOMS and whatever this browser had
+   recorded, and nothing else - so an admin saw 2 rooms while students saw the 3 that are actually
+   in the database. These are read from GET /api/rooms, the same list the students' page reads.
+
+   They are listed on their own rather than merged into "Live now" and "Recordings", because the
+   server stores a room (name, course, owner, created, live) and its chat messages - it does NOT
+   store what those two sections show: joins and leaves, whiteboard pictures, focus timers, help
+   points, voice clips, or per-session recordings. Putting server rooms there would mean inventing
+   sessions that never happened. The rest of this area is still the prototype's sample data and is
+   now labelled as such.
+   ---------------------------------------------------------------- */
+let AW_SRV_ROOMS = [];
+let AW_SRV_LOADED = false;
+async function awLoadServerRooms() {
+  const out = [];
+  if (window.ccpApi && ccpApi.isLive()) {
+    let r = null;
+    try { r = await ccpApi.adminListRooms(); } catch (_) { r = null; }
+    if (r && r.ok && Array.isArray(r.data)) {
+      r.data.forEach((x) => out.push({
+        id: x.id,
+        name: x.name || "Study room",
+        course: (typeof ccpApi.courseCode === "function" ? ccpApi.courseCode(x.courseId) : "") || "",
+        courseId: x.courseId == null ? null : x.courseId,
+        ownerId: x.ownerId == null ? null : x.ownerId,
+        ownerName: (ccpApi.userById && ccpApi.userById[x.ownerId]) || null,
+        live: !!(x.isLive === true || x.isLive === 1),
+        created: x.createdAt ? Date.parse(x.createdAt) : null,
+      }));
+    }
+  }
+  AW_SRV_ROOMS = out;
+  AW_SRV_LOADED = true;
+  if (typeof awRedraw === "function") awRedraw();
+  return out;
+}
+function awServerRoomsHTML() {
+  if (!AW_SRV_LOADED) { AW_SRV_LOADED = true; awLoadServerRooms(); }
+  const live = !!(window.ccpApi && ccpApi.isLive());
+  if (!live) {
+    return `<section class="aw-sec" aria-labelledby="aw-srv-h">${awSecHd("aw-srv-h", "Rooms on the server", "No server is reachable from this browser, so this list is empty rather than guessed.")}
+      <p class="ad-muted-s aw-none">Not connected to the server.</p></section>`;
+  }
+  const rows = AW_SRV_ROOMS.map((r) => `<tr>
+      <td><b>${adEsc(r.name)}</b>${r.live ? ` <span class="ad-live">${adI("dot", 10)}Live</span>` : ""}</td>
+      <td>${r.course ? adEsc(awCourse(r.course)) : `<span class="ad-muted-s">\u2014</span>`}</td>
+      <td>${r.ownerName ? adEsc(r.ownerName) : `<span class="ad-muted-s">account #${adEsc(String(r.ownerId == null ? "?" : r.ownerId))}</span>`}</td>
+      <td>${r.created ? adWhen(r.created) : `<span class="ad-muted-s">\u2014</span>`}</td>
+      <td><span class="ad-muted-s">#${adEsc(String(r.id))}</span></td>
+    </tr>`).join("");
+  return `<section class="aw-sec" aria-labelledby="aw-srv-h">${awSecHd("aw-srv-h", "Rooms on the server", "Every study room in the database \u2014 the same list students see. Read from GET /api/rooms.")}
+    ${AW_SRV_ROOMS.length
+      ? `<div class="ad-card ad-table-card"><table class="ad-table aw-table"><caption class="ad-sr">Study rooms on the server</caption>
+          <thead><tr><th scope="col">Room</th><th scope="col">Course</th><th scope="col">Made by</th><th scope="col">Created</th><th scope="col">Id</th></tr></thead>
+          <tbody>${rows}</tbody></table></div>
+         <p class="ad-muted-s aw-none">${adI("info", 15)} The server keeps a room\u2019s name, course, owner, created date and whether it is live, plus its chat messages. It does not yet keep joins and leaves, whiteboard pictures, focus timers, help points or voice clips, so there is nothing real to replay here. The two sections below are the prototype\u2019s sample recordings.</p>`
+      : `<p class="ad-muted-s aw-none">The server has no study rooms yet.</p>`}
+  </section>`;
+}
+
 let awRoomsMemo = null; // built once per draw (admBump forgets it), then shared by the view, the welcome and the badges
 const awForget = () => (awRoomsMemo = null);
 function awRooms() {
@@ -510,8 +573,10 @@ function awRoomsHTML(rooms) {
     n = { all: all.length, rep: all.filter((s) => s.marks.some(Boolean)).length, tutor: all.filter((s) => s.room.kind === "tutor").length, kept: all.filter((s) => s.kept).length },
     courses = [...new Set(all.map((s) => s.room.course).filter(Boolean))].sort();
   const liveHTML = live.length ? `<div class="aw-lives">${live.map((r) => awLiveCard(r, r.sessions.find((s) => s.live))).join("")}</div>` : `<p class="ad-muted-s aw-none">No room is live right now.</p>`;
-  return `<section class="aw-sec" aria-labelledby="aw-live-h">${awSecHd("aw-live-h", "Live now", "Open one to watch it as it happens.")}${liveHTML}</section>
-    <section class="aw-sec" aria-labelledby="aw-rec-h">${awSecHd("aw-rec-h", "Recordings", `Every visit to a room, kept for ${awDayLabel(awDays())}. A recording with an open report is kept until the report is closed.`)}
+  // v2.7.0: the real rooms first, then the prototype's sample recordings, labelled as samples.
+  return `${awServerRoomsHTML()}
+    <section class="aw-sec" aria-labelledby="aw-live-h">${awSecHd("aw-live-h", "Live now (sample data)", "The prototype\u2019s rooms, plus any this browser recorded. Open one to watch it as it happens.")}${liveHTML}</section>
+    <section class="aw-sec" aria-labelledby="aw-rec-h">${awSecHd("aw-rec-h", "Recordings (sample data)", `The prototype\u2019s recordings, plus any this browser made, kept for ${awDayLabel(awDays())}. A recording with an open report is kept until the report is closed. The server does not store recordings yet.`)}
       <div class="ad-toolbar" role="search" aria-label="Find recordings">
         <label class="ad-search">${adI("search", 18)}<span class="ad-sr">Search recordings</span><input type="search" id="aw-q" placeholder="Search rooms, names or words" value="${adEsc(admState.wq)}" oninput="admState.wq=this.value;awRecRefresh()" autocomplete="off"><kbd aria-hidden="true">/</kbd></label>
         <div class="ad-seg" role="group" aria-label="Show">${[["all", "All"], ["rep", "Reported"], ["tutor", "1-to-1 tutoring"], ["kept", "Kept longer"]].map(([v, l]) => `<button type="button" data-wf="${v}" aria-pressed="${admState.wf === v}" onclick="admState.wf='${v}';awRecRefresh(true)">${l} <span>${n[v]}</span></button>`).join("")}</div>
@@ -1443,12 +1508,16 @@ async function awDeleteSet(id) {
   const s = awSets().find((x) => x.id === id);
   if (!s) { admToast("That set is not here any more.", "error"); return; }
   if (s.sample) { admToast("That is one of the sample rows, so there is nothing to delete.", "info"); return; }
-  if (!window.confirm(
-    "Delete “" + s.title + "” for everyone?\n\n" +
-    "This removes the set, its cards, and every student's saved copy, rating and progress. " +
-    "It cannot be undone. To take it away from students without destroying the author's work, " +
-    "use “Hide it from students” instead."
-  )) return;
+  // v2.7.0: CCP's own window instead of the browser's confirm box.
+  if (!(await ccpConfirm({
+    title: "Delete \u201c" + s.title + "\u201d for everyone?",
+    body:
+      "This removes the set, its cards, and every student's saved copy, rating and progress. " +
+      "It cannot be undone.\n\nTo take it away from students without destroying the author's work, " +
+      "use \u201cHide it from students\u201d instead.",
+    okText: "Delete for everyone",
+    danger: true,
+  }))) return;
 
   if (window.ccpApi && ccpApi.isLive()) {
     let r = null;
@@ -1476,7 +1545,14 @@ async function awEditSet(id) {
   const s = awSets().find((x) => x.id === id);
   if (!s) return;
   if (s.sample) { admToast("That is one of the sample rows, so there is nothing to edit.", "info"); return; }
-  const title = window.prompt("Title for this study set:", s.title);
+  // v2.7.0: CCP's own window instead of the browser's prompt box. It resolves null when the
+  // person cancels, exactly as window.prompt did, so the check below is unchanged.
+  const title = await ccpPrompt({
+    title: "Rename this study set",
+    label: "Title",
+    value: s.title,
+    okText: "Save the title",
+  });
   if (title === null) return;
   if (!title.trim()) { admToast("A set needs a title.", "error"); return; }
   const body = { title: title.trim() };

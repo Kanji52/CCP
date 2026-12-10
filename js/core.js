@@ -72,3 +72,84 @@ function toast(msg,type){
   else if(type==='info') t.classList.add('toast-info');
   t.classList.add('show'); clearTimeout(window._tt); window._tt=setTimeout(()=>t.classList.remove('show'),2400);
 }
+
+
+/* ================================================================= v2.7.0
+   CCP's own confirmation and single-answer windows.
+
+   Until now three places asked with window.confirm / window.prompt, which draws
+   the BROWSER's box: it ignores CCP's theme, text size and contrast settings, it
+   cannot be styled, its wording is fixed by the browser, and on some phones it
+   says "This page says...". These two do the same job inside the page.
+
+   Both return a promise, so a caller awaits the answer:
+       if (!(await ccpConfirm({ title: "Delete it?", danger: true }))) return;
+       const name = await ccpPrompt({ title: "New title", value: old });
+
+   ccpConfirm resolves true (confirmed) or false. ccpPrompt resolves the trimmed
+   text, or null if the person cancelled - the same shape window.prompt had, so
+   existing "=== null" checks keep working.
+
+   It builds its own root rather than reusing #modal-root, because the admin page
+   is a separate layer and studysets.js's closeModal() would close it underneath.
+================================================================= */
+function ccpDialog(o) {
+  o = o || {};
+  const isPrompt = o.kind === "prompt";
+  return new Promise((resolve) => {
+    const prev = document.activeElement;
+    const root = document.createElement("div");
+    root.className = "ccp-dlg-root";
+    root.setAttribute("role", "dialog");
+    root.setAttribute("aria-modal", "true");
+    const esc = (t) =>
+      String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    root.innerHTML =
+      '<div class="ccp-dlg">' +
+      '<div class="ccp-dlg-hd"><h3>' + esc(o.title || "Are you sure?") + "</h3></div>" +
+      (o.body ? '<div class="ccp-dlg-body"><p>' + esc(o.body).replace(/\n/g, "<br>") + "</p></div>" : "") +
+      (isPrompt
+        ? '<div class="ccp-dlg-body"><label class="ccp-dlg-lbl" for="ccp-dlg-in">' +
+          esc(o.label || "") +
+          '</label><input id="ccp-dlg-in" type="text" value="' + esc(o.value || "") + '"></div>'
+        : "") +
+      '<div class="ccp-dlg-foot">' +
+      '<button type="button" class="ccp-dlg-btn" data-ccp-dlg="no">' + esc(o.cancelText || "Cancel") + "</button>" +
+      '<button type="button" class="ccp-dlg-btn ccp-dlg-go' + (o.danger ? " ccp-dlg-danger" : "") + '" data-ccp-dlg="yes">' +
+      esc(o.okText || (isPrompt ? "Save" : "Yes, do it")) +
+      "</button></div></div>";
+    document.body.appendChild(root);
+
+    let done = false;
+    const close = (val) => {
+      if (done) return;
+      done = true;
+      document.removeEventListener("keydown", onKey, true);
+      root.remove();
+      try { if (prev && typeof prev.focus === "function") prev.focus({ preventScroll: true }); } catch (_) {}
+      resolve(val);
+    };
+    const input = root.querySelector("#ccp-dlg-in");
+    const answer = () => (isPrompt ? (input ? input.value.trim() : "") : true);
+    const refuse = () => (isPrompt ? null : false);
+
+    root.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-ccp-dlg]");
+      if (b) { close(b.getAttribute("data-ccp-dlg") === "yes" ? answer() : refuse()); return; }
+      if (e.target === root) close(refuse()); // clicking the backdrop cancels
+    });
+    function onKey(e) {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(refuse()); }
+      else if (e.key === "Enter" && isPrompt && document.activeElement === input) { e.preventDefault(); close(answer()); }
+    }
+    document.addEventListener("keydown", onKey, true);
+
+    requestAnimationFrame(() => {
+      root.classList.add("show");
+      const first = input || root.querySelector('[data-ccp-dlg="yes"]');
+      if (first) { try { first.focus({ preventScroll: true }); if (input) input.select(); } catch (_) {} }
+    });
+  });
+}
+function ccpConfirm(o) { return ccpDialog({ ...(o || {}), kind: "confirm" }); }
+function ccpPrompt(o) { return ccpDialog({ ...(o || {}), kind: "prompt" }); }

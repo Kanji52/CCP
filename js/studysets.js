@@ -319,6 +319,8 @@ $('#modal-root').addEventListener('click',e=>{ if(e.target.id==='modal-root')clo
    an admin-only route), so the set vanished from the screen, stayed in the database, and came
    back the next time the page loaded. Three things changed: the call is awaited, its result
    decides what happens, and the row goes back if the server said no. */
+// v2.7.0: the set's title, for the confirmation window. Safe before anything is removed.
+function removedTitle(i){ const s = SETS[i]; return (s && s.title) ? s.title : 'this study set'; }
 async function deleteStudySet(id) {
   const index = SETS.findIndex(s => s.id === id);
 
@@ -327,9 +329,13 @@ async function deleteStudySet(id) {
     return;
   }
 
-  if (!window.confirm(
-    'Delete this study set and all its cards? This cannot be undone.'
-  )) {
+  // v2.7.0: CCP's own window instead of the browser's confirm box.
+  if (!(await ccpConfirm({
+    title: 'Delete \u201c' + (removedTitle(index)) + '\u201d?',
+    body: 'The set and all of its cards go. This cannot be undone.',
+    okText: 'Delete the set',
+    danger: true,
+  }))) {
     return;
   }
 

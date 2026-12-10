@@ -225,12 +225,9 @@
 .lp-nav .lp-btn.ghost:hover{background:var(--surface-2);border-color:var(--primary);color:var(--primary-600)}
 
 /* sign-in loading screen (covers the landing->dashboard swap so it isn't abrupt) */
-.ccp-load{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;background:var(--bg);opacity:0;transition:opacity .2s}
-.ccp-load.show{display:flex;opacity:1}
-.ccp-load-card{display:flex;flex-direction:column;align-items:center;gap:16px}
-.ccp-spin{width:42px;height:42px;border-radius:50%;border:3px solid var(--primary-soft);border-top-color:var(--primary);animation:ccpSpin .7s linear infinite}
-@keyframes ccpSpin{to{transform:rotate(360deg)}}
-.ccp-load-t{color:var(--muted);font-weight:600;font-size:calc(14.5px * var(--ts, 1))}
+/* v2.7.0: the sign-in loading overlay rules (.ccp-load, .ccp-load.show, .ccp-load-card,
+   .ccp-spin, @keyframes ccpSpin, .ccp-load-t) were removed with the 850 ms delay in
+   auth.js finishAuth(). Nothing else in CCP used them. */
 
 /* sidebar foot = the single profile + logout (so it isn't duplicated in the top bar on desktop) */
 .side-me{flex:1;min-width:0;display:flex;align-items:center;gap:11px;background:none;border:none;padding:5px;margin:-5px;border-radius:10px;cursor:pointer;text-align:left}
