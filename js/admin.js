@@ -231,6 +231,10 @@ function admUsers() {
       fresh = status === "unverified"; // not activated yet: nothing done
     const u = {
       ...base,
+      // v2.7.0: an admin can fix a name or email (admEditUser), kept as an override here too so
+      // it shows even for an account this browser did not register itself.
+      name: o.name || base.name,
+      email: o.email || base.email,
       role: o.role || base.role || "student",
       status,
       until: status === "suspended" ? o.until : null, // v2.4.0: suspended until (a time)
@@ -1210,6 +1214,8 @@ function admProfileHTML(u) {
     u.status === "unverified" ? `<button type="button" class="ad-btn ad-btn-primary" onclick="admSetUser('${id}',{status:'active'})">${adI("check", 17)}Activate account</button>` : "",
     `<button type="button" class="ad-btn ad-btn-ghost" onclick="admSetUser('${id}',{tutor:${!u.tutor}})">${adI("star", 17)}${u.tutor ? "Remove tutor badge" : "Make tutor"}</button>`,
     me ? "" : `<button type="button" class="ad-btn ad-btn-ghost" onclick="admSetUser('${id}',{role:'${u.role === "admin" ? "student" : "admin"}'})">${adI("shield", 17)}${u.role === "admin" ? "Remove admin role" : "Make admin"}</button>`,
+    // v2.7.0: fix a name or a college email from here (PUT /api/admin/users/by-academic-id/...)
+    u.real ? `<button type="button" class="ad-btn ad-btn-ghost" onclick="admEditUser('${id}')">${adI("pen", 17)}Edit details</button>` : "",
     `<a class="ad-btn ad-btn-ghost" href="mailto:${adEsc(u.email)}">${adI("mail", 17)}Email</a>`,
     typeof avProfileBtn === "function" ? avProfileBtn(u) : "",
     me || u.status === "blocked" ? "" : u.status === "suspended" ? `<button type="button" class="ad-btn ad-btn-ghost" onclick="admSetUser('${id}',{status:'active'})">${adI("play", 17)}End suspension</button>` : `<button type="button" class="ad-btn ad-btn-ghost" onclick="admSetUser('${id}',{status:'suspended'})">${adI("pause", 17)}Suspend</button>`,
@@ -1259,6 +1265,56 @@ function admProfileHTML(u) {
       </div>
     </div>`;
 }
+/* v2.7.0 - fix a student's name or college email from the admin page.
+   The role, the tutor badge and blocking already had buttons; the details themselves had none,
+   so a name typed wrongly at registration could not be corrected by anyone. The server route
+   accepts name and email alongside the rest. */
+async function admEditUser(id) {
+  const u = admUser(id);
+  if (!u) { admToast("That account is not here any more.", "error"); return; }
+  if (!u.real) { admToast("That is one of the sample accounts, so there is nothing to edit.", "info"); return; }
+  const v = await ccpForm({
+    title: "Edit " + u.name,
+    body: "The academic id cannot be changed: it is how the college identifies the student.",
+    okText: "Save changes",
+    fields: [
+      { key: "name", label: "Name", value: u.name },
+      { key: "email", label: "College email", type: "email", value: u.email },
+    ],
+  });
+  if (v === null) return;
+  const name = String(v.name || "").trim();
+  const email = String(v.email || "").trim();
+  if (!name) { admToast("A name cannot be empty.", "error"); return; }
+  if (!email || !/^\S+@\S+\.\S+$/.test(email)) { admToast("That email does not look right.", "error"); return; }
+  if (name === u.name && email === u.email) return;
+
+  if (window.ccpApi && ccpApi.isLive()) {
+    let r = null;
+    try { r = await ccpApi.adminSetUserFields(id, { name, email }); } catch (_) { r = null; }
+    if (!r || !r.ok) {
+      const code = r && r.status;
+      admToast(
+        code === 403 ? "The server does not accept this account as an admin, so nothing was saved."
+        : code === 401 ? "Your sign-in has expired. Sign in again."
+        : code === 404 ? "The server has no account with that academic id."
+        : "The server did not save that" + (code ? " (error " + code + ")" : "") + ". Nothing was changed.",
+        "error");
+      return;
+    }
+  }
+  // this browser's own copy of the account, so the change shows at once
+  try {
+    const accounts = typeof loadAccounts === "function" ? loadAccounts() : {};
+    const a = accounts[id];
+    if (a) { a.name = name; a.email = email; saveAccount(a); }
+  } catch (_) {}
+  admPatch("users", id, { name, email });
+  admUsersCache = null;
+  admToast("Saved", "success");
+  admPaint({ focus: "#ad-h1", scroll: "keep" });
+}
+
 /* v2.7.0 - delete an account for good.
    Blocking leaves the account in the table and only stops it logging in; the test accounts made
    while building CCP need to go properly. The server does the work in one transaction: it asks

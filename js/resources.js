@@ -79,7 +79,7 @@ function resCard(it){
   const linkBtn=resLinkOk(it.link)?`<a class="btn btn-ghost btn-sm" href="${resEsc(it.link)}" target="_blank" rel="noopener">${resIcon('link',16)}Open link</a>`:'';
   const act=set?`<button class="btn btn-ghost btn-sm" onclick="saveSharedSetToMine(${it.id})">${resIcon('plus',16)}Save to my sets</button>`
     :(fileBtns+linkBtn||`<button type="button" class="btn btn-ghost btn-sm" disabled>No file attached</button>`); // v2.3.0 (Saad)
-  const own=!set&&it._mine?`<button type="button" class="btn btn-ghost btn-sm res-vis-btn" onclick="resSetVis('${resEsc(it.id)}','${it.vis==='private'?'public':'private'}')">${resIcon(it.vis==='private'?'globe':'lock',16)}${it.vis==='private'?'Make public':'Make private'}</button><button type="button" class="btn btn-ghost btn-sm res-del" onclick="deleteResource('${resEsc(it.id)}')">Delete</button>`:'';
+  const own=!set&&it._mine?`<button type="button" class="btn btn-ghost btn-sm res-vis-btn" onclick="resSetVis('${resEsc(it.id)}','${it.vis==='private'?'public':'private'}')">${resIcon(it.vis==='private'?'globe':'lock',16)}${it.vis==='private'?'Make public':'Make private'}</button><button type="button" class="btn btn-ghost btn-sm" onclick="openEditResource('${resEsc(it.id)}')">Edit</button><button type="button" class="btn btn-ghost btn-sm res-del" onclick="deleteResource('${resEsc(it.id)}')">Delete</button>`:'';
   const file=it.file?`<p class="res-file">${resIcon('file',16)}<span class="res-file-n">${resEsc(it.file.name)}</span><small>${resEsc(ccpFiles.what(it.file))} · ${ccpFiles.size(it.file.size)}</small></p>`:'';
   const tags=(it.vis==='private'?`<span class="res-tag res-tag-priv" title="Only you can see it">${resIcon('lock',13)}Private</span>`:'')+(it.hidden?`<span class="res-tag res-tag-hid" title="The CCP team hid it from other students">Hidden by the CCP team</span>`:'');
   return `<article class="card res-item${it.vis==='private'?' is-private':''}">
@@ -166,7 +166,17 @@ function addResource(){
   const vis=(document.querySelector('input[name="res-vis"]:checked')||{}).value==='private'?'private':'public';
   const item={id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),course:$('#res-course').value,kind:$('#res-kind').value,title,link,vis,file:null,at:Date.now(),by:{id:resMe(),name:(authUser&&authUser.name)||'You'}};
   const done=()=>{ if(!resSaveMine([item,...resMine()])) return;
-    if(window.ccpApi&&ccpApi.isLive()&&vis==='public'&&item.link) ccpApi.createResource(item);
+    /* v2.7.0: remember the row the server made, so the resource can be edited later.
+       Without this the only id a resource had was the local "r1762..." one, which is not a
+       database row, so PUT /api/resources/{id} could never find it. */
+    if(window.ccpApi&&ccpApi.isLive()&&vis==='public'&&item.link){
+      ccpApi.createResource(item).then(r=>{
+        if(r&&r.ok&&r.data&&r.data.id!=null){
+          const list=resMine(), hit=list.find(x=>x.id===item.id);
+          if(hit){ hit.serverId=r.data.id; resSaveMine(list); }
+        }
+      }).catch(()=>{});
+    }
     resState.share=false; resState.kind='all'; resState.course=''; resState.term=''; // show everything, so the new one is first
     render(); toast(vis==='private'?'Saved privately: only you can see it':'Resource shared'); };
   if(!f) return done();
@@ -206,6 +216,59 @@ async function resDownload(id){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=r.file.name; document.body.append(a); a.click();
   setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500);
 }
+/* ------------------------------------------------------------------ v2.7.0
+   Edit a resource you shared.
+
+   A resource could be shared and deleted but never corrected: a typo in the title or the wrong
+   link meant deleting it and sharing it again. PUT /api/resources/{id} is new in v2.7.0 and is
+   owner-or-admin on the server.
+
+   A resource shared before v2.7.0 has no server id stored, and one that is private or has no
+   link was never sent to the server at all. Those are edited in this browser only, and the
+   window says so rather than implying everyone sees the change.
+   ------------------------------------------------------------------ */
+async function openEditResource(id){
+  const r=resMine().find(x=>x.id===id);
+  if(!r){ toast('You can only edit your own resources','error'); return; }
+  const onServer=!!(r.serverId&&window.ccpApi&&ccpApi.isLive());
+  const v=await ccpForm({
+    title:'Edit this resource',
+    body:onServer?'':'This one is only in this browser, so the change will not reach anyone else.',
+    okText:'Save changes',
+    fields:[
+      { key:'title', label:'Title', value:r.title },
+      { key:'course', label:'Course', type:'select', value:r.course, options:(typeof COURSES !== "undefined" ? COURSES : []).map((c) => [c.split(" ")[0], c]) },
+      { key:'kind', label:'Kind', value:r.kind||'' },
+      { key:'link', label:'Link', value:r.link||'', hint:'Leave it empty if there is only a file.' },
+    ],
+  });
+  if(v===null) return;
+  const title=String(v.title||'').trim();
+  if(!title){ toast('Add a title','error'); return; }
+  let link=String(v.link||'').trim();
+  if(link&&!/^https?:\/\//i.test(link)&&/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(link)) link='https://'+link;
+  if(link&&!resLinkOk(link)){ toast('That link doesn\u2019t look right \u2014 paste the full address (https://\u2026)','error'); return; }
+
+  if(onServer){
+    let res=null;
+    try{ res=await ccpApi.updateResource(r.serverId,{ title, url:link, kind:String(v.kind||'').trim(), courseId:ccpApi.courseId(v.course) }); }catch(_){ res=null; }
+    if(!res||!res.ok){
+      const code=res&&res.status;
+      toast(code===403?'That resource belongs to someone else, so nothing was saved.'
+        :code===401?'Your sign-in has expired. Sign in again and try once more.'
+        :code===404?'The server has no record of this resource. Nothing was changed.'
+        :'The server did not save that'+(code?' (error '+code+')':'')+'. Nothing was changed.','error');
+      return;
+    }
+  }
+  const list=resMine(), hit=list.find(x=>x.id===id);
+  if(!hit){ toast('That resource is gone','error'); return; }
+  hit.title=title; hit.link=link; hit.course=v.course||hit.course; hit.kind=String(v.kind||'').trim()||hit.kind;
+  if(!resSaveMine(list)) return;
+  resRefresh();
+  toast(onServer?'Resource saved':'Resource saved on this device');
+}
+
 // v2.3.0 (Saad): delete a resource you shared (v2.5.0 update 3: by its id; its file goes too; asked in a window)
 function deleteResource(id){
   const r=resMine().find(x=>x.id===id);

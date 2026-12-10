@@ -27,6 +27,7 @@ function setCardHTML(s){
           <div class="progress"><span style="width:${s.prog}%"></span></div>
           <div class="set-meta"><span>${s.prog}% learned</span><span>·</span><span>${s.builtIn?'By '+ssEsc(s.author||'CCP Team'):pub?'Public':'Private'}</span></div>
           ${s.builtIn?'':`<div class="row" style="margin-top:12px;gap:6px;flex-wrap:wrap">
+            ${mine?`<button type="button" class="btn btn-ghost btn-sm" style="min-height:38px" onclick="event.stopPropagation(); openEditSet(${s.id})">\u270E Edit</button>`:''}
             ${mine?`<button type="button" class="btn btn-ghost btn-sm" style="min-height:38px" onclick="event.stopPropagation(); toggleSetVis(${s.id})">${pub?'🔒 Make private':'🌐 Make public'}</button>`:''}
             <button type="button" class="btn btn-ghost btn-sm" style="color:var(--bad);min-height:38px" onclick="event.stopPropagation(); deleteStudySet(${s.id})">Delete set</button>
           </div>`}
@@ -127,6 +128,7 @@ function renderSetDetail(v,s){
     <div class="between ss-detail-head" style="margin-bottom:6px">
       <div><div class="row" style="gap:8px"><span class="chip course">${ssEsc(s.course)}</span><span class="chip">${s.builtIn?'⭐ Course set':pub?'🌐 Public':'🔒 Private'}</span></div><h2 style="font-size:calc(24px * var(--ts, 1));margin-top:8px">${ssEsc(s.title)}</h2></div>
       <div class="row" style="gap:8px">
+        ${mine?`<button class="btn btn-ghost btn-sm" onclick="openEditSet(${s.id})">\u270E Edit</button>`:''}
         ${mine?`<button class="btn btn-ghost btn-sm" onclick="toggleSetVis(${s.id})">${pub?'🔒 Make private':'🌐 Make public'}</button>`:''}
         <button class="btn btn-accent" onclick="hostFromSet(${s.id})">${svgFill('quiz')}Host live</button>
       </div>
@@ -255,8 +257,16 @@ function openCreate(){
   $('#qa-list').innerHTML=''; addQA(); addQA(); addQA();
   $('#modal-root').classList.add('open');
 }
-function addQA(){ const wrap=$('#qa-list'); const row=document.createElement('div'); row.className='qa-pair';
-  row.innerHTML=`<input placeholder="Question / term"><input placeholder="Answer"><button class="qa-del" onclick="this.parentNode.remove()">✕</button>`; wrap.appendChild(row); }
+/* v2.7.0: one row serves a new card and one being edited. A card already on the server carries
+   its id in data-cid, so saveSetEdits() can tell an edit from an addition, and a removed row
+   from a card that was never there. */
+function addQA(card){
+  const wrap=$('#qa-list'); const row=document.createElement('div'); row.className='qa-pair';
+  if(card&&card.id!=null&&card.id!=='') row.dataset.cid=String(card.id);
+  row.innerHTML=`<input placeholder="Question / term"><input placeholder="Answer"><button class="qa-del" onclick="this.parentNode.remove()">\u2715</button>`;
+  if(card){ const i=row.querySelectorAll('input'); i[0].value=card.q==null?'':card.q; i[1].value=card.a==null?'':card.a; }
+  wrap.appendChild(row);
+}
 function saveSet(){
   const title=$('#ns-title').value.trim()||'Untitled set'; const course=$('#ns-course').value;
   const cards=[...document.querySelectorAll('#qa-list .qa-pair')].map(r=>{const i=r.querySelectorAll('input');return {q:i[0].value.trim(),a:i[1].value.trim()};}).filter(c=>c.q&&c.a);
@@ -272,6 +282,104 @@ function saveSet(){
   if(window.ccpApi&&ccpApi.isLive()) ccpApi.createSet(newSet).then(()=>{ syncSetToLibrary(newSet); if(state.section==='sets') render(); });
   closeModal(); go('sets'); toast(isPub?'Public study set created':'Private study set created (only you can see it)');
 }
+/* ------------------------------------------------------------------ v2.7.0
+   Edit a study set after it has been made.
+
+   Until now a set was final once created: its title, its course, who could see it and every
+   card were fixed, and the only way to fix a typo was to delete the set and type it all again,
+   losing everyone's saves and progress with it. The server could already do all of this
+   (PUT /api/sets/{id}, POST /api/sets/{id}/cards, PUT and DELETE /api/cards/{id}) - the app
+   simply never asked. An admin can edit anyone's set from Admin -> Watch -> Study sets.
+   ------------------------------------------------------------------ */
+function openEditSet(id){
+  const s=SETS.find(x=>String(x.id)===String(id));
+  if(!s){ toast('Study set not found','error'); return; }
+  if(s.builtIn){ toast('Course sets come with CCP, so they cannot be edited','info'); return; }
+  if(!setIsMine(s)){ toast('That set belongs to someone else','error'); return; }
+  const pub=setIsPublic(s);
+  const m=$('#modal');
+  m.innerHTML=`
+    <div class="modal-head"><h3>Edit study set</h3><button class="icon-btn" onclick="closeModal()" aria-label="Close">\u2715</button></div>
+    <div class="modal-body">
+      <div class="field" style="margin-bottom:14px"><label>Title</label><input id="ns-title" value="${ssEsc(s.title)}" placeholder="e.g. Transport Layer basics"></div>
+      <div class="field" style="margin-bottom:14px"><label>Course</label><select id="ns-course">${COURSES.map(c=>{const code=c.split(' ')[0];return `<option value="${code}"${code===s.course?' selected':''}>${c}</option>`;}).join('')}</select></div>
+      <fieldset class="res-vis-f" style="margin-bottom:14px"><legend>Who can see it</legend>
+        <label class="res-vis-o"><input type="radio" name="ns-vis" value="public"${pub?' checked':''}><span>${typeof resIcon==='function'?resIcon('globe',18):''}<span><b>Public</b><small>Everyone at your college, in Resources \u2192 Study sets</small></span></span></label>
+        <label class="res-vis-o"><input type="radio" name="ns-vis" value="private"${pub?'':' checked'}><span>${typeof resIcon==='function'?resIcon('lock',18):''}<span><b>Private</b><small>Only you</small></span></span></label>
+      </fieldset>
+      <label style="font-size:calc(12.5px * var(--ts, 1));font-weight:700;color:var(--muted)">Cards</label>
+      <div id="qa-list" style="margin-top:8px"></div>
+      <button class="btn btn-ghost btn-sm" onclick="addQA()" style="margin-top:4px">${svg('plus',15)}Add card</button>
+      <p class="hint" style="margin-top:10px">Removing a card here deletes it for everyone who saved this set.</p>
+    </div>
+    <div class="modal-head" style="border-top:1px solid var(--border);border-bottom:none;position:sticky;bottom:0;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="ns-save" onclick="saveSetEdits('${ssEsc(String(s.id))}')">Save changes</button>
+    </div>`;
+  $('#qa-list').innerHTML='';
+  (s.cards||[]).forEach(c=>addQA(c));
+  if(!(s.cards||[]).length) addQA();
+  $('#modal-root').classList.add('open');
+}
+async function saveSetEdits(id){
+  const s=SETS.find(x=>String(x.id)===String(id));
+  if(!s){ toast('Study set not found','error'); return; }
+  const title=$('#ns-title').value.trim()||'Untitled set';
+  const course=$('#ns-course').value;
+  const isPub=(document.querySelector('input[name="ns-vis"]:checked')||{}).value!=='private';
+  const rows=[...document.querySelectorAll('#qa-list .qa-pair')].map(r=>{
+    const i=r.querySelectorAll('input');
+    return { cid:r.dataset.cid||'', q:i[0].value.trim(), a:i[1].value.trim() };
+  }).filter(c=>c.q&&c.a);
+  if(!rows.length){ toast('A set needs at least one card','error'); return; }
+
+  const btn=document.getElementById('ns-save');
+  if(btn){ btn.disabled=true; btn.textContent='Saving\u2026'; }
+  const undo=()=>{ if(btn){ btn.disabled=false; btn.textContent='Save changes'; } };
+
+  const live=!!(window.ccpApi&&ccpApi.isLive());
+  const kept=rows.map(r=>String(r.cid)).filter(Boolean);
+  const removed=(s.cards||[]).map(c=>c.id).filter(c=>c!=null&&c!=='').map(String).filter(cid=>!kept.includes(cid));
+
+  if(live){
+    // The set itself first: if the server says no, nothing on screen has changed yet.
+    const r=await ccpApi.updateSet(s.id,{ title, courseId:ccpApi.courseId(course), isPublic:isPub });
+    if(!r||!r.ok){
+      const code=r&&r.status;
+      toast(code===403?'That set belongs to someone else, so nothing was saved.'
+        :code===401?'Your sign-in has expired. Sign in again and try once more.'
+        :code===404?'The server has no record of this set. Reload the page.'
+        :'The server did not save that'+(code?' (error '+code+')':'')+'. Nothing was changed.','error');
+      undo(); return;
+    }
+    // Then the cards, counting what did not go through rather than assuming it all did.
+    let bad=0;
+    for(let i=0;i<rows.length;i++){
+      const c=rows[i];
+      if(c.cid){
+        const cr=await ccpApi.updateCard(c.cid,c.q,c.a,i+1);
+        if(!cr||!cr.ok) bad++;
+      }else{
+        const cr=await ccpApi.addCard(s.id,c.q,c.a,i+1);
+        if(cr&&cr.ok&&cr.data&&cr.data.id!=null) c.cid=cr.data.id; else bad++;
+      }
+    }
+    for(const cid of removed){
+      const dr=await ccpApi.deleteCard(cid);
+      if(!dr||!dr.ok) bad++;
+    }
+    if(bad) toast(bad+' of the cards did not save. Reload the page to see what the server really has.','error');
+  }
+
+  s.title=title; s.course=course;
+  s.isPublic=isPub; s.vis=isPub?'public':'private';
+  s.cards=rows.map(c=>({ ...(c.cid?{id:c.cid}:{}), q:c.q, a:c.a }));
+  syncSetToLibrary(s);
+  closeModal();
+  if(state.section==='sets') go('sets');
+  toast(live?'Study set saved':'Study set saved on this device');
+}
+
 function syncSetToLibrary(s){
   if(!s) return;
   const idx=LIBRARY.findIndex(l=>String(l.id)===String(s.id));

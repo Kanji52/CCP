@@ -757,3 +757,13 @@ button {
 .ccp-dlg-danger{background:#d6333f;border-color:transparent;color:#fff}
 .ccp-dlg-danger:hover{background:#c02b36}
 @media (max-width:420px){.ccp-dlg-foot{flex-direction:column-reverse}.ccp-dlg-foot .ccp-dlg-btn{width:100%}}
+
+/* v2.7.0: the short form inside a CCP window (ccpForm in js/core.js) */
+.ccp-dlg-fields{display:block;max-height:min(58vh,520px);overflow:auto}
+.ccp-dlg-fields .ccp-dlg-lbl{margin-top:12px}
+.ccp-dlg-fields .ccp-dlg-lbl:first-child{margin-top:0}
+.ccp-dlg-fields select{width:100%;padding:11px 13px;border:1px solid var(--border,rgba(20,16,45,.15));border-radius:12px;background:var(--bg,#fff);color:inherit;font:inherit;font-size:calc(14.5px * var(--ts, 1))}
+.ccp-dlg-fields select:focus{outline:none;border-color:var(--primary,#4f46e5);box-shadow:0 0 0 3px var(--primary-soft,rgba(79,70,229,.18))}
+.ccp-dlg-check{display:flex;align-items:center;gap:10px;margin-top:14px;font-weight:600;font-size:calc(14px * var(--ts, 1));cursor:pointer}
+.ccp-dlg-check input{width:auto;margin:0}
+.ccp-dlg-hint{margin:6px 0 0;color:var(--muted,#5b5670);font-size:calc(12.5px * var(--ts, 1));line-height:1.5}

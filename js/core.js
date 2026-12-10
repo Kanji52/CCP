@@ -96,6 +96,8 @@ function toast(msg,type){
 function ccpDialog(o) {
   o = o || {};
   const isPrompt = o.kind === "prompt";
+  // v2.7.0: a short form in the same window, for the admin's edit screens (ccpForm below).
+  const fields = Array.isArray(o.fields) ? o.fields : null;
   return new Promise((resolve) => {
     const prev = document.activeElement;
     const root = document.createElement("div");
@@ -112,6 +114,31 @@ function ccpDialog(o) {
         ? '<div class="ccp-dlg-body"><label class="ccp-dlg-lbl" for="ccp-dlg-in">' +
           esc(o.label || "") +
           '</label><input id="ccp-dlg-in" type="text" value="' + esc(o.value || "") + '"></div>'
+        : "") +
+      (fields
+        ? '<div class="ccp-dlg-body ccp-dlg-fields">' +
+          fields.map(function (f, i) {
+            const id = "ccp-dlg-f" + i;
+            if (f.type === "checkbox") {
+              return '<label class="ccp-dlg-check" for="' + id + '"><input id="' + id + '" type="checkbox"' +
+                (f.value ? " checked" : "") + ' data-k="' + esc(f.key) + '"><span>' + esc(f.label) + "</span></label>" +
+                (f.hint ? '<p class="ccp-dlg-hint">' + esc(f.hint) + "</p>" : "");
+            }
+            if (f.type === "select") {
+              return '<label class="ccp-dlg-lbl" for="' + id + '">' + esc(f.label) + "</label>" +
+                '<select id="' + id + '" data-k="' + esc(f.key) + '">' +
+                (f.options || []).map(function (op) {
+                  const v = Array.isArray(op) ? op[0] : op, l = Array.isArray(op) ? op[1] : op;
+                  return '<option value="' + esc(v) + '"' + (String(v) === String(f.value) ? " selected" : "") + ">" + esc(l) + "</option>";
+                }).join("") + "</select>" +
+                (f.hint ? '<p class="ccp-dlg-hint">' + esc(f.hint) + "</p>" : "");
+            }
+            return '<label class="ccp-dlg-lbl" for="' + id + '">' + esc(f.label) + "</label>" +
+              '<input id="' + id + '" type="' + esc(f.type || "text") + '" value="' + esc(f.value == null ? "" : f.value) +
+              '" data-k="' + esc(f.key) + '">' +
+              (f.hint ? '<p class="ccp-dlg-hint">' + esc(f.hint) + "</p>" : "");
+          }).join("") +
+          "</div>"
         : "") +
       '<div class="ccp-dlg-foot">' +
       '<button type="button" class="ccp-dlg-btn" data-ccp-dlg="no">' + esc(o.cancelText || "Cancel") + "</button>" +
@@ -130,8 +157,18 @@ function ccpDialog(o) {
       resolve(val);
     };
     const input = root.querySelector("#ccp-dlg-in");
-    const answer = () => (isPrompt ? (input ? input.value.trim() : "") : true);
-    const refuse = () => (isPrompt ? null : false);
+    const answer = () => {
+      if (isPrompt) return input ? input.value.trim() : "";
+      if (fields) {
+        const out = {};
+        root.querySelectorAll("[data-k]").forEach((el) => {
+          out[el.getAttribute("data-k")] = el.type === "checkbox" ? el.checked : el.value.trim();
+        });
+        return out;
+      }
+      return true;
+    };
+    const refuse = () => (isPrompt || fields ? null : false);
 
     root.addEventListener("click", (e) => {
       const b = e.target.closest("[data-ccp-dlg]");
@@ -146,10 +183,18 @@ function ccpDialog(o) {
 
     requestAnimationFrame(() => {
       root.classList.add("show");
-      const first = input || root.querySelector('[data-ccp-dlg="yes"]');
+      const first = input || root.querySelector(".ccp-dlg-fields [data-k]") || root.querySelector('[data-ccp-dlg="yes"]');
       if (first) { try { first.focus({ preventScroll: true }); if (input) input.select(); } catch (_) {} }
     });
   });
 }
 function ccpConfirm(o) { return ccpDialog({ ...(o || {}), kind: "confirm" }); }
 function ccpPrompt(o) { return ccpDialog({ ...(o || {}), kind: "prompt" }); }
+/* v2.7.0: a short form in the same window. Resolves an object keyed by each field's `key`,
+   or null if the person cancelled. Used by the admin edit screens.
+     const v = await ccpForm({ title: "Edit", okText: "Save", fields: [
+       { key: "title", label: "Title", value: s.title },
+       { key: "courseId", label: "Course", type: "select", value: 3, options: [[3,"CS378 Web Development"]] },
+       { key: "isPublic", label: "Public", type: "checkbox", value: true },
+     ]});                                                                                   */
+function ccpForm(o) { return ccpDialog({ ...(o || {}), kind: "form" }); }

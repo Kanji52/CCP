@@ -1010,28 +1010,69 @@ const ccpApi = {
     return (typeof authUser === "object" && authUser && authUser.id) || null;
   },
 
-  // --- study set cards: edit and delete (PUT/DELETE /api/cards/{id}) ---
+  /* --- v2.7.0: editing things after they are made ---------------------------------------
+     Every one of these returns the server's answer instead of swallowing it, so the caller can
+     put the screen back and say what happened when the server refuses. The same lesson as the
+     study-set delete in v2.7.0: a change that is only made on screen is a change that comes
+     back on the next reload. */
+
+  // A study set: title, course, colour, visibility. Owner or admin on the server.
+  async updateSet(setId, body) {
+    const id = this._numId(setId);
+    if (!this.isLive() || id === null) return { ok: true, offline: true };
+    return await this.req("/sets/" + id, { method: "PUT", body });
+  },
+
+  // --- study set cards: add, edit and delete (POST /api/sets/{id}/cards, PUT/DELETE /api/cards/{id}) ---
+  async addCard(setId, question, answer, position) {
+    const id = this._numId(setId);
+    if (!this.isLive() || id === null) return { ok: true, offline: true };
+    return await this.req("/sets/" + id + "/cards", {
+      method: "POST",
+      body: { question, answer, ...(position !== undefined ? { position } : {}) },
+    });
+  },
+
   async updateCard(cardId, question, answer, position) {
     const id = this._numId(cardId);
-    if (!this.isLive() || id === null) return;
+    if (!this.isLive() || id === null) return { ok: true, offline: true };
     const body = {};
     if (question !== undefined) body.question = question;
     if (answer !== undefined) body.answer = answer;
     if (position !== undefined) body.position = position;
-    await this.req("/cards/" + id, { method: "PUT", body });
+    return await this.req("/cards/" + id, { method: "PUT", body });
   },
 
   async deleteCard(cardId) {
     const id = this._numId(cardId);
-    if (!this.isLive() || id === null) return;
-    await this.req("/cards/" + id, { method: "DELETE" });
+    if (!this.isLive() || id === null) return { ok: true, offline: true };
+    return await this.req("/cards/" + id, { method: "DELETE" });
   },
 
-  // --- resources: delete one you shared (DELETE /api/resources/{id}) ---
+  // --- study rooms: rename, move course, or close for good (PUT/DELETE /api/rooms/{id}) ---
+  async updateRoom(roomId, body) {
+    const id = this._numId(roomId);
+    if (!this.isLive() || id === null) return { ok: true, offline: true };
+    return await this.req("/rooms/" + id, { method: "PUT", body });
+  },
+
+  async deleteRoom(roomId) {
+    const id = this._numId(roomId);
+    if (!this.isLive() || id === null) return { ok: true, offline: true };
+    return await this.req("/rooms/" + id, { method: "DELETE" });
+  },
+
+  // --- resources: edit or delete one you shared (PUT/DELETE /api/resources/{id}) ---
+  async updateResource(resourceId, body) {
+    const id = this._numId(resourceId);
+    if (!this.isLive() || id === null) return { ok: true, offline: true };
+    return await this.req("/resources/" + id, { method: "PUT", body });
+  },
+
   async deleteResource(resourceId) {
     const id = this._numId(resourceId);
-    if (!this.isLive() || id === null) return;
-    await this.req("/resources/" + id, { method: "DELETE" });
+    if (!this.isLive() || id === null) return { ok: true, offline: true };
+    return await this.req("/resources/" + id, { method: "DELETE" });
   },
 
   // --- Find a Partner: the listing and connect requests (POST/DELETE /api/partners/...) ---

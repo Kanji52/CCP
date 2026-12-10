@@ -131,6 +131,44 @@ async function awLoadServerRooms() {
   if (typeof awRedraw === "function") awRedraw();
   return out;
 }
+/* v2.7.0 - an admin renames a real room or moves it to another course.
+   PUT /api/rooms/{id} is owner-or-admin on the server, so this works on anyone's room. */
+async function awEditRoom(id) {
+  const r = AW_SRV_ROOMS.find((x) => String(x.id) === String(id));
+  if (!r) { admToast("That room is not here any more.", "error"); return; }
+  const v = await ccpForm({
+    title: "Edit this study room",
+    body: "Moderation: the new name and course are what everyone sees.",
+    okText: "Save changes",
+    fields: [
+      { key: "name", label: "Room name", value: r.name },
+      { key: "course", label: "Course", type: "select", value: r.course, options: (typeof COURSES !== "undefined" ? COURSES : []).map((c) => [c.split(" ")[0], c]) },
+    ],
+  });
+  if (v === null) return;
+  const name = String(v.name || "").trim();
+  if (!name) { admToast("A room needs a name.", "error"); return; }
+
+  const body = { name };
+  if (typeof ccpApi === "object" && typeof ccpApi.courseId === "function" && v.course) body.courseId = ccpApi.courseId(v.course);
+  let res = null;
+  try { res = await ccpApi.updateRoom(r.id, body); } catch (_) { res = null; }
+  if (!res || !res.ok) {
+    const code = res && res.status;
+    admToast(
+      code === 403 ? "The server refused: this account is not an admin."
+      : code === 401 ? "Your sign-in has expired. Sign in again."
+      : code === 404 ? "The server does not have that room any more."
+      : "The server did not save that" + (code ? " (error " + code + ")" : "") + ". Nothing was changed.",
+      "error");
+    return;
+  }
+  r.name = name;
+  if (v.course) r.course = v.course;
+  admToast("Saved", "success");
+  if (typeof awRedraw === "function") awRedraw();
+}
+
 function awServerRoomsHTML() {
   if (!AW_SRV_LOADED) { AW_SRV_LOADED = true; awLoadServerRooms(); }
   const live = !!(window.ccpApi && ccpApi.isLive());
@@ -144,11 +182,12 @@ function awServerRoomsHTML() {
       <td>${r.ownerName ? adEsc(r.ownerName) : `<span class="ad-muted-s">account #${adEsc(String(r.ownerId == null ? "?" : r.ownerId))}</span>`}</td>
       <td>${r.created ? adWhen(r.created) : `<span class="ad-muted-s">\u2014</span>`}</td>
       <td><span class="ad-muted-s">#${adEsc(String(r.id))}</span></td>
+      <td><button type="button" class="ad-btn ad-btn-ghost ad-btn-sm" onclick="awEditRoom('${adEsc(String(r.id))}')">${adI("pen", 15)}Edit</button></td>
     </tr>`).join("");
   return `<section class="aw-sec" aria-labelledby="aw-srv-h">${awSecHd("aw-srv-h", "Rooms on the server", "Every study room in the database \u2014 the same list students see. Read from GET /api/rooms.")}
     ${AW_SRV_ROOMS.length
       ? `<div class="ad-card ad-table-card"><table class="ad-table aw-table"><caption class="ad-sr">Study rooms on the server</caption>
-          <thead><tr><th scope="col">Room</th><th scope="col">Course</th><th scope="col">Made by</th><th scope="col">Created</th><th scope="col">Id</th></tr></thead>
+          <thead><tr><th scope="col">Room</th><th scope="col">Course</th><th scope="col">Made by</th><th scope="col">Created</th><th scope="col">Id</th><th scope="col"><span class="ad-sr">Actions</span></th></tr></thead>
           <tbody>${rows}</tbody></table></div>
          <p class="ad-muted-s aw-none">${adI("info", 15)} The server keeps a room\u2019s name, course, owner, created date and whether it is live, plus its chat messages. It does not yet keep joins and leaves, whiteboard pictures, focus timers, help points or voice clips, so there is nothing real to replay here. The two sections below are the prototype\u2019s sample recordings.</p>`
       : `<p class="ad-muted-s aw-none">The server has no study rooms yet.</p>`}
@@ -1571,17 +1610,30 @@ async function awEditSet(id) {
   const s = awSets().find((x) => x.id === id);
   if (!s) return;
   if (s.sample) { admToast("That is one of the sample rows, so there is nothing to edit.", "info"); return; }
-  // v2.7.0: CCP's own window instead of the browser's prompt box. It resolves null when the
-  // person cancels, exactly as window.prompt did, so the check below is unchanged.
-  const title = await ccpPrompt({
-    title: "Rename this study set",
-    label: "Title",
-    value: s.title,
-    okText: "Save the title",
+  /* v2.7.0: the whole set, not only its title. An admin can fix a title, move a set to the
+     right course, make it private, or hide it from students, in one window. */
+  const v = await ccpForm({
+    title: "Edit this study set",
+    body: "Moderation: these changes apply to the author's set for everyone.",
+    okText: "Save changes",
+    fields: [
+      { key: "title", label: "Title", value: s.title },
+      { key: "course", label: "Course", type: "select", value: s.course, options: (typeof COURSES !== "undefined" ? COURSES : []).map((c) => [c.split(" ")[0], c]) },
+      { key: "isPublic", label: "Public: everyone at the college can see it", type: "checkbox", value: s.vis !== "private" },
+      { key: "hidden", label: "Hidden: taken away from students", type: "checkbox", value: !!s.hidden,
+        hint: "Hiding keeps the author's work. Deleting does not." },
+    ],
   });
-  if (title === null) return;
-  if (!title.trim()) { admToast("A set needs a title.", "error"); return; }
-  const body = { title: title.trim() };
+  if (v === null) return;
+  if (!String(v.title || "").trim()) { admToast("A set needs a title.", "error"); return; }
+  const body = {
+    title: String(v.title).trim(),
+    isPublic: !!v.isPublic,
+    hidden: !!v.hidden,
+  };
+  if (typeof ccpApi === "object" && typeof ccpApi.courseId === "function" && v.course) {
+    body.courseId = ccpApi.courseId(v.course);
+  }
   if (window.ccpApi && ccpApi.isLive()) {
     let r = null;
     try { r = await ccpApi.adminUpdateSet(s.realId, body); } catch (_) { r = null; }
@@ -1591,9 +1643,20 @@ async function awEditSet(id) {
     }
   }
   const hit = AW_REAL.find((x) => x.id === id);
-  if (hit) hit.title = body.title;
+  if (hit) {
+    hit.title = body.title;
+    hit.vis = body.isPublic ? "public" : "private";
+    hit.hidden = body.hidden ? { at: Date.now(), by: "an admin" } : null;
+    if (v.course) hit.course = v.course;
+  }
   const mine = typeof SETS !== "undefined" ? SETS.find((x) => String(x.id) === String(s.realId)) : null;
-  if (mine) mine.title = body.title;
+  if (mine) {
+    mine.title = body.title;
+    mine.isPublic = !!body.isPublic;
+    mine.vis = body.isPublic ? "public" : "private";
+    mine.hidden = !!body.hidden;
+    if (v.course) mine.course = v.course;
+  }
   admToast("Saved", "success");
   awRedraw();
 }

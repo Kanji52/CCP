@@ -167,7 +167,9 @@ function roomHeadExtras(r) {
   const until = r.endsAt ? `<span class="chip rl-until" title="This room closes by itself ${r.hours} hour${r.hours > 1 ? "s" : ""} after it opened">Closes at ${roomClock(r.endsAt)}</span>` : "";
   const leave = !r.private ? `<button class="btn btn-ghost btn-sm" id="rl-leave-btn" onclick="leaveRoom(${r.id})">Leave room</button>` : "";
   const end = roomIsHost(r) && !r.private ? `<button class="btn btn-ghost btn-sm" style="color:var(--bad)" onclick="endRoom(${r.id})">End room</button>` : "";
-  return until + leave + end;
+  // v2.7.0: the host (or an admin) can rename a room or move it to another course.
+  const edit = roomIsHost(r) && !r.private ? `<button class="btn btn-ghost btn-sm" onclick="openEditRoom(${r.id})">\u270E Edit</button>` : "";
+  return until + edit + leave + end;
 }
 function leaveRoom(id) {
   const r = ROOMS.find((x) => x.id === id);

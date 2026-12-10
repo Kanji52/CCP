@@ -538,6 +538,61 @@ function saveRoom(){
   if(window.ccpApi&&ccpApi.isLive()) ccpApi.createRoom(newRoom);
   closeModal(); go('rooms'); toast('Study room created');
 }
+/* ------------------------------------------------------------------ v2.7.0
+   Edit a study room after it has been opened.
+
+   A room's name and course were fixed the moment it was created: a room opened under the wrong
+   course, or with a typo in its name, stayed that way until it closed. PUT /api/rooms/{id} is
+   new in v2.7.0 and is owner-or-admin on the server, so an admin can fix anyone's room from
+   Admin -> Watch -> Study rooms as well.
+   ------------------------------------------------------------------ */
+function openEditRoom(id){
+  const r=ROOMS.find(x=>x.id===id);
+  if(!r){ toast('Study room not found','error'); return; }
+  if(window.roomIsHost&&!roomIsHost(r)){ toast('Only the person who opened this room can change it','error'); return; }
+  $('#modal').innerHTML=`
+    <div class="modal-head"><h3>Edit study room</h3><button class="icon-btn" onclick="closeModal()" aria-label="Close">\u2715</button></div>
+    <div class="modal-body">
+      <div class="field" style="margin-bottom:14px"><label>Room name</label><input id="er-name" value="${roomEsc(r.name)}" placeholder="e.g. CS360 \u2014 Parser project"></div>
+      <div class="field" style="margin-bottom:14px"><label>Course</label><select id="er-course">${COURSES.map(c=>{const code=c.split(' ')[0];return `<option value="${code}"${code===r.course?' selected':''}>${c}</option>`;}).join('')}</select></div>
+      <p class="rl-note">When it closes by itself is set when the room is opened and cannot be changed here.</p>
+    </div>
+    <div class="modal-head" style="border-top:1px solid var(--border);border-bottom:none;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="er-save" onclick="saveRoomEdits(${r.id})">Save changes</button>
+    </div>`;
+  $('#modal-root').classList.add('open');
+}
+async function saveRoomEdits(id){
+  const r=ROOMS.find(x=>x.id===id);
+  if(!r){ toast('Study room not found','error'); return; }
+  const name=$('#er-name').value.trim();
+  const course=$('#er-course').value;
+  if(!name){ toast('A room needs a name','error'); $('#er-name').focus(); return; }
+
+  const btn=document.getElementById('er-save');
+  if(btn){ btn.disabled=true; btn.textContent='Saving\u2026'; }
+
+  if(window.ccpApi&&ccpApi.isLive()){
+    let res=null;
+    try{ res=await ccpApi.updateRoom(r.id,{ name, courseId:ccpApi.courseId(course) }); }catch(_){ res=null; }
+    if(!res||!res.ok){
+      const code=res&&res.status;
+      toast(code===403?'That room belongs to someone else, so nothing was saved.'
+        :code===401?'Your sign-in has expired. Sign in again and try once more.'
+        :code===404?'The server has no record of this room. Reload the page.'
+        :'The server did not save that'+(code?' (error '+code+')':'')+'. Nothing was changed.','error');
+      if(btn){ btn.disabled=false; btn.textContent='Save changes'; }
+      return;
+    }
+  }
+  r.name=name; r.course=course;
+  if(window.roomsSave) roomsSave();
+  closeModal();
+  go('rooms',{room:r.id});
+  toast('Study room saved');
+}
+
 /* --- v2.5.0: a private 1-to-1 room (Find a Partner → Connect). "End session"; the learner rates it (1-to-1 stars:
    the one place stars rate a person — help points stay the community score). TODO(backend): POST /api/sessions/:id/rating --- */
 const RT_WORDS=['','Not helpful','Could be better','OK','Good','Excellent'];

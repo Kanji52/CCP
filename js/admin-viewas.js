@@ -238,7 +238,7 @@ document.addEventListener(
   },
   true,
 );
-const AV_LOCK = /\b(openCreate|saveSet|hostFromSet|joinGame|playAgain|startPlay|pickLive|answerSelf|toggleHelpPoint|sendMsg|undoWb|clearBoard|openCreateRoom|saveRoom|togglePomo|skipPhase|resetPomo|setPomoPreset|applyCustom|addResource|resToggleShare|openProfile|askLogout|deleteStudySet|deleteResource|resSetVis|homeJoinQuiz|micToggle|micMenu|micPick|connectPartner|endOneToOne|sendRating)\(|to your sets/;
+const AV_LOCK = /\b(openCreate|openEditSet|saveSetEdits|openEditRoom|saveRoomEdits|openEditResource|saveResourceEdits|saveSet|hostFromSet|joinGame|playAgain|startPlay|pickLive|answerSelf|toggleHelpPoint|sendMsg|undoWb|clearBoard|openCreateRoom|saveRoom|togglePomo|skipPhase|resetPomo|setPomoPreset|applyCustom|addResource|resToggleShare|openProfile|askLogout|deleteStudySet|deleteResource|resSetVis|homeJoinQuiz|micToggle|micMenu|micPick|connectPartner|endOneToOne|sendRating)\(|to your sets/;
 // after a student page is drawn: the buttons that would change something look switched off, and the chat box says why
 function avMarkLocked(v) {
   if (!avOn) return;
