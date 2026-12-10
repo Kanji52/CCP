@@ -44,18 +44,36 @@ function admPut(part, id, val) {
 function admPatch(part, id, patch) {
   admPut(part, id, { ...((admLoad()[part] || {})[id] || {}), ...patch });
 }
+/* v2.7.0: this used to send the change to the server and ignore the answer. The server needs an
+   admin account for every key except the runtime ones, so when it refused - most often 403,
+   "this account is not an admin on the server" - the change stayed in this one browser and
+   nothing said so. That is why an answer taught to Sanad worked for the person who taught it
+   and for nobody else. It now returns a promise that resolves { ok, status, offline } so the
+   caller can say what really happened; callers that do not wait still behave as before. */
 function ccpSiteSet(key, value) {
-  // TODO(backend): PUT /admin/site/{key}
   try {
     const s = JSON.parse(localStorage.getItem("ccp.site") || "{}");
     if (value === undefined) delete s[key];
     else s[key] = value;
     localStorage.setItem("ccp.site", JSON.stringify(s));
   } catch (_) {}
-  if (window.ccpApi && ccpApi.isLive()) {
-    if (value === undefined) ccpApi.req("/admin/site/" + encodeURIComponent(key), { method: "DELETE" });
-    else ccpApi.req("/admin/site/" + encodeURIComponent(key), { method: "PUT", body: value });
-  }
+  if (!(window.ccpApi && ccpApi.isLive())) return Promise.resolve({ ok: false, offline: true });
+  const path = "/admin/site/" + encodeURIComponent(key);
+  const call = value === undefined
+    ? ccpApi.req(path, { method: "DELETE" })
+    : ccpApi.req(path, { method: "PUT", body: value });
+  return call.then(
+    (r) => ({ ok: !!(r && r.ok), status: r && r.status, offline: !!(r && r.offline) }),
+    () => ({ ok: false, status: 0 }),
+  );
+}
+/* The one sentence to show when a site-content save did not reach the server. */
+function ccpSiteSaveNote(res) {
+  if (!res || res.ok) return "";
+  if (res.offline) return "Saved in this browser only: there is no connection to the server, so nobody else will see it.";
+  if (res.status === 403) return "Saved in this browser only: the server does not accept this account as an admin, so nobody else will see it.";
+  if (res.status === 401) return "Saved in this browser only: your sign-in has expired. Sign in again and save it once more.";
+  return "Saved in this browser only: the server refused it" + (res.status ? " (error " + res.status + ")" : "") + ", so nobody else will see it.";
 }
 function ccpSiteHas(key) {
   try {
@@ -376,8 +394,8 @@ function admInbox() {
   const list = Object.values(groups).map((g) => {
     g.asks.sort((a, b) => b.at - a.at);
     const o = over[g.id] || {};
-    return { ...g, text: g.asks[g.asks.length - 1].text, count: g.asks.length, at: g.asks[0].at, first: g.asks[g.asks.length - 1].at, done: !!o.done, read: !!o.read, taught: o.taught || null };
-  });
+    return { ...g, text: g.asks[g.asks.length - 1].text, count: g.asks.length, at: g.asks[0].at, first: g.asks[g.asks.length - 1].at, done: !!o.done, read: !!o.read, taught: o.taught || null, deleted: !!o.deleted };
+  }).filter((g) => !g.deleted); // v2.7.0: deleted from Inbox -> Turned away
   return {
     asks,
     sanad: list.filter((g) => g.kind === "unknown").sort((a, b) => b.count - a.count || b.at - a.at),
@@ -582,6 +600,39 @@ function admHeroHTML() {
   </div></section>`;
 }
 // draw the current view (the URL decides which); the top bar stays as it is (only its marks change)
+/* ---------------------------------------------------------------- v2.7.0
+   Does the SERVER agree this account is an admin?
+
+   It is possible to be an admin on this page and a student on the server: the role shown here
+   has always been read from this browser, while every /api/admin call is judged by the role in
+   the database. In this project's own seed data 441001 is the one admin and 451002 is a
+   student, so the admin page worked on screen while the server answered 403 to the set list,
+   to teaching Sanad an answer and to the inbox - each failure silent. Asked once when the page
+   opens; the answer is a line at the top, not five surprises.
+   ---------------------------------------------------------------- */
+const ADM_ROLE = { asked: false, admin: null, status: 0, who: "" };
+async function admCheckServerRole() {
+  ADM_ROLE.asked = true;
+  if (!(window.ccpApi && ccpApi.isLive())) { ADM_ROLE.admin = null; return; }
+  let r = null;
+  try { r = await ccpApi.adminWhoami(); } catch (_) { r = null; }
+  ADM_ROLE.status = (r && r.status) || 0;
+  ADM_ROLE.admin = !!(r && r.ok && r.data && r.data.admin);
+  ADM_ROLE.who = (r && r.data && r.data.academicId) || "";
+  if (typeof admPaint === "function" && admRoot() && admRoot().querySelector(".ad-top")) {
+    const slot = document.getElementById("ad-hero-slot");
+    if (slot) slot.innerHTML = admHeroHTML() + admServerRoleHTML();
+  }
+}
+function admServerRoleHTML() {
+  if (!ADM_ROLE.asked || ADM_ROLE.admin !== false) return "";
+  const who = ADM_ROLE.who ? " (" + adEsc(ADM_ROLE.who) + ")" : "";
+  const why = ADM_ROLE.status === 401
+    ? `Your sign-in has expired, so the server is not accepting anything from this page. Log out and back in.`
+    : `The server has this account${who} as a student, not an admin. You can use this page, but nothing you change here is saved for anyone else: study sets, Sanad\u2019s answers, the inbox and account changes all come back refused and stay in this browser. An admin account can fix it in Users \u2192 the account \u2192 Make admin, or with sql/make_admin_v2_7_0.sql.`;
+  return `<div class="ad-banner ad-tone-bad ad-ban-bn" role="status">${adI("alert", 17)}<span><b>Not an admin on the server.</b> ${why}</span></div>`;
+}
+
 function admPaint(o = {}) {
   const root = admRoot();
   if (!root || !root.querySelector(".ad-top")) return;
@@ -594,7 +645,8 @@ function admPaint(o = {}) {
     const m = admFindMsg(admState.sub);
     if (m && !m.read && !m.done && (m.kind === "ask" || m.kind === "unknown")) admPatch("inbox", m.id, { read: true }); // opened = read
   }
-  document.getElementById("ad-hero-slot").innerHTML = admHeroHTML();
+  if (!ADM_ROLE.asked) admCheckServerRole();
+  document.getElementById("ad-hero-slot").innerHTML = admHeroHTML() + admServerRoleHTML();
   view.innerHTML = { overview: admOverviewHTML, users: admUsersHTML, watch: admWatchHTML, reports: admReportsHTML, content: admContentHTML, inbox: admInboxHTML }[admState.tab]();
   view.dataset.tab = admState.tab;
   view.classList.toggle("is-detail", !!admState.sub && (admState.tab === "reports" || admState.tab === "inbox"));
@@ -1162,6 +1214,8 @@ function admProfileHTML(u) {
     typeof avProfileBtn === "function" ? avProfileBtn(u) : "",
     me || u.status === "blocked" ? "" : u.status === "suspended" ? `<button type="button" class="ad-btn ad-btn-ghost" onclick="admSetUser('${id}',{status:'active'})">${adI("play", 17)}End suspension</button>` : `<button type="button" class="ad-btn ad-btn-ghost" onclick="admSetUser('${id}',{status:'suspended'})">${adI("pause", 17)}Suspend</button>`,
     me ? "" : u.status === "blocked" ? `<button type="button" class="ad-btn ad-btn-ghost" onclick="admSetUser('${id}',{status:'active'})">${adI("undo", 17)}Unblock</button>` : `<button type="button" class="ad-btn ad-btn-danger" onclick="admSetUser('${id}',{status:'blocked'})">${adI("ban", 17)}Block</button>`,
+    // v2.7.0: delete the account for good. Blocking only stops it logging in.
+    me || u.role === "admin" ? "" : `<button type="button" class="ad-btn ad-btn-danger" onclick="admDeleteUser('${id}')">${adI("trash", 17)}Delete account</button>`,
   ].join("");
   const repRow = (r, role) => `<li><a class="ad-mini-rep" href="${admHref("reports", r.id)}" data-ad-go="reports" data-ad-sub="${r.id}">${adSev(r.sev)}<span><b>${adEsc(ADM_TYPES[r.type][0])}: ${adEsc(r.item)}</b><small>${role} · ${adEsc(r.reasonLabel)} · ${adAgo(r.at)} · ${r.status === "open" ? "Open" : ADM_DONE[r.status]}</small></span>${adI("right", 16)}</a></li>`;
   const feed = admActivity(u);
@@ -1205,6 +1259,60 @@ function admProfileHTML(u) {
       </div>
     </div>`;
 }
+/* v2.7.0 - delete an account for good.
+   Blocking leaves the account in the table and only stops it logging in; the test accounts made
+   while building CCP need to go properly. The server does the work in one transaction: it asks
+   the database which columns point at this account, clears the ones that allow it and deletes
+   the rest, then the account. If anything still points at it the database refuses, nothing is
+   deleted, and the message below says so. */
+async function admDeleteUser(id) {
+  const u = admUser(id);
+  if (!u) { admToast("That account is not here any more.", "error"); return; }
+  const me = typeof authUser === "object" && authUser && String(authUser.academicId) === String(id);
+  if (me) { admToast("That is the account you are signed in with.", "info"); return; }
+  if (u.role === "admin") { admToast("That is an admin account. Remove the admin role first, then delete it.", "info"); return; }
+  if (!u.real) { admToast("That is one of the sample accounts, so there is nothing to delete.", "info"); return; }
+
+  if (!(await ccpConfirm({
+    title: "Delete " + u.name + "\u2019s account?",
+    body:
+      "Everything of theirs goes with it: their study sets and cards, their study rooms and messages, " +
+      "their saved sets, ratings, progress, resources and partner listings.\n\n" +
+      "This cannot be undone. To stop someone logging in without destroying their work, use Block instead.",
+    okText: "Delete the account",
+    danger: true,
+  }))) return;
+
+  if (window.ccpApi && ccpApi.isLive()) {
+    let r = null;
+    try { r = await ccpApi.adminDeleteUser(id); } catch (_) { r = null; }
+    if (!r || !r.ok) {
+      const code = r && r.status;
+      const said = r && r.data && (r.data.error || r.data.detail);
+      admToast(
+        code === 403 ? "The server does not accept this account as an admin, so nothing was deleted."
+        : code === 401 ? "Your sign-in has expired. Sign in again and try once more."
+        : code === 404 ? "The server has no account with that academic id. Nothing was deleted."
+        : code === 409 ? (said || "Nothing was deleted.")
+        : "The server refused to delete it" + (code ? " (error " + code + ")" : "") + ". Nothing was deleted.",
+        "error");
+      return;
+    }
+  }
+  // gone on the server: take it out of this browser's own account list too
+  try {
+    const accounts = typeof loadAccounts === "function" ? loadAccounts() : {};
+    if (accounts[id]) {
+      delete accounts[id];
+      localStorage.setItem("ccp.accounts", JSON.stringify(accounts));
+    }
+  } catch (_) {}
+  admPut("users", id, undefined);
+  admUsersCache = null;
+  admToast("Account deleted", "success");
+  admGo("users", "", {}, { replace: true, full: true, focus: "#ad-h1" });
+}
+
 async function admSetUser(id, patch) {
   const u = admUser(id);
   if (!u) return;
@@ -1240,8 +1348,22 @@ async function admSetUser(id, patch) {
       saveAccount(a);
     }
   }
-  if (window.ccpApi && ccpApi.isLive()) {
-    ccpApi.adminUpdateUser(id, patch);
+  // v2.7.0: wait for the server and say so if it refused, instead of changing this browser only.
+  if (window.ccpApi && ccpApi.isLive() && (patch.role || patch.status || patch.tutor !== undefined)) {
+    let r = null;
+    try { r = await ccpApi.adminUpdateUser(id, patch); } catch (_) { r = null; }
+    if (r && !r.ok && !r.nothing) {
+      const code = r.status;
+      admToast(
+        code === 403 ? "Changed in this browser only: the server does not accept this account as an admin."
+        : code === 401 ? "Changed in this browser only: your sign-in has expired. Sign in again."
+        : code === 404 ? "Changed in this browser only: the server has no account with that academic id."
+        : code === 409 ? ((r.data && r.data.error) || "The server would not make that change.")
+        : "Changed in this browser only: the server refused it" + (code ? " (error " + code + ")" : "") + ".",
+        "error");
+      admPaint({ focus: "#ad-h1", scroll: "keep" });
+      return;
+    }
   }
   const first = adFirst(u.name),
     sees = patch.msg ? ` · ${u.gender === "f" ? "she" : "he"}’ll see your message` : "";
@@ -2012,7 +2134,7 @@ function admMsgDetailHTML() {
       <div class="ad-msg-from"><h2 id="ad-det-h" tabindex="-1">${m.kind === "unknown" ? "Sanad couldn’t answer this" : m.kind === "blocked" ? "Sanad refused this (not allowed)" : "Sanad turned this away (off-topic)"}</h2><p>${tag}Asked ${adPlural(m.count, "time")} · first ${adWhen(m.first)}${m.count > 1 ? ` · last ${adAgo(m.at)}` : ""}</p></div></header>`;
   if (m.kind !== "unknown")
     return `<div class="ad-det ad-msg">${back}${head}${asked}<p class="ad-banner ad-tone-${m.kind === "blocked" ? "bad" : "muted"}">${adI("info", 17)}${m.kind === "blocked" ? "Sanad never answers harmful questions (see “Sanad — what it answers” in the project docs)." : "Sanad only answers questions about CCP and studying at YIC. If students often ask this, you can still add an answer."}</p>
-      ${m.kind === "off-topic" ? `<p><button type="button" class="ad-btn ad-btn-ghost" onclick="admTeachLater('${m.id}')">${adI("plus", 17)}Add an answer for it anyway</button></p>` : ""}</div>`;
+      <p class="ad-msg-acts">${m.kind === "off-topic" ? `<button type="button" class="ad-btn ad-btn-ghost" onclick="admTeachLater('${m.id}')">${adI("plus", 17)}Add an answer for it anyway</button>` : ""}<button type="button" class="ad-btn ad-btn-ghost ad-btn-danger" onclick="admDeleteAway('${m.id}')">${adI("trash", 17)}Delete this message</button></p></div>`;
   if (m.done)
     return `<div class="ad-det ad-msg">${back}${head}${asked}${m.taught ? `<section class="ad-result ad-tone-good"><span class="ad-result-ic">${adI("bot", 20)}</span><div><b>Sanad knows this now</b><p>When a question has “${adEsc(m.taught.k)}”, Sanad answers:</p><p class="ad-result-note">“${adEsc(m.taught.a)}”</p></div><a class="ad-btn ad-btn-ghost ad-btn-sm" href="${admHref("content", "sanad")}" data-ad-go="content" data-ad-sub="sanad">Edit</a></section>` : `<p class="ad-banner ad-tone-muted">${adI("check", 17)}Dismissed: no answer added.</p>`}
       <p><button type="button" class="ad-btn ad-btn-ghost ad-btn-sm" onclick="admMsgDone('${m.id}',false)">${adI("undo", 16)}Back to “Sanad couldn’t answer”</button></p></div>`;
@@ -2059,6 +2181,31 @@ function admMsgDone(id, done) {
     admGo("inbox", next && wide ? next.id : "", {}, { replace: true, full: true, focus: next && wide ? "#ad-det-h" : "#ad-h1", scroll: "keep" });
   } else admPaint({ focus: "#ad-det-h", scroll: "keep" });
 }
+/* v2.7.0 - delete a message Sanad turned away or refused.
+   These are kept in this browser ("ccp.sanadMissed"), written by sanadLog() in js/auth.js, plus
+   the sample rows this prototype ships with. There is no route to delete one on the server yet
+   (POST /api/sanad/missed only adds), so this removes it here and remembers that it is gone. */
+async function admDeleteAway(id) {
+  const m = admFindMsg(id);
+  if (!m) { admToast("That message is not here any more.", "error"); return; }
+  if (!(await ccpConfirm({
+    title: "Delete this message?",
+    body: "It goes from Turned away" + (m.count > 1 ? ", with all " + m.count + " times it was asked" : "") +
+          ".\n\nIt is removed from this browser. Questions kept on the server are not touched, because there is no route to delete one yet.",
+    okText: "Delete it",
+    danger: true,
+  }))) return;
+  // drop every raw question that falls in this group
+  try {
+    const raw = JSON.parse(localStorage.getItem("ccp.sanadMissed") || "[]");
+    const keep = raw.filter((x) => ((x.kind === "unknown" ? "q" : "x") + admHash(admNorm(x.q))) !== id);
+    localStorage.setItem("ccp.sanadMissed", JSON.stringify(keep));
+  } catch (_) {}
+  admPatch("inbox", id, { deleted: true }); // also hides a sample row, which is not in that list
+  admToast("Deleted", "success");
+  admGo("inbox", "", {}, { replace: true, full: true, focus: "#ad-h1", scroll: "keep" });
+}
+
 function admTeach(id) {
   const k = (document.getElementById("ad-teach-k")?.value || "").trim(),
     a = (document.getElementById("ad-teach-a")?.value || "").trim();
@@ -2069,11 +2216,15 @@ function admTeach(id) {
   }
   const list = admClone(ccpSite("sanadExtra", []));
   list.push({ k, a });
-  ccpSiteSet("sanadExtra", list);
   if (admDraft.sanad) admDraft.sanad.push({ k, a });
   admPatch("inbox", id, { done: true, read: true, taught: { k, a } });
-  admToast("Sanad learned it: it answers this now", "success");
   admPaint({ focus: "#ad-det-h", scroll: "keep" });
+  // v2.7.0: wait for the server and say which of the two actually happened.
+  ccpSiteSet("sanadExtra", list).then((res) => {
+    const bad = ccpSiteSaveNote(res);
+    if (bad) admToast(bad, "error");
+    else admToast("Sanad learned it: it answers this now, for everyone", "success");
+  });
 }
 // v2.4.0: teach Sanad something nobody has asked yet → a new, open answer in Site content → Sanad’s answers
 function admTeachNew() {

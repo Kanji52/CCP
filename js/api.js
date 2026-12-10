@@ -877,6 +877,14 @@ const ccpApi = {
     return await this.req("/rooms");
   },
 
+  /* v2.7.0 - delete an account for good (the admin page knows people by academic id).
+     The server clears or deletes everything pointing at it in one transaction, so either the
+     whole account goes or nothing does. */
+  async adminDeleteUser(academicId) {
+    if (!this.isLive()) return { ok: false, offline: true };
+    return await this.req("/admin/users/by-academic-id/" + encodeURIComponent(academicId), { method: "DELETE" });
+  },
+
   async adminListSets() {
     if (!this.isLive()) return { ok: false, offline: true, data: null };
     return await this.req("/admin/sets");
@@ -1103,7 +1111,38 @@ const ccpApi = {
     return null;
   },
 
+  /* v2.7.0 - does the SERVER consider this caller an admin? The admin page asks once when it
+     opens. Before this, an account the server treats as a student could use the whole admin
+     page while every write came back 403 and was thrown away without a word. */
+  async adminWhoami() {
+    if (!this.isLive()) return { ok: false, offline: true, data: null };
+    return await this.req("/admin/whoami");
+  },
+
+  /* v2.7.0 - role, tutor badge and account status, by academic id.
+     The old version looked up a dbId that is only stored when an account registers in THIS
+     browser, and returned silently when it was missing - so "Make admin" and "Block" usually
+     changed nothing but localStorage. The server now has a by-academic-id route, so no dbId is
+     needed, and the result comes back so the caller can say whether it was really saved. */
+  async adminSetUserFields(academicId, body) {
+    if (!this.isLive()) return { ok: false, offline: true };
+    return await this.req("/admin/users/by-academic-id/" + encodeURIComponent(academicId), {
+      method: "PUT",
+      body,
+    });
+  },
+
   async adminUpdateUser(academicId, patch) {
+    if (!this.isLive()) return { ok: false, offline: true };
+    const body = {};
+    if (patch.role) body.role = patch.role;
+    if (patch.tutor !== undefined) body.isTutor = !!patch.tutor;
+    if (patch.status) body.accountStatus = { blocked: "BLOCKED", suspended: "SUSPENDED", active: "ACTIVE" }[patch.status] || "ACTIVE";
+    if (!Object.keys(body).length) return { ok: true, nothing: true };
+    return await this.adminSetUserFields(academicId, body);
+  },
+
+  async adminUpdateUserLegacy(academicId, patch) {
     if (!this.isLive()) return;
     const acc = typeof loadAccounts === "function" ? loadAccounts()[academicId] : null;
     const dbId = acc && acc.dbId;

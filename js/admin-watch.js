@@ -344,33 +344,55 @@ const AW_RISKY = /\b(answers?|solutions?|final|midterm|exam|leak(ed)?)\b/i;
    ---------------------------------------------------------------- */
 let AW_REAL = [];
 let AW_REAL_LOADED = false;
+let AW_REAL_NOTE = null; // why this list is not the admin's full one, in words, or null when it is
+
+/* v2.7.0 fix. This used to fall back to the browser's own SETS whenever the admin list came
+   back empty or refused - and SETS holds the built-in course sets from js/course-sets.js,
+   which are not rows in the database at all. The page then showed "CS379 Hard Mode",
+   "CS378 Review" and "CSE361 Networking" as though an admin were looking at real study sets,
+   while a set a student had just created was nowhere, because the admin call had been
+   refused and nobody was told. Now: the admin list if the server gives it, otherwise the
+   list every signed-in user can read (GET /api/sets, so private and hidden sets are missing),
+   and either way a line on screen saying which one this is. Never the built-in sets. */
 async function awLoadRealSets() {
   const out = [];
-  if (window.ccpApi && ccpApi.isLive()) {
-    let r = null;
-    try { r = await ccpApi.adminListSets(); } catch (_) { r = null; }
-    if (r && r.ok && Array.isArray(r.data)) {
-      r.data.forEach((x) => out.push({
-        id: "real-" + x.id, realId: x.id, title: x.title || "Untitled set",
-        course: (typeof ccpApi.courseCode === "function" ? ccpApi.courseCode(x.courseId) : "") || "",
-        vis: x.isPublic === false ? "private" : "public",
-        saves: 0, at: x.createdAt ? Date.parse(x.createdAt) : Date.now(),
-        cards: new Array(Math.max(0, +x.cardCount || 0)).fill(["", ""]),
-        hidden: x.hidden ? { at: null, by: "an admin" } : null,
-        ownerName: x.ownerName || null, ownerAcademicId: x.ownerAcademicId || null,
-      }));
-    }
+  let note = null;
+  const row = (x, rich) => ({
+    id: "real-" + x.id, realId: x.id, title: x.title || "Untitled set",
+    course: (typeof ccpApi.courseCode === "function" ? ccpApi.courseCode(x.courseId) : "") || "",
+    vis: x.isPublic === false ? "private" : "public",
+    saves: 0, at: x.createdAt ? Date.parse(x.createdAt) : Date.now(),
+    cards: new Array(Math.max(0, +x.cardCount || 0)).fill(["", ""]),
+    hidden: x.hidden ? { at: null, by: "an admin" } : null,
+    ownerName: rich ? (x.ownerName || null) : null,
+    ownerAcademicId: rich ? (x.ownerAcademicId || null) : null,
+    ownerId: x.ownerId == null ? null : x.ownerId,
+  });
+  if (!(window.ccpApi && ccpApi.isLive())) {
+    AW_REAL = [];
+    AW_REAL_NOTE = "Not connected to the server, so no real study sets can be shown. Everything below is sample data.";
+    AW_REAL_LOADED = true;
+    if (typeof awRedraw === "function") awRedraw();
+    return [];
   }
-  if (!out.length && typeof SETS !== "undefined" && Array.isArray(SETS)) {
-    SETS.forEach((x) => out.push({
-      id: "real-" + x.id, realId: x.id, title: x.title || "Untitled set",
-      course: x.course || "", vis: x.isPublic === false ? "private" : "public",
-      saves: 0, at: Date.now(), cards: (x.cards || []).map((c) => [c.q, c.a]),
-      hidden: x.hidden ? { at: null, by: "an admin" } : null,
-      ownerName: (typeof authUser === "object" && authUser && authUser.name) || null,
-    }));
+  let r = null;
+  try { r = await ccpApi.adminListSets(); } catch (_) { r = null; }
+  if (r && r.ok && Array.isArray(r.data)) {
+    r.data.forEach((x) => out.push(row(x, true)));
+  } else {
+    const code = r && r.status;
+    note = code === 403
+        ? "The server does not accept this account as an admin, so this is the list every signed-in student sees: sets that are private or hidden are missing. Nothing you change here will be saved for anyone else until the account's role is admin on the server."
+      : code === 401
+        ? "Your sign-in has expired, so this is the list every signed-in student sees. Sign in again for the full admin list."
+        : "The admin list could not be read" + (code ? " (error " + code + ")" : "") + ", so this is the list every signed-in student sees.";
+    let s = null;
+    try { s = await ccpApi.req("/sets"); } catch (_) { s = null; }
+    if (s && s.ok && Array.isArray(s.data)) s.data.forEach((x) => out.push(row(x, false)));
+    else note = "No study sets could be read from the server" + (s && s.status ? " (error " + s.status + ")" : "") + ". Everything below is sample data.";
   }
   AW_REAL = out;
+  AW_REAL_NOTE = note;
   AW_REAL_LOADED = true;
   if (typeof awRedraw === "function") awRedraw();
   return out;
@@ -558,7 +580,7 @@ function awNavHTML(rooms, cur) {
   const n = {
     rooms: live ? [`${live} live`, "is-live"] : [awSessions(rooms).length, ""],
     quizzes: ql ? [`${ql} live`, "is-live"] : [qz.length, ""],
-    sets: [AW_SETS.length, ""],
+    sets: [awSets().length, ""], // v2.7.0: the real sets too, not only the 8 sample rows
     partners: pr.bursts.length ? [`${pr.bursts.length} to check`, "is-warn"] : [pr.listings.length, ""],
     tutors: check ? [`${check} to check`, "is-warn"] : [tut.length, ""],
   };
@@ -1399,7 +1421,11 @@ function awSetsHTML() {
   const all = awSets(),
     n = { all: all.length, look: all.filter(awSetLook).length, private: all.filter((s) => s.vis === "private").length, hidden: all.filter((s) => s.hidden).length },
     courses = [...new Set(all.map((s) => s.course))].sort();
-  return `${awSecHd("aw-sets-h", "Study sets", "Every set, also the private ones only their author sees. The ones that need a look come first.")}
+  // v2.7.0: say plainly when this is not the admin's own list (see awLoadRealSets).
+  const note = AW_REAL_LOADED && AW_REAL_NOTE
+    ? `<p class="ad-banner ad-tone-warn aw-banner">${adI("alert", 17)}<span>${adEsc(AW_REAL_NOTE)}</span></p>`
+    : "";
+  return `${awSecHd("aw-sets-h", "Study sets", "Every set, also the private ones only their author sees. The ones that need a look come first.")}${note}
     <div class="ad-toolbar" role="search" aria-label="Find study sets">
       <label class="ad-search">${adI("search", 18)}<span class="ad-sr">Search study sets</span><input type="search" id="aw-sq" placeholder="Search a title, a name or a card" value="${adEsc(admState.sq)}" oninput="admState.sq=this.value;awSetsRefresh()" autocomplete="off"><kbd aria-hidden="true">/</kbd></label>
       <div class="ad-seg" role="group" aria-label="Show">${[["all", "All"], ["look", "Needs a look"], ["private", "Private"], ["hidden", "Hidden"]].map(([v, l]) => `<button type="button" data-sf="${v}" aria-pressed="${admState.sf === v}" onclick="admState.sf='${v}';awSetsRefresh(true)">${l} <span>${n[v]}</span></button>`).join("")}</div>
